@@ -18,6 +18,8 @@
   pwsh -File loop/run-loop.ps1                         # haiku, up to 100 iterations
   pwsh -File loop/run-loop.ps1 -MaxIterations 5 -IterationTimeoutMin 30
   New-Item loop/STOP                                   # graceful stop after the current iteration
+  # performance loop (rejected/neutral experiments are notes-only commits, so allow more of them in a row):
+  pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_PERF.md -Model sonnet -MaxIterations 12 -IterationTimeoutMin 75 -MaxNoProgress 8
 #>
 [CmdletBinding()]
 param(
@@ -26,6 +28,8 @@ param(
     [int]$IterationTimeoutMin = 45,
     [int]$MaxNoProgress = 4,
     [double]$MaxBudgetUsdPerIter = 0,
+    # Prompt fed to the agent, relative to the repo root: "loop\PROMPT.md" (port/parity) or "loop\PROMPT_PERF.md" (performance).
+    [string]$PromptName = "loop\PROMPT.md",
     [switch]$NoGate,
     # Testing only: path to a .ps1 that stands in for the claude agent (driver self-test).
     [string]$Agent = ""
@@ -40,7 +44,7 @@ $env:PYTHONUTF8 = "1"
 $Logs = Join-Path $Root "loop\logs"
 New-Item -ItemType Directory -Force $Logs | Out-Null
 $DriverLog = Join-Path $Logs "driver.log"
-$PromptFile = Join-Path $Root "loop\PROMPT.md"
+$PromptFile = Join-Path $Root $PromptName
 $Rejected = Join-Path $Root "loop\LAST_REJECTED.md"
 $AgentSettings = Join-Path $Root "loop\haiku-settings.json"
 
@@ -49,7 +53,7 @@ $Protected = @(
     "harness/golden", "harness/golden_count", "harness/java-oracle/src", "harness/common.py",
     "harness/check.py", "harness/corpus.py", "harness/gen_golden.py", "harness/setup.py",
     "harness/corpus.json", "harness/quick.txt", "harness/SCHEMA.md",
-    "loop/PROMPT.md", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
+    "loop/PROMPT.md", "loop/PROMPT_PERF.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
 )
 
 function Write-Log([string]$m) {
@@ -169,6 +173,12 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
         }
     }
 
+    # performance loop: the agent writes GOAL REACHED as the first line of its PROGRESS entry when S_now/S0 <= 0.90
+    $progressFile = Join-Path $Root "loop\PROGRESS.md"
+    if ((Test-Path $progressFile) -and ((Get-Content $progressFile -Tail 12) -match "^GOAL REACHED")) {
+        Write-Log "GOAL REACHED reported in loop/PROGRESS.md -> stopping"
+        break
+    }
     $touched = Invoke-Git diff --name-only $before HEAD -- crates
     if ($touched) { $noProgress = 0 } else { $noProgress++ }
     if ($noProgress -ge $MaxNoProgress) {

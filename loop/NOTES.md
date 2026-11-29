@@ -145,3 +145,9 @@
     Glucose binary-implication learnt minimization (+5%), ternary 3-literal watch lists (BCP not faster), longer
     SBP (`symmetry` > 20). 4 threads in one process slow each other ~15% = same as 4 processes (hardware, not the
     allocator).
+
+- RACE (found 2026-11-25 while building tools/ab.py; same binary, sequential runs): the first `instance` of small SAT commands
+  (4-bit-adder#0, chord, railway, addressBook*, ...) differs in ~1 of 8 runs, and UNSAT `stats.vars/clauses` differ
+  (dijkstra-K-state#2: 15356 vs 15734). Looks like the fast pipeline's result is returned when the exact thread is not done in
+  time, i.e. the "215/215 identical instances" guarantee is probabilistic. `ab.py` ignores it (soft fields). Worth a
+  correctness iteration of its own (wait for the exact thread on SAT), but that costs latency: decide before the perf loop.

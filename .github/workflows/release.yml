@@ -102,7 +102,10 @@ jobs:
           exe=alloy-rs
           if [ "${{ matrix.archive }}" = "zip" ]; then exe=alloy-rs.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" "$name/"
-          cp README.md THIRD_PARTY_LICENSES.md "$name/"
+          cp LICENSE THIRD_PARTY_LICENSES.md "$name/"
+          # docs/ and harness/ are not packaged: point the README's links to them at the tagged sources.
+          sed -E "s#]\((docs/|harness/)#](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/\1#g" \
+            README.md > "$name/README.md"
           if [ "${{ matrix.archive }}" = "zip" ]; then
             7z a "$name.zip" "$name" > /dev/null
             file="$name.zip"

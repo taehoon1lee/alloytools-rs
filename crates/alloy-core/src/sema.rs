@@ -207,6 +207,9 @@ pub struct Model {
     pub field_disjoint: Vec<Vec<FieldId>>,
     /// Locals standing for macro parameters (Java substitutes the argument expression at every use).
     pub macro_locals: Vec<LocalId>,
+    /// Overloaded bare names that are the direct operand of `#`, `no`, `some`, `lone` or `one`: the position of
+    /// the name and its candidates (checked by `jtype::check_ambiguous_names`).
+    pub set_operand_names: Vec<(Pos, Vec<RExpr>)>,
 }
 
 #[derive(Debug, Clone)]
@@ -391,6 +394,7 @@ pub fn build(mods: &[LoadedModule]) -> Result<Model, AlloyError> {
     }
     // Java typecheck of calls: inapplicable overloads are dropped, a call with no legal candidate is a type error
     crate::jtype::check_calls(&mut b.model)?;
+    crate::jtype::check_ambiguous_names(&b.model, &b.module_paths)?;
     Ok(b.model)
 }
 
@@ -1350,7 +1354,14 @@ impl<'a> Builder<'a> {
                 ) {
                     self.model.temporal = true;
                 }
-                RExpr::Un(*op, Box::new(self.expr(i, x)?))
+                let operand = self.expr(i, x)?;
+                if matches!(
+                    op,
+                    UnOp::Card | UnOp::No | UnOp::Some | UnOp::Lone | UnOp::One
+                ) {
+                    self.note_set_operand(i, x, &operand);
+                }
+                RExpr::Un(*op, Box::new(operand))
             }
             ExprKind::Binary(BinOp::Join, l, r) => {
                 let cands = self.func_cands(i, r, 1);
@@ -1626,6 +1637,24 @@ impl<'a> Builder<'a> {
                     .map(|f| RExpr::Call(f, args.clone()))
                     .collect(),
             )
+        }
+    }
+
+    /// Remembers an overloaded bare name used as a set operand, for the ambiguity check after typing.
+    fn note_set_operand(&mut self, i: usize, mut x: &Expr, resolved: &RExpr) {
+        while let ExprKind::Paren(inner) = &x.kind {
+            x = inner;
+        }
+        let (ExprKind::Name(_), RExpr::Choice(cands)) = (&x.kind, resolved) else {
+            return;
+        };
+        if cands.len() > 1 {
+            let pos = Pos {
+                file: self.mods[i].path.clone(),
+                line: x.loc.line,
+                col: x.loc.col,
+            };
+            self.model.set_operand_names.push((pos, cands.clone()));
         }
     }
 

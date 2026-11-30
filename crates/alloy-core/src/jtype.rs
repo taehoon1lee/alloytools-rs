@@ -546,6 +546,72 @@ impl Typer<'_> {
     }
 }
 
+/// `ExprChoice.resolveHelper` for the operand of `#`, `no`, `some`, `lone` and `one`: Java resolves it against the
+/// union of the candidates' own types (`ExprUnary.resolve`), so every candidate that has a tuple matches, and two or
+/// more of them with the smallest weight make the name ambiguous. Other positions need the parent's relevant type
+/// and are not checked here.
+pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(), AlloyError> {
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    for (pos, cands) in &model.set_operand_names {
+        // (penalized, is a field, Java's reason line)
+        let mut matches: Vec<(bool, bool, String)> = Vec::new();
+        let field_match = |t: &mut Typer, f: FieldId| {
+            let field = &model.fields[f as usize];
+            let reason = format!("field {} <: {}", model.sigs[field.owner as usize].label, field.name);
+            (true, t.field(f), reason)
+        };
+        for c in cands {
+            // a one-element `Choice` marks a penalized candidate
+            let (penalized, c) = match c {
+                RExpr::Choice(v) if v.len() == 1 => (true, &v[0]),
+                other => (false, other),
+            };
+            let (is_field, ty, reason) = match c {
+                RExpr::Sig(s) => {
+                    let label = &model.sigs[*s as usize].label;
+                    (false, Some(t.h.sig_type(*s)), format!("sig {label}"))
+                }
+                RExpr::Call(f, args) if args.is_empty() => {
+                    let func = &model.funcs[*f as usize];
+                    if func.is_pred {
+                        continue;
+                    }
+                    // Java's label is qualified by the module path (`this/` for the root module)
+                    let path = match module_paths[func.module].as_str() {
+                        "" => "this",
+                        p => p,
+                    };
+                    (false, t.ret(*f), format!("fun {path}/{}", func.name))
+                }
+                RExpr::Field(f) => field_match(&mut t, *f),
+                // `this.f` inside a sig fact
+                RExpr::Bin(BinOp::Join, a, b) => match (&**a, &**b) {
+                    (RExpr::Local(_), RExpr::Field(f)) => field_match(&mut t, *f),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            if ty.is_some_and(|ty| ty.has_tuple()) && !matches.iter().any(|(_, _, r)| *r == reason) {
+                matches.push((penalized, is_field, reason));
+            }
+        }
+        // only the candidates with the smallest weight compete
+        if matches.iter().any(|m| !m.0) {
+            matches.retain(|m| !m.0);
+        }
+        if matches.len() > 1 {
+            // Java lists sigs and functions before fields
+            matches.sort_by_key(|m| m.1);
+            let reasons: Vec<String> = matches.into_iter().map(|m| m.2).collect();
+            return Err(AlloyError::type_err(
+                pos.clone(),
+                format!("This name is ambiguous due to multiple matches:\n{}", reasons.join("\n")),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Java's typecheck of calls: drops overloaded calls whose arguments cannot fit (`ExprBadCall`) and reports a
 /// type error when a call has no legal candidate left.
 pub fn check_calls(model: &mut Model) -> Result<(), AlloyError> {

@@ -57,6 +57,8 @@
 - Known gaps (not ported yet): `int[a, b]` multi-argument form (error for now); the `x = e` declaration form
   (`Declb EQUALS`, used for fields); multiplicity on `in`/`=` right operands is not rewritten to `*Of` forms (M3 must
   apply `CompModule.mult`).
+- Ambiguous names are a load-time type error only as the direct operand of `#`/`no`/`some`/`lone`/`one`
+  (`jtype::check_ambiguous_names`); other positions need Java's top-down relevant types and still fail per command.
 
 - Module loading (`loader.rs`): `open` target not next to the file -> embedded library (`stdlib.rs`). `examples/algorithms/messaging`
   is embedded too (Java gets it from the distribution `models/`). Default alias = last segment if plain identifier and no args, else `open$N` renamed to that segment when free.

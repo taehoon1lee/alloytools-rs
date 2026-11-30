@@ -127,6 +127,18 @@ fn ms(t: Instant) -> f64 {
     (t.elapsed().as_secs_f64() * 1e6).round() / 1e3
 }
 
+/// The type error Java would report when loading the file, if any.
+fn load_type_error(world: &Arc<World>) -> Option<AlloyError> {
+    let w = world.clone();
+    std::thread::Builder::new()
+        .stack_size(SOLVER_STACK)
+        .spawn(move || alloy_translate::check_types(&w))
+        .expect("spawn")
+        .join()
+        .ok()?
+        .err()
+}
+
 /// Runs one command; never panics outward (panics are converted to CRASH by the caller).
 fn run_command(
     world: &World,
@@ -236,15 +248,10 @@ fn main() {
             std::process::exit(101);
         }
     };
+    let parse_ms = ms(p0);
     // Java reports type errors of the root module at load time, before any command runs.
     if a.no_solve {
-        let w = world.clone();
-        let r = std::thread::Builder::new()
-            .stack_size(SOLVER_STACK)
-            .spawn(move || alloy_translate::check_types(&w))
-            .expect("spawn")
-            .join();
-        if let Ok(Err(e)) = r {
+        if let Some(e) = load_type_error(&world) {
             doc.insert("status".into(), json!(e.status_str()));
             doc.insert("error".into(), err_json(&e));
             doc.insert("parse_ms".into(), json!(ms(p0)));
@@ -255,7 +262,7 @@ fn main() {
     }
     doc.insert("status".into(), json!("ok"));
     doc.insert("error".into(), Value::Null);
-    doc.insert("parse_ms".into(), json!(ms(p0)));
+    doc.insert("parse_ms".into(), json!(parse_ms));
     doc.insert("command_count".into(), json!(world.commands().len()));
 
     let mut out_cmds: Vec<Value> = Vec::new();
@@ -311,6 +318,26 @@ fn main() {
                 .expect("spawn");
             match rx.recv_timeout(Duration::from_millis(a.timeout_ms)) {
                 Ok(Ok((m, xml_opt))) => {
+                    // A type error may belong to the whole file. Only a failed command pays for this check.
+                    let type_error = m
+                        .get("error")
+                        .and_then(|e| e.get("kind"))
+                        .and_then(|k| k.as_str())
+                        == Some("type_error");
+                    if let Some(e) = type_error.then(|| load_type_error(&world)).flatten() {
+                        if emit_json {
+                            doc.remove("command_count");
+                            doc.insert("status".into(), json!(e.status_str()));
+                            doc.insert("error".into(), err_json(&e));
+                            doc.insert("commands".into(), json!([]));
+                            println!("{}", Value::Object(doc));
+                        }
+                        if a.xml.is_some() {
+                            eprintln!("error: type check failed, XML not written: {e}");
+                            std::process::exit(1);
+                        }
+                        return;
+                    }
                     if a.xml.is_some() {
                         let st = m.get("status").and_then(|v| v.as_str()).unwrap_or("ERROR");
                         if st != "SAT" || xml_opt.is_none() {

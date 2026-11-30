@@ -109,6 +109,10 @@
 - Node/edge ids in the JSON are list positions before layout; dummy nodes/split edges created by
   `layout_dummyNodesIfNeeded` get the next ids in final list order. Most nodes in the corpus are dummies (15.7k of 20.9k).
 - `MagicLayout` itself projects types (104 of 225 magic cases have a projection) -> the projection map is built after the theme.
+- Tauri on windows-gnu (G5.1): raw-dylib crates need a dlltool -> rustup's GNU dlltool fails (no `as`), so
+  `gui/env.ps1` puts llvm-ar renamed `dlltool.exe` on PATH; GNU ld then mislinks those LLVM import libs (build
+  scripts crash 0xc0000005 before main) -> `rust-lld` (`gui/src-tauri/.cargo/config.toml`); `tauri-build` needs
+  `windres` -> `gui/tools/windres-lite`. Smoke test: `pwsh -File gui/smoke.ps1 [-Release]`.
 - Front end = Tauri (user decision 2026-12-01). `alloy-viz` must stay UI-free (std only) so it serves the harness,
   the Tauri backend and a future WASM build alike; text measurement comes in through a trait.
 

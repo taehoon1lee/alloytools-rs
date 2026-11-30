@@ -1,0 +1,8 @@
+# Tauri on x86_64-pc-windows-gnu without a C toolchain (gui/README.md).
+# Modern Windows crates (windows-link, getrandom 0.3, parking_lot_core) use `raw-dylib`; rustc builds their
+# import libraries with `dlltool` (gui/env.ps1 provides LLVM's), and GNU ld mislinks those LLVM-style import
+# libraries (Tauri's own build script crashes at startup with 0xc0000005). LLVM's linker handles them.
+# Applies to build scripts too (no --target flag).
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld"]

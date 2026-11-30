@@ -61,9 +61,10 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
       Check with `python tools/xml_check/run_all.py` (must stay 215/215).
 
-## G5 — Tauri app (front end decided 2026-12-01; G5.1–G5.3 are environment-builder tasks, not for the loop)
-- [ ] G5.1 Feasibility spike: minimal Tauri 2 app builds and starts on `x86_64-pc-windows-gnu` without a C compiler
-      (resource compiler for `tauri-build`, WebView2); record the recipe and the approved dependency set in NOTES.
+## G5 — Tauri app (front end decided 2026-12-01; G5.2–G5.3 are environment-builder tasks, not for the loop)
+- [x] G5.1 Feasibility spike (2026-12-01): Tauri 2.13 skeleton `gui/` builds (debug + release) and passes
+      `pwsh -File gui/smoke.ps1` (WebView2 page → IPC → Rust). Recipe in `gui/README.md`: llvm-dlltool via
+      `gui/env.ps1`, `rust-lld` in `gui/src-tauri/.cargo/config.toml`, `gui/tools/windres-lite`.
 - [ ] G5.2 App skeleton `gui/` (`src-tauri` crate outside the library crates; TS + CodeMirror 6 UI): open a model,
       list commands, run one through `alloy-translate`, show the instance via `alloy-viz` as SVG.
 - [ ] G5.3 UI test harness: typed command layer + mock backend for Playwright; `tauri-driver` E2E smoke scenarios;

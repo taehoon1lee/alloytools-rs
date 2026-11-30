@@ -1,0 +1,14 @@
+[package]
+name = "windres-lite"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "std-only subset of GNU windres: compiles the .rc files that tauri-build generates into a COFF object"
+
+[[bin]]
+name = "windres"
+path = "src/main.rs"
+
+# standalone build tool: never part of the alloy-rs workspace
+[workspace]

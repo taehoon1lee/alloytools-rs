@@ -12,6 +12,7 @@ The per-iteration procedure is in `loop/PROMPT.md`. The task list is `loop/TASKS
 | `crates/satsolver` | SAT solver trait + pure-Rust backend (batsat) | YES |
 | `crates/alloy-translate` | Alloy→Kodkod translation, bounds, solutions (port of `edu.mit.csail.sdg.translator`) | YES |
 | `crates/alloy-cli` | `alloy-rs` binary; harness JSON protocol | only to add features; keep the protocol (`harness/SCHEMA.md`) |
+| `gui/` | Tauri desktop app (own Cargo workspace; build recipe in `gui/README.md`) | only for GUI tasks in `loop/TASKS_GUI.md` |
 | `loop/TASKS.md`, `loop/PROGRESS.md`, `loop/NOTES.md` | your plan / log / knowledge base | YES (keep them short) |
 | `docs/JAVA_MAP.md` | Java→Rust file map | YES (add what you learn) |
 | `harness/**` (scripts, goldens, oracle) | the judge | **NO — never** |
@@ -38,6 +39,7 @@ python harness/check.py --count            # solution-count parity (symmetry=0),
 python harness/check_viz.py --quick        # GUI visualizer harness (docs/GUI_PORT.md, harness/SCHEMA_VIZ.md)
 python harness/check_viz.py --gate         # FULL GUI run; exit 1 on regression vs harness/results/viz_best.json
 target/release/alloy-rs exec --json --file reference/models/puzzles/money.als   # run one model
+pwsh -File gui/smoke.ps1                   # build the Tauri app (gui/) and smoke-test WebView2 + IPC
 ```
 Java oracle for ad-hoc experiments (do not write to harness/golden):
 ```

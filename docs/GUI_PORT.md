@@ -48,10 +48,10 @@ The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../
 - The app lives in its own crate/folder (planned `gui/`: `gui/src-tauri` + `gui/src`), so Tauri and the npm
   toolchain never become dependencies of the library crates or of `alloy-rs`. Tauri (and its dependency tree) is
   allowed only there (CLAUDE.md rule 4).
-- First step is a feasibility spike on this machine (TASKS_GUI G5.1): Tauri on `x86_64-pc-windows-gnu` without a
-  C compiler — the Windows resource step (`tauri-build`/`embed-resource` needs `windres` or `llvm-rc`) and
-  WebView2 are the known risks. If the spike fails, options are a resource compiler from the rustup/LLVM
-  toolchain, skipping the icon/manifest resource in dev builds, or building the app crate with the MSVC target.
+- Feasibility (G5.1, done 2026-12-01): Tauri 2.13 builds and runs on `x86_64-pc-windows-gnu` with only the
+  rustup toolchain, given three fixes — LLVM's dlltool (rustup `llvm-tools`), the `rust-lld` linker, and a
+  std-only resource compiler (`gui/tools/windres-lite`). Debug and release builds pass `gui/smoke.ps1`
+  (page loads in WebView2, IPC reaches Rust). Recipe and reasons: [gui/README.md](../gui/README.md).
 - UI tests: the UI talks to the backend only through a typed command layer, so (1) UI logic runs headless against
   a mock backend in a browser (Playwright), (2) end-to-end runs use `tauri-driver` (WebDriver + Edge driver) on the
   real app, (3) screenshots are smoke tests only. The pass/fail numbers that matter stay in `check_viz.py`.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alloy (Rust)</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; display: grid; place-items: center; min-height: 100vh; }
+    main { text-align: center; }
+    #status { opacity: .7; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Alloy (Rust)</h1>
+  <p>Skeleton window: the editor, command list and visualizer arrive with TASKS_GUI G5.2.</p>
+  <p id="status">connecting to the backend…</p>
+</main>
+<script>
+  // Placeholder front end (no build step yet). G5.2 replaces it with the TypeScript UI.
+  window.__TAURI__.core.invoke("ready", { userAgent: navigator.userAgent })
+    .then(v => { document.getElementById("status").textContent = "backend: " + v; })
+    .catch(e => { document.getElementById("status").textContent = "backend error: " + e; });
+</script>
+</body>
+</html>

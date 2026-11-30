@@ -1,0 +1,58 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run run$1" filename="reference/models/simple-models/4-bit-adder/4-bit-adder.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/A" ID="4" parentID="5" one="yes">
+   <atom label="A$0"/>
+</sig>
+
+<sig label="this/B" ID="6" parentID="5" one="yes">
+   <atom label="B$0"/>
+</sig>
+
+<sig label="this/C" ID="7" parentID="5" one="yes">
+   <atom label="C$0"/>
+</sig>
+
+<sig label="this/S" ID="8" parentID="5" one="yes">
+   <atom label="S$0"/>
+</sig>
+
+<sig label="this/BitVector" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<field label="values" ID="9" parentID="5">
+   <tuple> <atom label="A$0"/> <atom label="0"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="A$0"/> <atom label="1"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="A$0"/> <atom label="2"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="A$0"/> <atom label="3"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="B$0"/> <atom label="0"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="B$0"/> <atom label="1"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="B$0"/> <atom label="2"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="B$0"/> <atom label="3"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="C$0"/> <atom label="0"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="C$0"/> <atom label="1"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="C$0"/> <atom label="2"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="C$0"/> <atom label="3"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="S$0"/> <atom label="0"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="S$0"/> <atom label="1"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="S$0"/> <atom label="2"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="S$0"/> <atom label="3"/> <atom label="1"/> </tuple>
+   <types> <type ID="5"/> <type ID="1"/> <type ID="1"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

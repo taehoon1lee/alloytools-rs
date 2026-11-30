@@ -1,0 +1,66 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="5" maxseq="4" mintrace="-1" maxtrace="-1" command="Run run$1 for 5 int" filename="reference/models/puzzles/money.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/S" ID="4" parentID="5" one="yes">
+   <atom label="S$0"/>
+</sig>
+
+<sig label="this/E" ID="6" parentID="5" one="yes">
+   <atom label="E$0"/>
+</sig>
+
+<sig label="this/N" ID="7" parentID="5" one="yes">
+   <atom label="N$0"/>
+</sig>
+
+<sig label="this/D" ID="8" parentID="5" one="yes">
+   <atom label="D$0"/>
+</sig>
+
+<sig label="this/M" ID="9" parentID="5" one="yes">
+   <atom label="M$0"/>
+</sig>
+
+<sig label="this/O" ID="10" parentID="5" one="yes">
+   <atom label="O$0"/>
+</sig>
+
+<sig label="this/R" ID="11" parentID="5" one="yes">
+   <atom label="R$0"/>
+</sig>
+
+<sig label="this/Y" ID="12" parentID="5" one="yes">
+   <atom label="Y$0"/>
+</sig>
+
+<sig label="this/Num" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<field label="val" ID="13" parentID="5">
+   <tuple> <atom label="S$0"/> <atom label="9"/> </tuple>
+   <tuple> <atom label="E$0"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="N$0"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="D$0"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="M$0"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="O$0"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="R$0"/> <atom label="8"/> </tuple>
+   <tuple> <atom label="Y$0"/> <atom label="2"/> </tuple>
+   <types> <type ID="5"/> <type ID="1"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

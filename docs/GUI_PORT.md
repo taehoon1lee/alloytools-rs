@@ -1,0 +1,69 @@
+# GUI port plan (Alloy 6.2.0 GUI → Rust core + new front end)
+
+The CLI port is judged by `harness/check.py`. The GUI is ported the same way: split it into layers, turn each
+layer with deterministic output into a Java-vs-Rust harness, and keep only a thin, separately tested UI on top.
+
+## Layers of the Java GUI (`org.alloytools.alloy.application`, ~18.4k lines of main code)
+| layer | Java | judged by | status |
+|---|---|---|---|
+| A. instance XML | `A4SolutionWriter` (+ SimpleGUI's `$func` macros) | `tools/xml_check` (Rust XML → Java `A4SolutionReader` + eval) | 215/215 semantic; `$func` macros missing (TASKS_GUI G4) |
+| B. visualizer model | `alloy4viz` Alloy*/Static*/VizState/Magic* (~4.5k) | `harness/check_viz.py` level `model` | harness ready, port not started |
+| C. graph | `alloy4viz/StaticGraphMaker`, `alloy4graph` Dot*/GraphNode/GraphEdge | `check_viz.py` level `graph` | harness ready |
+| D. layout | `alloy4graph/Graph.layout()`, `Curve`, `AvailableSpace` (~3k) | `check_viz.py` level `layout` | harness ready |
+| E. rendering | `Artist`, `GraphViewer` painting | screenshot smoke tests only (never a gate) | — |
+| F. editor + workflow | `alloy4whole/SimpleGUI`, `Our*` widgets (~10k) | LSP transcript harness + front-end E2E (to build) | not started |
+
+Layers B–D are a pure function `XML + theme + projection → JSON`, so they are compared exactly (floats 1e-6).
+The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../harness/SCHEMA_VIZ.md).
+
+## Harness (built 2026-11-30)
+- Oracle `harness/java-oracle/src/VizOracle.java`: replays VizGUI → VizState → VizGraphPanel →
+  StaticGraphMaker → Graph.layout without Swing panels (private members via reflection), with a synthetic
+  font metric installed into `Artist`'s static cache. Self-test: `gen_golden_viz.py --verify` reproduces all
+  goldens in a fresh JVM in reverse order (789/789). An independent review re-ran every case through the real
+  6.2.0 `VizGraphPanel` → `VizState.getGraph` → `produceGraph` → `GraphViewer` path: identical DOT for all cases.
+- Cases: 215 Java-solved SAT instances → 789 cases (225 default, 225 magic, 126 theme, 213 projection;
+  every state of the two multi-state temporal traces); ~20.9k nodes (15.7k of them layout dummy nodes), ~27.7k edges.
+- Hardening: the Rust side gets no case id; malformed output fails only its case; the driver resets
+  `best.json`/`viz_best.json` before gating and rejects iterations whose `crates/` mention golden/oracle paths.
+- Judge: `python harness/check_viz.py [--quick|--variant V|--filter S|--id ID --verbose|--gate|--update-best]`;
+  baseline `harness/results/viz_best.json`; history `harness/results/viz_history.csv`.
+- `alloy-rs viz --json ...` (`crates/alloy-cli/src/viz_cmd.rs`) is the Rust entry point; it reports
+  `unsupported` until the visualizer crate exists.
+- The loop driver runs the GUI gate after the CLI gate in every iteration (any prompt), so neither port
+  can regress the other.
+
+## Rust architecture (target)
+- `crates/alloy-viz` (pure Rust, std only, no UI dependency): XML reader (port of `alloy4/XMLNode`),
+  `AlloyInstance`/`AlloyModel`, `StaticInstanceReader`, `VizState` + `.thm` reader/writer, `StaticProjector`,
+  `MagicLayout`/`MagicColor`, `StaticGraphMaker`, and the `alloy4graph` layout. Text measurement is a trait
+  (`TextMetrics`) so the harness uses the synthetic metric and a UI uses real fonts.
+- Output of the crate = a laid-out graph (nodes with shape/colors/labels/positions, edges as cubic curves,
+  label boxes). Any front end only draws it.
+
+## Front end: Tauri (decided by the user 2026-12-01)
+- Desktop app = Tauri: Rust backend (`alloy-core`, `alloy-translate`, `alloy-viz` called through Tauri commands)
+  + web UI in TypeScript (SVG renderer for the `alloy-viz` layout, CodeMirror 6 editor). The same UI can later run
+  in a browser against a WASM build of the core (all core crates are pure Rust).
+- The app lives in its own crate/folder (planned `gui/`: `gui/src-tauri` + `gui/src`), so Tauri and the npm
+  toolchain never become dependencies of the library crates or of `alloy-rs`. Tauri (and its dependency tree) is
+  allowed only there (CLAUDE.md rule 4).
+- First step is a feasibility spike on this machine (TASKS_GUI G5.1): Tauri on `x86_64-pc-windows-gnu` without a
+  C compiler — the Windows resource step (`tauri-build`/`embed-resource` needs `windres` or `llvm-rc`) and
+  WebView2 are the known risks. If the spike fails, options are a resource compiler from the rustup/LLVM
+  toolchain, skipping the icon/manifest resource in dev builds, or building the app crate with the MSVC target.
+- UI tests: the UI talks to the backend only through a typed command layer, so (1) UI logic runs headless against
+  a mock backend in a browser (Playwright), (2) end-to-end runs use `tauri-driver` (WebDriver + Edge driver) on the
+  real app, (3) screenshots are smoke tests only. The pass/fail numbers that matter stay in `check_viz.py`.
+- Editor features should come from a Rust port of `org.alloytools.alloy.lsp` (2.1k lines, JSON-RPC), judged by
+  a transcript harness against the Java LSP in the jar; the Tauri editor (and VS Code) then use that server.
+
+## Next environment work (environment builder, not the loop)
+1. Layer A end-to-end: once G4 lands, add a check that `alloy-rs exec --xml` output for the same instance
+   yields the same viz JSON as the Java XML (needs the exact-instance pipeline, see NOTES "RACE").
+2. LSP harness: Java LSP from the jar as oracle, scripted sessions (didOpen/didChange/… → responses),
+   normalized transcripts as goldens.
+3. Tauri: the G5.1 spike, the app skeleton and its E2E harness (Playwright on the web UI with a mock backend,
+   `tauri-driver` on the real app) — scenarios such as open model → run command → next instance → theme/projection,
+   checked against the app state, not pixels.
+4. Perf: record Java per-case visualizer time in the oracle and add a `perf` level like `check.py`.

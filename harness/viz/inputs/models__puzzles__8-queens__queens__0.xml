@@ -1,0 +1,46 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run run$1 for 1 Board, exactly 8 Queen" filename="reference/models/puzzles/8-queens/queens.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Queen" ID="4" parentID="2" some="yes">
+   <atom label="Queen$0"/>
+   <atom label="Queen$1"/>
+   <atom label="Queen$2"/>
+   <atom label="Queen$3"/>
+   <atom label="Queen$4"/>
+   <atom label="Queen$5"/>
+   <atom label="Queen$6"/>
+   <atom label="Queen$7"/>
+</sig>
+
+<sig label="this/Board" ID="5" parentID="2" one="yes">
+   <atom label="Board$0"/>
+</sig>
+
+<field label="queens" ID="6" parentID="5">
+   <tuple> <atom label="Board$0"/> <atom label="0"/> <atom label="6"/> <atom label="Queen$7"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="1"/> <atom label="4"/> <atom label="Queen$6"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="2"/> <atom label="2"/> <atom label="Queen$5"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="3"/> <atom label="0"/> <atom label="Queen$4"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="4"/> <atom label="5"/> <atom label="Queen$3"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="5"/> <atom label="7"/> <atom label="Queen$2"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="6"/> <atom label="1"/> <atom label="Queen$1"/> </tuple>
+   <tuple> <atom label="Board$0"/> <atom label="7"/> <atom label="3"/> <atom label="Queen$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="1"/> <type ID="1"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

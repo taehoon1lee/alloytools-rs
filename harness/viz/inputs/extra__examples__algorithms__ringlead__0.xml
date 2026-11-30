@@ -1,0 +1,239 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="1" mintrace="-1" maxtrace="-1" command="Run NeverFindLeader for 1 but 3 Tick, 2 Bool, 2 NodeState expect 1" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/algorithms/ringlead.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="bool/True" ID="4" parentID="5" one="yes">
+   <atom label="bool/True$0"/>
+</sig>
+
+<sig label="bool/False" ID="6" parentID="5" one="yes">
+   <atom label="bool/False$0"/>
+</sig>
+
+<sig label="bool/Bool" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/RingLeadNode" ID="7" parentID="8">
+   <atom label="RingLeadNode$0"/>
+</sig>
+
+<field label="rightNeighbor" ID="9" parentID="7">
+   <tuple> <atom label="RingLeadNode$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="7"/> <type ID="8"/> </types>
+</field>
+
+<sig label="msg/Node" ID="8" parentID="2">
+</sig>
+
+<sig label="this/RingLeadMsgState" ID="10" parentID="11">
+   <atom label="RingLeadMsgState$0"/>
+</sig>
+
+<field label="id" ID="12" parentID="10">
+   <tuple> <atom label="RingLeadMsgState$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="8"/> </types>
+</field>
+
+<sig label="msg/MsgState" ID="11" parentID="2">
+</sig>
+
+<field label="from" ID="13" parentID="11">
+   <tuple> <atom label="RingLeadMsgState$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="8"/> </types>
+</field>
+
+<field label="to" ID="14" parentID="11">
+   <tuple> <atom label="RingLeadMsgState$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="8"/> </types>
+</field>
+
+<sig label="this/MsgViz" ID="15" parentID="16">
+   <atom label="MsgViz$0"/>
+</sig>
+
+<field label="vFrom" ID="17" parentID="15">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="15"/> <type ID="8"/> </types>
+</field>
+
+<field label="vTo" ID="18" parentID="15">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="15"/> <type ID="8"/> </types>
+</field>
+
+<field label="vId" ID="19" parentID="15">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="15"/> <type ID="8"/> </types>
+</field>
+
+<sig label="msg/Msg" ID="16" parentID="2">
+</sig>
+
+<field label="state" ID="20" parentID="16">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadMsgState$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="sentOn" ID="21" parentID="16">
+   <tuple> <atom label="MsgViz$0"/> <atom label="msg/Tick$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="22"/> </types>
+</field>
+
+<field label="readOn" ID="23" parentID="16">
+   <types> <type ID="16"/> <type ID="8"/> <type ID="22"/> </types>
+</field>
+
+<sig label="msg/Tick" ID="22" parentID="2">
+   <atom label="msg/Tick$0"/>
+   <atom label="msg/Tick$1"/>
+   <atom label="msg/Tick$2"/>
+</sig>
+
+<field label="state" ID="24" parentID="22">
+   <tuple> <atom label="msg/Tick$0"/> <atom label="RingLeadNode$0"/> <atom label="RingLeadNodeState$0"/> </tuple>
+   <tuple> <atom label="msg/Tick$1"/> <atom label="RingLeadNode$0"/> <atom label="RingLeadNodeState$0"/> </tuple>
+   <tuple> <atom label="msg/Tick$2"/> <atom label="RingLeadNode$0"/> <atom label="RingLeadNodeState$0"/> </tuple>
+   <types> <type ID="22"/> <type ID="8"/> <type ID="25"/> </types>
+</field>
+
+<field label="visible" ID="26" parentID="22">
+   <types> <type ID="22"/> <type ID="8"/> <type ID="16"/> </types>
+</field>
+
+<field label="read" ID="27" parentID="22">
+   <types> <type ID="22"/> <type ID="8"/> <type ID="16"/> </types>
+</field>
+
+<field label="sent" ID="28" parentID="22">
+   <tuple> <atom label="msg/Tick$0"/> <atom label="RingLeadNode$0"/> <atom label="MsgViz$0"/> </tuple>
+   <types> <type ID="22"/> <type ID="8"/> <type ID="16"/> </types>
+</field>
+
+<field label="available" ID="29" parentID="22">
+   <tuple> <atom label="msg/Tick$0"/> <atom label="MsgViz$0"/> </tuple>
+   <types> <type ID="22"/> <type ID="16"/> </types>
+</field>
+
+<field label="needsToSend" ID="30" parentID="22">
+   <tuple> <atom label="msg/Tick$0"/> <atom label="RingLeadNode$0"/> <atom label="MsgViz$0"/> </tuple>
+   <types> <type ID="22"/> <type ID="8"/> <type ID="16"/> </types>
+</field>
+
+<sig label="this/RingLeadNodeState" ID="31" parentID="25">
+   <atom label="RingLeadNodeState$0"/>
+</sig>
+
+<field label="leader" ID="32" parentID="31">
+   <tuple> <atom label="RingLeadNodeState$0"/> <atom label="bool/False$0"/> </tuple>
+   <types> <type ID="31"/> <type ID="5"/> </types>
+</field>
+
+<sig label="msg/NodeState" ID="25" parentID="2">
+</sig>
+
+<sig label="tickOrd/Ord" ID="33" parentID="2" one="yes" private="yes">
+   <atom label="tickOrd/Ord$0"/>
+</sig>
+
+<field label="First" ID="34" parentID="33" private="yes">
+   <tuple> <atom label="tickOrd/Ord$0"/> <atom label="msg/Tick$0"/> </tuple>
+   <types> <type ID="33"/> <type ID="22"/> </types>
+</field>
+
+<field label="Next" ID="35" parentID="33" private="yes">
+   <tuple> <atom label="tickOrd/Ord$0"/> <atom label="msg/Tick$0"/> <atom label="msg/Tick$1"/> </tuple>
+   <tuple> <atom label="tickOrd/Ord$0"/> <atom label="msg/Tick$1"/> <atom label="msg/Tick$2"/> </tuple>
+   <types> <type ID="33"/> <type ID="22"/> <type ID="22"/> </types>
+</field>
+
+<sig label="nodeOrd/Ord" ID="36" parentID="2" one="yes" private="yes">
+   <atom label="nodeOrd/Ord$0"/>
+</sig>
+
+<field label="First" ID="37" parentID="36" private="yes">
+   <tuple> <atom label="nodeOrd/Ord$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="36"/> <type ID="8"/> </types>
+</field>
+
+<field label="Next" ID="38" parentID="36" private="yes">
+   <types> <type ID="36"/> <type ID="8"/> <type ID="8"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$Loop_t" ID="39">
+   <tuple> <atom label="msg/Tick$0"/> </tuple>
+   <types> <type ID="22"/> </types>
+</skolem>
+
+<skolem label="$TicksEquivalent_r" ID="40">
+   <types> <type ID="16"/> <type ID="16"/> </types>
+</skolem>
+
+<skolem label="$TicksEquivalent_r&apos;" ID="41">
+   <types> <type ID="16"/> <type ID="16"/> </types>
+</skolem>
+
+<skolem label="$msg/FROM" ID="m0">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$msg/TO" ID="m1">
+   <tuple> <atom label="MsgViz$0"/> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$tickOrd/first" ID="m2">
+   <tuple> <atom label="msg/Tick$0"/> </tuple>
+   <types> <type ID="22"/> </types>
+</skolem>
+
+<skolem label="$tickOrd/last" ID="m3">
+   <tuple> <atom label="msg/Tick$2"/> </tuple>
+   <types> <type ID="22"/> </types>
+</skolem>
+
+<skolem label="$tickOrd/prev" ID="m4">
+   <tuple> <atom label="msg/Tick$1"/> <atom label="msg/Tick$0"/> </tuple>
+   <tuple> <atom label="msg/Tick$2"/> <atom label="msg/Tick$1"/> </tuple>
+   <types> <type ID="22"/> <type ID="22"/> </types>
+</skolem>
+
+<skolem label="$tickOrd/next" ID="m5">
+   <tuple> <atom label="msg/Tick$0"/> <atom label="msg/Tick$1"/> </tuple>
+   <tuple> <atom label="msg/Tick$1"/> <atom label="msg/Tick$2"/> </tuple>
+   <types> <type ID="22"/> <type ID="22"/> </types>
+</skolem>
+
+<skolem label="$nodeOrd/first" ID="m6">
+   <tuple> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$nodeOrd/last" ID="m7">
+   <tuple> <atom label="RingLeadNode$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$nodeOrd/prev" ID="m8">
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$nodeOrd/next" ID="m9">
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

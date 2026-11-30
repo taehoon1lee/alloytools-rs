@@ -1,0 +1,27 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="1" maxtrace="10" command="Run example" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/trash.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/File" ID="4" parentID="2" var="yes">
+   <atom label="File$0"/>
+</sig>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/Trash" ID="5" var="yes">
+   <type ID="4"/>
+</sig>
+
+</instance>
+
+</alloy>

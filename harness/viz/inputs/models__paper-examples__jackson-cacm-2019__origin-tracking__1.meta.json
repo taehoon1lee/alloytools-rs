@@ -1,0 +1,7 @@
+{
+ "xml": "harness/viz/inputs/models__paper-examples__jackson-cacm-2019__origin-tracking__1.xml",
+ "ok": true,
+ "temporal": false,
+ "trace_length": 1,
+ "loop": 0
+}

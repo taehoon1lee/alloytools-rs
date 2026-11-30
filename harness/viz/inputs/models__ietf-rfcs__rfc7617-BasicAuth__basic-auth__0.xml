@@ -1,0 +1,440 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="-1" maxtrace="-1" command="Run run$1 for 3" filename="reference/models/ietf-rfcs/rfc7617-BasicAuth/basic-auth.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+   <atom label="&quot;Basic&quot;"/>
+   <atom label="&quot;Authorization&quot;"/>
+   <atom label="&quot;:&quot;"/>
+   <atom label="&quot;realm&quot;"/>
+   <atom label="&quot;WWW-Authenticate&quot;"/>
+   <atom label="&quot;charset&quot;"/>
+</sig>
+
+<sig label="this/BasicChallenge" ID="4" parentID="5">
+   <atom label="BasicChallenge$0"/>
+</sig>
+
+<field label="realm" ID="6" parentID="4">
+   <tuple> <atom label="BasicChallenge$0"/> <atom label="Realm$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="7"/> </types>
+</field>
+
+<field label="charset" ID="8" parentID="4">
+   <tuple> <atom label="BasicChallenge$0"/> <atom label="OTHER_CHARSET$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="9"/> </types>
+</field>
+
+<sig label="this/Challenge" ID="5" parentID="10" abstract="yes">
+</sig>
+
+<sig label="this/BasicCredentials" ID="11" parentID="12">
+</sig>
+
+<field label="user_id" ID="13" parentID="11">
+   <types> <type ID="12"/> <type ID="3"/> </types>
+</field>
+
+<field label="password" ID="14" parentID="11">
+   <types> <type ID="12"/> <type ID="3"/> </types>
+</field>
+
+<field label="charset" ID="15" parentID="11">
+   <types> <type ID="12"/> <type ID="9"/> </types>
+</field>
+
+<sig label="this/Credentials" ID="12" parentID="10" abstract="yes">
+</sig>
+
+<sig label="this/AuthScheme" ID="10" parentID="2" abstract="yes">
+</sig>
+
+<field label="name" ID="16" parentID="10">
+   <tuple> <atom label="BasicChallenge$0"/> <atom label="&quot;Basic&quot;"/> </tuple>
+   <types> <type ID="10"/> <type ID="3"/> </types>
+</field>
+
+<field label="parameters" ID="17" parentID="10">
+   <tuple> <atom label="BasicChallenge$0"/> <atom label="RealmParameter$0"/> </tuple>
+   <tuple> <atom label="BasicChallenge$0"/> <atom label="CharsetParameter$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="18"/> </types>
+</field>
+
+<sig label="this/Token68Parameter" ID="19" parentID="18" abstract="yes">
+   <atom label="Token68Parameter$0"/>
+</sig>
+
+<field label="value" ID="20" parentID="19">
+   <tuple> <atom label="Token68Parameter$0"/> <atom label="Binary$0"/> </tuple>
+   <types> <type ID="19"/> <type ID="21"/> </types>
+</field>
+
+<sig label="this/RealmParameter" ID="22" parentID="23">
+   <atom label="RealmParameter$0"/>
+</sig>
+
+<field label="realm" ID="24" parentID="22">
+   <tuple> <atom label="RealmParameter$0"/> <atom label="Realm$0"/> </tuple>
+   <types> <type ID="22"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/CharsetParameter" ID="25" parentID="23">
+   <atom label="CharsetParameter$0"/>
+</sig>
+
+<field label="charset" ID="26" parentID="25">
+   <tuple> <atom label="CharsetParameter$0"/> <atom label="OTHER_CHARSET$0"/> </tuple>
+   <types> <type ID="25"/> <type ID="9"/> </types>
+</field>
+
+<sig label="this/AuthParam" ID="23" parentID="18" abstract="yes">
+</sig>
+
+<field label="name" ID="27" parentID="23">
+   <tuple> <atom label="RealmParameter$0"/> <atom label="&quot;realm&quot;"/> </tuple>
+   <tuple> <atom label="CharsetParameter$0"/> <atom label="&quot;charset&quot;"/> </tuple>
+   <types> <type ID="23"/> <type ID="3"/> </types>
+</field>
+
+<sig label="this/Parameter" ID="18" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/Binary" ID="21" parentID="2">
+   <atom label="Binary$0"/>
+</sig>
+
+<sig label="this/Realm" ID="7" parentID="2">
+   <atom label="Realm$0"/>
+</sig>
+
+<sig label="this/ASCII" ID="28" parentID="9" one="yes">
+   <atom label="ASCII$0"/>
+</sig>
+
+<sig label="this/ISO8859" ID="29" parentID="9" one="yes">
+   <atom label="ISO8859$0"/>
+</sig>
+
+<sig label="this/UTF16" ID="30" parentID="9" one="yes">
+   <atom label="UTF16$0"/>
+</sig>
+
+<sig label="this/UTF8" ID="31" parentID="9" one="yes">
+   <atom label="UTF8$0"/>
+</sig>
+
+<sig label="this/OTHER_CHARSET" ID="32" parentID="9" one="yes">
+   <atom label="OTHER_CHARSET$0"/>
+</sig>
+
+<sig label="this/Charset" ID="9" parentID="2" abstract="yes">
+</sig>
+
+<field label="maps" ID="33" parentID="9">
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;Basic&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;Authorization&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;:&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;realm&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;WWW-Authenticate&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ASCII$0"/> <atom label="&quot;charset&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;Basic&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;Authorization&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;:&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;realm&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;WWW-Authenticate&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="ISO8859$0"/> <atom label="&quot;charset&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;Basic&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;Authorization&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;:&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;realm&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;WWW-Authenticate&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF16$0"/> <atom label="&quot;charset&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF8$0"/> <atom label="&quot;Basic&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF8$0"/> <atom label="&quot;Authorization&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF8$0"/> <atom label="&quot;:&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF8$0"/> <atom label="&quot;realm&quot;"/> <atom label="Binary$0"/> </tuple>
+   <tuple> <atom label="UTF8$0"/> <atom label="&quot;WWW-Authenticate&quot;"/> <atom label="Binary$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="3"/> <type ID="21"/> </types>
+</field>
+
+<sig label="this/AuthorizationServer" ID="34" parentID="35">
+   <atom label="AuthorizationServer$0"/>
+   <atom label="AuthorizationServer$1"/>
+   <atom label="AuthorizationServer$2"/>
+</sig>
+
+<field label="protectionSpaces" ID="36" parentID="34">
+   <tuple> <atom label="AuthorizationServer$0"/> <atom label="Realm$0"/> </tuple>
+   <tuple> <atom label="AuthorizationServer$1"/> <atom label="Realm$0"/> </tuple>
+   <tuple> <atom label="AuthorizationServer$2"/> <atom label="Realm$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/Server" ID="35" parentID="2">
+</sig>
+
+<sig label="this/EmptyPath" ID="37" parentID="38" one="yes">
+   <atom label="EmptyPath$0"/>
+</sig>
+
+<sig label="this/Path" ID="38" parentID="2">
+   <atom label="Path$0"/>
+</sig>
+
+<sig label="this/URI" ID="39" parentID="2">
+   <atom label="URI$0"/>
+</sig>
+
+<field label="host" ID="40" parentID="39">
+   <tuple> <atom label="URI$0"/> <atom label="AuthorizationServer$1"/> </tuple>
+   <types> <type ID="39"/> <type ID="35"/> </types>
+</field>
+
+<field label="path" ID="41" parentID="39">
+   <tuple> <atom label="URI$0"/> <atom label="EmptyPath$0"/> </tuple>
+   <types> <type ID="39"/> <type ID="38"/> </types>
+</field>
+
+<sig label="this/GET" ID="42" parentID="43" one="yes">
+   <atom label="GET$0"/>
+</sig>
+
+<sig label="this/POST" ID="44" parentID="43" one="yes">
+   <atom label="POST$0"/>
+</sig>
+
+<sig label="this/PUT" ID="45" parentID="43" one="yes">
+   <atom label="PUT$0"/>
+</sig>
+
+<sig label="this/DELETE" ID="46" parentID="43" one="yes">
+   <atom label="DELETE$0"/>
+</sig>
+
+<sig label="this/PATCH" ID="47" parentID="43" one="yes">
+   <atom label="PATCH$0"/>
+</sig>
+
+<sig label="this/OPTIONS" ID="48" parentID="43" one="yes">
+   <atom label="OPTIONS$0"/>
+</sig>
+
+<sig label="this/HEAD" ID="49" parentID="43" one="yes">
+   <atom label="HEAD$0"/>
+</sig>
+
+<sig label="this/Method" ID="43" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/SC_UNAUTHORIZED_401" ID="50" parentID="51" one="yes">
+   <atom label="SC_UNAUTHORIZED_401$0"/>
+</sig>
+
+<sig label="this/SC_OK_200" ID="52" parentID="51" one="yes">
+   <atom label="SC_OK_200$0"/>
+</sig>
+
+<sig label="this/SC_NOT_FOUND_404" ID="53" parentID="51" one="yes">
+   <atom label="SC_NOT_FOUND_404$0"/>
+</sig>
+
+<sig label="this/SC_TEMP_REDIRECT_302" ID="54" parentID="51" one="yes">
+   <atom label="SC_TEMP_REDIRECT_302$0"/>
+</sig>
+
+<sig label="this/ResponseCode" ID="51" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/Body" ID="55" parentID="2" abstract="yes">
+   <atom label="Body$0"/>
+   <atom label="Body$1"/>
+   <atom label="Body$2"/>
+</sig>
+
+<sig label="this/HttpRequest" ID="56" parentID="2">
+   <atom label="HttpRequest$0"/>
+   <atom label="HttpRequest$1"/>
+   <atom label="HttpRequest$2"/>
+</sig>
+
+<field label="method" ID="57" parentID="56">
+   <tuple> <atom label="HttpRequest$0"/> <atom label="OPTIONS$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$1"/> <atom label="HEAD$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$2"/> <atom label="HEAD$0"/> </tuple>
+   <types> <type ID="56"/> <type ID="43"/> </types>
+</field>
+
+<field label="url" ID="58" parentID="56">
+   <tuple> <atom label="HttpRequest$0"/> <atom label="URI$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$1"/> <atom label="URI$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$2"/> <atom label="URI$0"/> </tuple>
+   <types> <type ID="56"/> <type ID="39"/> </types>
+</field>
+
+<field label="headers" ID="59" parentID="56">
+   <tuple> <atom label="HttpRequest$1"/> <atom label="0"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$1"/> <atom label="1"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$1"/> <atom label="2"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$2"/> <atom label="0"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpRequest$2"/> <atom label="1"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <types> <type ID="56"/> <type ID="0"/> <type ID="60"/> </types>
+</field>
+
+<field label="body" ID="61" parentID="56">
+   <tuple> <atom label="HttpRequest$0"/> <atom label="Body$2"/> </tuple>
+   <tuple> <atom label="HttpRequest$1"/> <atom label="Body$1"/> </tuple>
+   <tuple> <atom label="HttpRequest$2"/> <atom label="Body$0"/> </tuple>
+   <types> <type ID="56"/> <type ID="55"/> </types>
+</field>
+
+<sig label="this/HttpResponse" ID="62" parentID="2">
+   <atom label="HttpResponse$0"/>
+   <atom label="HttpResponse$1"/>
+   <atom label="HttpResponse$2"/>
+</sig>
+
+<field label="response" ID="63" parentID="62">
+   <tuple> <atom label="HttpResponse$0"/> <atom label="SC_UNAUTHORIZED_401$0"/> </tuple>
+   <tuple> <atom label="HttpResponse$1"/> <atom label="SC_NOT_FOUND_404$0"/> </tuple>
+   <tuple> <atom label="HttpResponse$2"/> <atom label="SC_UNAUTHORIZED_401$0"/> </tuple>
+   <types> <type ID="62"/> <type ID="51"/> </types>
+</field>
+
+<field label="headers" ID="64" parentID="62">
+   <tuple> <atom label="HttpResponse$0"/> <atom label="0"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpResponse$0"/> <atom label="1"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <tuple> <atom label="HttpResponse$2"/> <atom label="0"/> <atom label="WWWAuthenticate$0"/> </tuple>
+   <types> <type ID="62"/> <type ID="0"/> <type ID="60"/> </types>
+</field>
+
+<field label="payload" ID="65" parentID="62">
+   <tuple> <atom label="HttpResponse$1"/> <atom label="Body$1"/> </tuple>
+   <tuple> <atom label="HttpResponse$2"/> <atom label="Body$0"/> </tuple>
+   <types> <type ID="62"/> <type ID="55"/> </types>
+</field>
+
+<sig label="this/WWWAuthenticate" ID="66" parentID="60">
+   <atom label="WWWAuthenticate$0"/>
+</sig>
+
+<field label="challenges" ID="67" parentID="66">
+   <tuple> <atom label="WWWAuthenticate$0"/> <atom label="0"/> <atom label="BasicChallenge$0"/> </tuple>
+   <types> <type ID="66"/> <type ID="0"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Authorization" ID="68" parentID="60">
+</sig>
+
+<field label="credentials" ID="69" parentID="68">
+   <types> <type ID="68"/> <type ID="12"/> </types>
+</field>
+
+<sig label="this/Header" ID="60" parentID="2" abstract="yes">
+</sig>
+
+<field label="name" ID="70" parentID="60">
+   <tuple> <atom label="WWWAuthenticate$0"/> <atom label="&quot;WWW-Authenticate&quot;"/> </tuple>
+   <types> <type ID="60"/> <type ID="3"/> </types>
+</field>
+
+<sig label="ordering/Ord" ID="71" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="72" parentID="71" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="GET$0"/> </tuple>
+   <types> <type ID="71"/> <type ID="43"/> </types>
+</field>
+
+<field label="Next" ID="73" parentID="71" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="GET$0"/> <atom label="POST$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="POST$0"/> <atom label="PUT$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="PUT$0"/> <atom label="DELETE$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="DELETE$0"/> <atom label="PATCH$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="PATCH$0"/> <atom label="OPTIONS$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="OPTIONS$0"/> <atom label="HEAD$0"/> </tuple>
+   <types> <type ID="71"/> <type ID="43"/> <type ID="43"/> </types>
+</field>
+
+<sig label="open$4/Ord" ID="74" parentID="2" one="yes" private="yes">
+   <atom label="open$4/Ord$0"/>
+</sig>
+
+<field label="First" ID="75" parentID="74" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="SC_UNAUTHORIZED_401$0"/> </tuple>
+   <types> <type ID="74"/> <type ID="51"/> </types>
+</field>
+
+<field label="Next" ID="76" parentID="74" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="SC_UNAUTHORIZED_401$0"/> <atom label="SC_OK_200$0"/> </tuple>
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="SC_OK_200$0"/> <atom label="SC_NOT_FOUND_404$0"/> </tuple>
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="SC_NOT_FOUND_404$0"/> <atom label="SC_TEMP_REDIRECT_302$0"/> </tuple>
+   <types> <type ID="74"/> <type ID="51"/> <type ID="51"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$ordering/first" ID="m0">
+   <tuple> <atom label="GET$0"/> </tuple>
+   <types> <type ID="43"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m1">
+   <tuple> <atom label="HEAD$0"/> </tuple>
+   <types> <type ID="43"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m2">
+   <tuple> <atom label="POST$0"/> <atom label="GET$0"/> </tuple>
+   <tuple> <atom label="PUT$0"/> <atom label="POST$0"/> </tuple>
+   <tuple> <atom label="DELETE$0"/> <atom label="PUT$0"/> </tuple>
+   <tuple> <atom label="PATCH$0"/> <atom label="DELETE$0"/> </tuple>
+   <tuple> <atom label="OPTIONS$0"/> <atom label="PATCH$0"/> </tuple>
+   <tuple> <atom label="HEAD$0"/> <atom label="OPTIONS$0"/> </tuple>
+   <types> <type ID="43"/> <type ID="43"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m3">
+   <tuple> <atom label="GET$0"/> <atom label="POST$0"/> </tuple>
+   <tuple> <atom label="POST$0"/> <atom label="PUT$0"/> </tuple>
+   <tuple> <atom label="PUT$0"/> <atom label="DELETE$0"/> </tuple>
+   <tuple> <atom label="DELETE$0"/> <atom label="PATCH$0"/> </tuple>
+   <tuple> <atom label="PATCH$0"/> <atom label="OPTIONS$0"/> </tuple>
+   <tuple> <atom label="OPTIONS$0"/> <atom label="HEAD$0"/> </tuple>
+   <types> <type ID="43"/> <type ID="43"/> </types>
+</skolem>
+
+<skolem label="$open$4/first" ID="m4">
+   <tuple> <atom label="SC_UNAUTHORIZED_401$0"/> </tuple>
+   <types> <type ID="51"/> </types>
+</skolem>
+
+<skolem label="$open$4/last" ID="m5">
+   <tuple> <atom label="SC_TEMP_REDIRECT_302$0"/> </tuple>
+   <types> <type ID="51"/> </types>
+</skolem>
+
+<skolem label="$open$4/prev" ID="m6">
+   <tuple> <atom label="SC_OK_200$0"/> <atom label="SC_UNAUTHORIZED_401$0"/> </tuple>
+   <tuple> <atom label="SC_NOT_FOUND_404$0"/> <atom label="SC_OK_200$0"/> </tuple>
+   <tuple> <atom label="SC_TEMP_REDIRECT_302$0"/> <atom label="SC_NOT_FOUND_404$0"/> </tuple>
+   <types> <type ID="51"/> <type ID="51"/> </types>
+</skolem>
+
+<skolem label="$open$4/next" ID="m7">
+   <tuple> <atom label="SC_UNAUTHORIZED_401$0"/> <atom label="SC_OK_200$0"/> </tuple>
+   <tuple> <atom label="SC_OK_200$0"/> <atom label="SC_NOT_FOUND_404$0"/> </tuple>
+   <tuple> <atom label="SC_NOT_FOUND_404$0"/> <atom label="SC_TEMP_REDIRECT_302$0"/> </tuple>
+   <types> <type ID="51"/> <type ID="51"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

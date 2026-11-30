@@ -14,6 +14,8 @@ use std::path::PathBuf;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
+mod viz_cmd;
+
 const SOLVER_STACK: usize = 1024 * 1024 * 1024; // deep recursion in translators
 
 struct Args {
@@ -197,6 +199,9 @@ fn run_command(
 
 fn main() {
     use std::io::Write;
+    if std::env::args().nth(1).as_deref() == Some("viz") {
+        return viz_cmd::main();
+    }
     let a = parse_args();
     if a.xml.is_some() && a.no_solve {
         eprintln!("error: --xml cannot be combined with --no-solve");

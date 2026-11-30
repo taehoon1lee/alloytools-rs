@@ -35,6 +35,8 @@ python harness/check.py --gate             # FULL run; exit 1 on regression vs h
 python harness/check.py --update-best      # FULL run; record new baseline (refused if regression)
 python harness/check.py --perf --filter X  # sequential timing (trustworthy perf numbers)
 python harness/check.py --count            # solution-count parity (symmetry=0), later milestone
+python harness/check_viz.py --quick        # GUI visualizer harness (docs/GUI_PORT.md, harness/SCHEMA_VIZ.md)
+python harness/check_viz.py --gate         # FULL GUI run; exit 1 on regression vs harness/results/viz_best.json
 target/release/alloy-rs exec --json --file reference/models/puzzles/money.als   # run one model
 ```
 Java oracle for ad-hoc experiments (do not write to harness/golden):
@@ -49,10 +51,12 @@ If `cargo` is not found: `export PATH="$HOME/.cargo/bin:$PATH"` (bash) / `$env:P
    command labels (`run$1`), `Command.toString()` text, atom names (`House$0`), and bitwidth rules.
 2. **No cheating.** Never read harness/golden* from Rust code, never special-case model file names or
    labels, never hard-code answers, never weaken/skip harness checks. A pass must come from real logic.
-3. **Never regress.** Before committing, `python harness/check.py --gate` must exit 0. If it fails, fix or
-   revert your change.
+3. **Never regress.** Before committing, `python harness/check.py --gate` (and, for GUI work,
+   `python harness/check_viz.py --gate`) must exit 0. If it fails, fix or revert your change.
 4. **Pure-Rust dependencies only** (toolchain is `x86_64-pc-windows-gnu`, no C/C++ compiler). Prefer std.
    Allowed so far: serde, serde_json, batsat. Ask in `loop/NOTES.md` before adding more.
+   Exception (user decision 2026-12-01): the GUI app (`gui/`, see docs/GUI_PORT.md) uses Tauri + an npm front end;
+   those dependencies stay inside that app and never enter the library crates or `alloy-rs`.
 5. Small steps: one task per iteration, commit when it builds, tests pass and the gate passes.
 6. Keep output small: pipe long outputs through `head`/`tail`; read big Java files by line ranges
    (`grep -n` first, then read ~150 lines around the hit). Never cat a whole 1000+ line file.

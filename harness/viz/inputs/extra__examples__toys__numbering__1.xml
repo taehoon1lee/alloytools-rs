@@ -1,0 +1,95 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="5" mintrace="-1" maxtrace="-1" command="Check AddNeverReduces for 5 expect 1" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/toys/numbering.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/NumberedStyle" ID="4" parentID="5">
+   <atom label="NumberedStyle$0"/>
+</sig>
+
+<field label="initial" ID="6" parentID="4">
+   <tuple> <atom label="NumberedStyle$0"/> <atom label="Value$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/Style" ID="5" parentID="2">
+</sig>
+
+<field label="replaces" ID="8" parentID="5">
+   <tuple> <atom label="NumberedStyle$0"/> <atom label="NumberedStyle$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<field label="parents" ID="9" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/NumberedState" ID="10" parentID="11">
+   <atom label="NumberedState$0"/>
+   <atom label="NumberedState$1"/>
+</sig>
+
+<field label="value" ID="12" parentID="10">
+   <tuple> <atom label="NumberedState$0"/> <atom label="NumberedStyle$0"/> <atom label="Value$1"/> </tuple>
+   <tuple> <atom label="NumberedState$1"/> <atom label="NumberedStyle$0"/> <atom label="Value$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="5"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/State" ID="11" parentID="2">
+</sig>
+
+<field label="context" ID="13" parentID="11">
+   <tuple> <atom label="NumberedState$0"/> <atom label="NumberedStyle$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="5"/> </types>
+</field>
+
+<field label="ancestors" ID="14" parentID="11">
+   <tuple> <atom label="NumberedState$0"/> <atom label="NumberedStyle$0"/> <atom label="NumberedStyle$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Value" ID="7" parentID="2">
+   <atom label="Value$0"/>
+   <atom label="Value$1"/>
+</sig>
+
+<field label="next" ID="15" parentID="7">
+   <tuple> <atom label="Value$0"/> <atom label="Value$0"/> </tuple>
+   <tuple> <atom label="Value$1"/> <atom label="Value$1"/> </tuple>
+   <types> <type ID="7"/> <type ID="7"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$AddNeverReduces_s" ID="16">
+   <tuple> <atom label="NumberedState$1"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$AddNeverReduces_s&quot;" ID="17">
+   <tuple> <atom label="NumberedState$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$AddNeverReduces_z" ID="18">
+   <tuple> <atom label="NumberedStyle$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$AddNeverReduces_y" ID="19">
+   <tuple> <atom label="NumberedStyle$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

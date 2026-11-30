@@ -1,0 +1,189 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="-1" maxtrace="-1" command="Check Equivalence for 3" filename="reference/models/software-abstractions-book/appendixA/closure.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$Equivalence_R" ID="4">
+   <tuple> <atom label="-8"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="-8"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="-7"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="-6"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="-5"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-4"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="-3"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="-3"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-3"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="-3"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-3"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="-2"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="-1"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="0"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="1"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="2"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="3"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="4"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="5"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-7"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-3"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="0"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="6"/> <atom label="7"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-8"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-6"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-5"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-4"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-2"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="-1"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="1"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="2"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="3"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="4"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="5"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="6"/> </tuple>
+   <tuple> <atom label="7"/> <atom label="7"/> </tuple>
+   <types> <type ID="2"/> <type ID="2"/> </types>
+</skolem>
+
+<skolem label="$Equivalence_r" ID="5">
+   <types> <type ID="2"/> <type ID="2"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

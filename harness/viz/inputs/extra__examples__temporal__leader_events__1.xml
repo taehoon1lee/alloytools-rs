@@ -1,0 +1,915 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <tuple> <atom label="Send$0"/> <atom label="Node$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <tuple> <atom label="Node$2"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <tuple> <atom label="Compute$0"/> <atom label="Node$2"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <tuple> <atom label="Send$0"/> <atom label="Node$2"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <tuple> <atom label="Compute$0"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <tuple> <atom label="Send$0"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+<instance bitwidth="4" maxseq="3" mintrace="1" maxtrace="6" command="Run example for 3 but 6 steps, exactly 3 Node" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/leader_events.als" tracelength="6" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+</sig>
+
+<field label="id" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="succ" ID="7" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="inbox" ID="8" parentID="4" var="yes">
+   <tuple> <atom label="Node$0"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="outbox" ID="9" parentID="4" var="yes">
+   <tuple> <atom label="Node$1"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Id" ID="6" parentID="2">
+   <atom label="Id$0"/>
+   <atom label="Id$1"/>
+   <atom label="Id$2"/>
+</sig>
+
+<sig label="this/Send" ID="10" parentID="11" one="yes">
+   <atom label="Send$0"/>
+</sig>
+
+<sig label="this/Compute" ID="12" parentID="11" one="yes">
+   <atom label="Compute$0"/>
+</sig>
+
+<sig label="this/Event" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/elected" ID="19" var="yes">
+   <atom label="Node$0"/>
+   <type ID="4"/>
+</sig>
+
+<skolem label="$this/send" ID="m0">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/compute" ID="m1">
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$this/events" ID="m2">
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m3">
+   <tuple> <atom label="Id$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m4">
+   <tuple> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m5">
+   <tuple> <atom label="Id$1"/> <atom label="Id$0"/> </tuple>
+   <tuple> <atom label="Id$2"/> <atom label="Id$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m6">
+   <tuple> <atom label="Id$0"/> <atom label="Id$1"/> </tuple>
+   <tuple> <atom label="Id$1"/> <atom label="Id$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m7">
+   <tuple> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m8">
+   <tuple> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m9">
+   <tuple> <atom label="Compute$0"/> <atom label="Send$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m10">
+   <tuple> <atom label="Send$0"/> <atom label="Compute$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

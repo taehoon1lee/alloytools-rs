@@ -1,0 +1,72 @@
+# TASKS_GUI — Alloy GUI visualizer (Java) → Rust port
+
+Work top to bottom, one `[ ]` per iteration; split big tasks when you start them. Judge:
+`python harness/check_viz.py` (levels model ⊂ graph ⊂ layout, 789 cases; see `harness/SCHEMA_VIZ.md`).
+Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
+`GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
+
+## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (harness + CLI stub only)
+
+## G0 — Environment (done by the environment builder)
+- [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
+      (deterministic: `gen_golden_viz.py --verify` 789/789), `check_viz.py`, `alloy-rs viz` stub, driver GUI gate
+
+## G1 — Instance + theme model (level `model`)
+- [ ] G1.1 Create `crates/alloy-viz` (std only), add to the workspace + as a dependency of `alloy-cli`; port
+      `A4/XMLNode.java` (656 lines: the tiny XML parser the visualizer uses — entities, attributes, children,
+      error messages). Unit tests on the files in `harness/viz/inputs` (parse all 215 without error).
+- [ ] G1.2 Data types: `VIZ/{AlloyElement,AlloyNodeElement,AlloyType,AlloySet,AlloyRelation,AlloyAtom,AlloyTuple}.java`
+      incl. `compareTo` (`Util.slashComparator` in `A4/Util.java`), `toString`, `getVizName`; `AlloyModel`
+      (hierarchy, `getSuperType`, sorted type/set/relation sets) and `AlloyInstance`.
+- [ ] G1.3 Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
+      `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,
+      `<atom>`s per state), subset sigs (`<type ID>`), fields and skolems (`<types>` product types → `Type.fold()`
+      lists of PrimSig columns, `<tuple>`s per state), atom names as Java prints them. Port only what the
+      visualizer reads; no `Expr` evaluator: compute `sig minus children` and `expr ∩ (T1->...->Tn)` on tuple sets.
+- [ ] G1.4 `VIZ/StaticInstanceReader.java` (549) on top of G1.3: `sig`/`sigMETA` (types, `exts`/`mems`, the
+      abstract/one/lone/some/var/enum meta sets), `atoms()` (state `s` minus children; `nonempty` scans **every**
+      trace state), `setOrRel()` (one AlloySet/AlloyRelation per folded column list, nonempty across states), the
+      Int/seq atoms loop (l.401), metamodel mode. Wire `viz_cmd.rs::run_case` to emit `model` for `default`
+      (`VizState` defaults from `VizState.resetTheme`, `applyDefaultVar`). Goal: `--variant default` model ≥ 200/225.
+- [ ] G1.5 `VIZ/AlloyProjection.java`, `VIZ/StaticProjector.java`, `VizState.project/canProject`,
+      projection map = first sorted atom → `proj` variant model level.
+- [ ] G1.6 `VizState` theme maps (`MMap`/`MInt`/`MString` with parent-type resolution) + `VIZ/StaticThemeReaderWriter.java`
+      (read side) → `thm` variant model level.
+- [ ] G1.7 `VIZ/MagicLayout.java`, `VIZ/MagicColor.java`, `VIZ/MagicUtil.java` → `magic` variant model level.
+- [ ] G1.8 Make every case pass the `model` level (work the failure buckets).
+
+## G2 — Graph (level `graph`)
+- [ ] G2.1 `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` (names, palettes, colors).
+- [ ] G2.2 Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
+      (index-based arena; keep Java's list order and identity semantics).
+- [ ] G2.3 `VIZ/StaticGraphMaker.java` (471): nodes (`createNode`, labels incl. sets "(...)" and attributes),
+      edges (`createEdge`, `edgesAsArcs`, `edgesAsAttribute`, merge arrows), magic colors per relation/type,
+      the 6.2.0 "every atom is hidden" node. Goal: `--variant default` graph ≥ 200/225.
+- [ ] G2.4 Make every case pass the `graph` level.
+
+## G3 — Layout (level `layout`)
+- [ ] G3.1 `TextMetrics` trait + the synthetic metric (SCHEMA_VIZ.md); `GraphNode.calcBounds` for every
+      `DotShape` (width/height/side/updown/reserved incl. self-loop reservations).
+- [ ] G3.2 `Graph.layout()` steps 1–5: `layout_assignOrder` (Eades–Lin–Smyth bins), `layout_backEdges`,
+      `layout_decideLayer`, `layout_dummyNodesIfNeeded`, `layout_reorderPerLayer` (barycenter, stable sort).
+- [ ] G3.3 x/y assignment: initial x per layer, 3 × `layout_xAssignment`, layer y positions (`layerPH`, `yJump`).
+- [ ] G3.4 `GR/Curve.java`, `GR/AvailableSpace.java`, `relayout_edges` (straight/curved edges, self loops,
+      arrow heads, label boxes), `recalcBound`.
+- [ ] G3.5 `Graph.toString()` DOT export (`GraphNode.toString`, `GraphEdge.toString`, `esc`).
+- [ ] G3.6 Make every case pass the `layout` level.
+
+## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
+- [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
+      `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
+      `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
+      Check with `python tools/xml_check/run_all.py` (must stay 215/215).
+
+## G5 — Tauri app (front end decided 2026-12-01; G5.1–G5.3 are environment-builder tasks, not for the loop)
+- [ ] G5.1 Feasibility spike: minimal Tauri 2 app builds and starts on `x86_64-pc-windows-gnu` without a C compiler
+      (resource compiler for `tauri-build`, WebView2); record the recipe and the approved dependency set in NOTES.
+- [ ] G5.2 App skeleton `gui/` (`src-tauri` crate outside the library crates; TS + CodeMirror 6 UI): open a model,
+      list commands, run one through `alloy-translate`, show the instance via `alloy-viz` as SVG.
+- [ ] G5.3 UI test harness: typed command layer + mock backend for Playwright; `tauri-driver` E2E smoke scenarios;
+      gate wired into the driver.
+- [ ] G5.4 LSP port (`org.alloytools.alloy.lsp`) + transcript harness against the Java LSP; editor uses it.
+- [ ] G5.5 Viz perf level (Java per-case visualizer time in the oracle, like `check.py --perf`).

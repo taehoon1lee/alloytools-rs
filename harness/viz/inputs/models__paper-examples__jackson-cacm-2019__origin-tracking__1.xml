@@ -1,0 +1,110 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="5" mintrace="-1" maxtrace="-1" command="Check check$2 for 5" filename="reference/models/paper-examples/jackson-cacm-2019/origin-tracking.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Server" ID="4" parentID="5">
+   <atom label="Server$0"/>
+   <atom label="Server$1"/>
+</sig>
+
+<field label="causes" ID="6" parentID="4">
+   <tuple> <atom label="Server$0"/> <atom label="Response$0"/> </tuple>
+   <tuple> <atom label="Server$1"/> <atom label="Redirect$0"/> </tuple>
+   <tuple> <atom label="Server$1"/> <atom label="Request$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/Client" ID="8" parentID="5">
+   <atom label="Client$0"/>
+   <atom label="Client$1"/>
+</sig>
+
+<sig label="this/EndPoint" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/Request" ID="9" parentID="7">
+   <atom label="Request$0"/>
+   <atom label="Request$1"/>
+   <atom label="Request$2"/>
+</sig>
+
+<field label="response" ID="10" parentID="9">
+   <tuple> <atom label="Request$0"/> <atom label="Response$0"/> </tuple>
+   <tuple> <atom label="Request$1"/> <atom label="Redirect$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="11"/> </types>
+</field>
+
+<sig label="this/Redirect" ID="12" parentID="11">
+   <atom label="Redirect$0"/>
+</sig>
+
+<sig label="this/Response" ID="11" parentID="7">
+   <atom label="Response$0"/>
+</sig>
+
+<field label="embeds" ID="13" parentID="11">
+   <tuple> <atom label="Response$0"/> <atom label="Request$1"/> </tuple>
+   <tuple> <atom label="Redirect$0"/> <atom label="Request$2"/> </tuple>
+   <types> <type ID="11"/> <type ID="9"/> </types>
+</field>
+
+<sig label="this/HTTPEvent" ID="7" parentID="2" abstract="yes">
+</sig>
+
+<field label="from" ID="14" parentID="7">
+   <tuple> <atom label="Response$0"/> <atom label="Server$0"/> </tuple>
+   <tuple> <atom label="Request$0"/> <atom label="Client$1"/> </tuple>
+   <tuple> <atom label="Request$1"/> <atom label="Client$0"/> </tuple>
+   <tuple> <atom label="Redirect$0"/> <atom label="Server$1"/> </tuple>
+   <tuple> <atom label="Request$2"/> <atom label="Client$1"/> </tuple>
+   <types> <type ID="7"/> <type ID="5"/> </types>
+</field>
+
+<field label="to" ID="15" parentID="7">
+   <tuple> <atom label="Response$0"/> <atom label="Client$1"/> </tuple>
+   <tuple> <atom label="Request$0"/> <atom label="Server$0"/> </tuple>
+   <tuple> <atom label="Request$1"/> <atom label="Server$1"/> </tuple>
+   <tuple> <atom label="Redirect$0"/> <atom label="Client$0"/> </tuple>
+   <tuple> <atom label="Request$2"/> <atom label="Server$0"/> </tuple>
+   <types> <type ID="7"/> <type ID="5"/> </types>
+</field>
+
+<field label="origin" ID="16" parentID="7">
+   <tuple> <atom label="Response$0"/> <atom label="Server$0"/> </tuple>
+   <tuple> <atom label="Request$0"/> <atom label="Client$1"/> </tuple>
+   <tuple> <atom label="Request$1"/> <atom label="Server$0"/> </tuple>
+   <tuple> <atom label="Redirect$0"/> <atom label="Server$0"/> </tuple>
+   <tuple> <atom label="Request$2"/> <atom label="Server$0"/> </tuple>
+   <types> <type ID="7"/> <type ID="5"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$good" ID="17">
+   <tuple> <atom label="Server$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$bad" ID="18">
+   <tuple> <atom label="Server$1"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$r" ID="19">
+   <tuple> <atom label="Request$2"/> </tuple>
+   <types> <type ID="9"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

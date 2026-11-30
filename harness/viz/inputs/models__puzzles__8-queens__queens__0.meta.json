@@ -1,0 +1,7 @@
+{
+ "xml": "harness/viz/inputs/models__puzzles__8-queens__queens__0.xml",
+ "ok": true,
+ "temporal": false,
+ "trace_length": 1,
+ "loop": 0
+}

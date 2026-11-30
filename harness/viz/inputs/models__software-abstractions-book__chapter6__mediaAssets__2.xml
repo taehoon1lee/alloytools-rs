@@ -1,0 +1,120 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Check PasteCut" filename="reference/models/software-abstractions-book/chapter6/mediaAssets.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/ApplicationState" ID="4" parentID="2">
+   <atom label="ApplicationState$0"/>
+   <atom label="ApplicationState$1"/>
+   <atom label="ApplicationState$2"/>
+</sig>
+
+<field label="catalogs" ID="5" parentID="4">
+   <tuple> <atom label="ApplicationState$0"/> <atom label="Catalog$0"/> </tuple>
+   <tuple> <atom label="ApplicationState$1"/> <atom label="Catalog$0"/> </tuple>
+   <tuple> <atom label="ApplicationState$2"/> <atom label="Catalog$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="catalogState" ID="7" parentID="4">
+   <tuple> <atom label="ApplicationState$0"/> <atom label="Catalog$0"/> <atom label="CatalogState$2"/> </tuple>
+   <tuple> <atom label="ApplicationState$1"/> <atom label="Catalog$0"/> <atom label="CatalogState$1"/> </tuple>
+   <tuple> <atom label="ApplicationState$2"/> <atom label="Catalog$0"/> <atom label="CatalogState$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> <type ID="8"/> </types>
+</field>
+
+<field label="currentCatalog" ID="9" parentID="4">
+   <tuple> <atom label="ApplicationState$0"/> <atom label="Catalog$0"/> </tuple>
+   <tuple> <atom label="ApplicationState$1"/> <atom label="Catalog$0"/> </tuple>
+   <tuple> <atom label="ApplicationState$2"/> <atom label="Catalog$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="buffer" ID="10" parentID="4">
+   <tuple> <atom label="ApplicationState$1"/> <atom label="Asset$0"/> </tuple>
+   <tuple> <atom label="ApplicationState$2"/> <atom label="Asset$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="11"/> </types>
+</field>
+
+<sig label="this/Catalog" ID="6" parentID="2">
+   <atom label="Catalog$0"/>
+</sig>
+
+<sig label="this/Asset" ID="11" parentID="2">
+   <atom label="Asset$0"/>
+</sig>
+
+<sig label="this/CatalogState" ID="8" parentID="2">
+   <atom label="CatalogState$0"/>
+   <atom label="CatalogState$1"/>
+   <atom label="CatalogState$2"/>
+</sig>
+
+<field label="assets" ID="12" parentID="8">
+   <tuple> <atom label="CatalogState$0"/> <atom label="Asset$0"/> </tuple>
+   <tuple> <atom label="CatalogState$1"/> <atom label="Asset$0"/> </tuple>
+   <tuple> <atom label="CatalogState$2"/> <atom label="Asset$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="11"/> </types>
+</field>
+
+<field label="hidden" ID="13" parentID="8">
+   <tuple> <atom label="CatalogState$0"/> <atom label="Asset$0"/> </tuple>
+   <tuple> <atom label="CatalogState$1"/> <atom label="Asset$0"/> </tuple>
+   <tuple> <atom label="CatalogState$2"/> <atom label="Asset$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="11"/> </types>
+</field>
+
+<field label="showing" ID="14" parentID="8">
+   <types> <type ID="8"/> <type ID="11"/> </types>
+</field>
+
+<field label="selection" ID="15" parentID="8">
+   <tuple> <atom label="CatalogState$0"/> <atom label="Undefined$0"/> </tuple>
+   <tuple> <atom label="CatalogState$2"/> <atom label="Undefined$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="11"/> </types>
+   <types> <type ID="8"/> <type ID="16"/> </types>
+</field>
+
+<sig label="this/Undefined" ID="16" parentID="2" one="yes">
+   <atom label="Undefined$0"/>
+</sig>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$PasteCut_xs" ID="17">
+   <tuple> <atom label="ApplicationState$2"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$PasteCut_xs&quot;" ID="18">
+   <tuple> <atom label="ApplicationState$1"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$PasteCut_xs&quot;&quot;" ID="19">
+   <tuple> <atom label="ApplicationState$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$paste_cs&quot;" ID="20">
+   <tuple> <atom label="CatalogState$1"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$cut_cs&quot;" ID="21">
+   <tuple> <atom label="CatalogState$2"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

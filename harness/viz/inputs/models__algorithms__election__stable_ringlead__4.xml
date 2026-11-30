@@ -1,0 +1,217 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run CBadLivenessTrace for 4 but 5 State expect 1" filename="reference/models/algorithms/election/stable_ringlead.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Process" ID="4" parentID="2">
+   <atom label="Process$0"/>
+   <atom label="Process$1"/>
+   <atom label="Process$2"/>
+   <atom label="Process$3"/>
+</sig>
+
+<field label="rightNeighbor" ID="5" parentID="4">
+   <tuple> <atom label="Process$0"/> <atom label="Process$1"/> </tuple>
+   <tuple> <atom label="Process$1"/> <atom label="Process$2"/> </tuple>
+   <tuple> <atom label="Process$2"/> <atom label="Process$3"/> </tuple>
+   <tuple> <atom label="Process$3"/> <atom label="Process$0"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="this/Val" ID="6" parentID="2">
+   <atom label="Val$0"/>
+   <atom label="Val$1"/>
+   <atom label="Val$2"/>
+   <atom label="Val$3"/>
+</sig>
+
+<field label="nextVal" ID="7" parentID="6">
+   <tuple> <atom label="Val$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Val$1"/> <atom label="Val$2"/> </tuple>
+   <tuple> <atom label="Val$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="Val$3"/> <atom label="Val$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/State" ID="8" parentID="2">
+   <atom label="State$0"/>
+   <atom label="State$1"/>
+   <atom label="State$2"/>
+   <atom label="State$3"/>
+   <atom label="State$4"/>
+</sig>
+
+<field label="val" ID="9" parentID="8">
+   <tuple> <atom label="State$0"/> <atom label="Process$0"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Process$1"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Process$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Process$3"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Process$0"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Process$1"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Process$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Process$3"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Process$0"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Process$1"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Process$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Process$3"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Process$0"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Process$1"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Process$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Process$3"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Process$0"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Process$1"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Process$2"/> <atom label="Val$3"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Process$3"/> <atom label="Val$1"/> </tuple>
+   <types> <type ID="8"/> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<field label="running" ID="10" parentID="8">
+   <tuple> <atom label="State$0"/> <atom label="Process$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Process$2"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Process$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Process$3"/> </tuple>
+   <types> <type ID="8"/> <type ID="4"/> </types>
+</field>
+
+<sig label="po/Ord" ID="11" parentID="2" one="yes" private="yes">
+   <atom label="po/Ord$0"/>
+</sig>
+
+<field label="First" ID="12" parentID="11" private="yes">
+   <tuple> <atom label="po/Ord$0"/> <atom label="Process$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</field>
+
+<field label="Next" ID="13" parentID="11" private="yes">
+   <tuple> <atom label="po/Ord$0"/> <atom label="Process$0"/> <atom label="Process$1"/> </tuple>
+   <tuple> <atom label="po/Ord$0"/> <atom label="Process$1"/> <atom label="Process$2"/> </tuple>
+   <tuple> <atom label="po/Ord$0"/> <atom label="Process$2"/> <atom label="Process$3"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="vo/Ord" ID="14" parentID="2" one="yes" private="yes">
+   <atom label="vo/Ord$0"/>
+</sig>
+
+<field label="First" ID="15" parentID="14" private="yes">
+   <tuple> <atom label="vo/Ord$0"/> <atom label="Val$0"/> </tuple>
+   <types> <type ID="14"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="16" parentID="14" private="yes">
+   <tuple> <atom label="vo/Ord$0"/> <atom label="Val$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="vo/Ord$0"/> <atom label="Val$1"/> <atom label="Val$2"/> </tuple>
+   <tuple> <atom label="vo/Ord$0"/> <atom label="Val$2"/> <atom label="Val$3"/> </tuple>
+   <types> <type ID="14"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="so/Ord" ID="17" parentID="2" one="yes" private="yes">
+   <atom label="so/Ord$0"/>
+</sig>
+
+<field label="First" ID="18" parentID="17" private="yes">
+   <tuple> <atom label="so/Ord$0"/> <atom label="State$0"/> </tuple>
+   <types> <type ID="17"/> <type ID="8"/> </types>
+</field>
+
+<field label="Next" ID="19" parentID="17" private="yes">
+   <tuple> <atom label="so/Ord$0"/> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="so/Ord$0"/> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="so/Ord$0"/> <atom label="State$2"/> <atom label="State$3"/> </tuple>
+   <tuple> <atom label="so/Ord$0"/> <atom label="State$3"/> <atom label="State$4"/> </tuple>
+   <types> <type ID="17"/> <type ID="8"/> <type ID="8"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$BadLivenessHelper_s" ID="20">
+   <tuple> <atom label="State$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$po/first" ID="m0">
+   <tuple> <atom label="Process$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$po/last" ID="m1">
+   <tuple> <atom label="Process$3"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$po/prev" ID="m2">
+   <tuple> <atom label="Process$1"/> <atom label="Process$0"/> </tuple>
+   <tuple> <atom label="Process$2"/> <atom label="Process$1"/> </tuple>
+   <tuple> <atom label="Process$3"/> <atom label="Process$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$po/next" ID="m3">
+   <tuple> <atom label="Process$0"/> <atom label="Process$1"/> </tuple>
+   <tuple> <atom label="Process$1"/> <atom label="Process$2"/> </tuple>
+   <tuple> <atom label="Process$2"/> <atom label="Process$3"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$vo/first" ID="m4">
+   <tuple> <atom label="Val$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$vo/last" ID="m5">
+   <tuple> <atom label="Val$3"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$vo/prev" ID="m6">
+   <tuple> <atom label="Val$1"/> <atom label="Val$0"/> </tuple>
+   <tuple> <atom label="Val$2"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Val$3"/> <atom label="Val$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$vo/next" ID="m7">
+   <tuple> <atom label="Val$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Val$1"/> <atom label="Val$2"/> </tuple>
+   <tuple> <atom label="Val$2"/> <atom label="Val$3"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$so/first" ID="m8">
+   <tuple> <atom label="State$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$so/last" ID="m9">
+   <tuple> <atom label="State$4"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$so/prev" ID="m10">
+   <tuple> <atom label="State$1"/> <atom label="State$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="State$3"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$so/next" ID="m11">
+   <tuple> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="State$3"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="State$4"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

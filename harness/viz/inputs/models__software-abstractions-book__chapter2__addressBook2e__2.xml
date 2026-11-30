@@ -1,0 +1,81 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="-1" maxtrace="-1" command="Check addLocal for 3 but 2 Book" filename="reference/models/software-abstractions-book/chapter2/addressBook2e.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Addr" ID="4" parentID="5">
+   <atom label="Addr$0"/>
+</sig>
+
+<sig label="this/Alias" ID="6" parentID="7">
+   <atom label="Alias$0"/>
+</sig>
+
+<sig label="this/Group" ID="8" parentID="7">
+   <atom label="Group$0"/>
+</sig>
+
+<sig label="this/Name" ID="7" parentID="5" abstract="yes">
+</sig>
+
+<sig label="this/Target" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/Book" ID="9" parentID="2">
+   <atom label="Book$0"/>
+   <atom label="Book$1"/>
+</sig>
+
+<field label="names" ID="10" parentID="9">
+   <tuple> <atom label="Book$0"/> <atom label="Group$0"/> </tuple>
+   <tuple> <atom label="Book$0"/> <atom label="Alias$0"/> </tuple>
+   <tuple> <atom label="Book$1"/> <atom label="Group$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="7"/> </types>
+</field>
+
+<field label="addr" ID="11" parentID="9">
+   <tuple> <atom label="Book$0"/> <atom label="Group$0"/> <atom label="Alias$0"/> </tuple>
+   <tuple> <atom label="Book$0"/> <atom label="Alias$0"/> <atom label="Addr$0"/> </tuple>
+   <tuple> <atom label="Book$1"/> <atom label="Group$0"/> <atom label="Alias$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="7"/> <type ID="5"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$addLocal_b" ID="12">
+   <tuple> <atom label="Book$1"/> </tuple>
+   <types> <type ID="9"/> </types>
+</skolem>
+
+<skolem label="$addLocal_b&quot;" ID="13">
+   <tuple> <atom label="Book$0"/> </tuple>
+   <types> <type ID="9"/> </types>
+</skolem>
+
+<skolem label="$addLocal_n" ID="14">
+   <tuple> <atom label="Alias$0"/> </tuple>
+   <types> <type ID="7"/> </types>
+</skolem>
+
+<skolem label="$addLocal_n&quot;" ID="15">
+   <tuple> <atom label="Group$0"/> </tuple>
+   <types> <type ID="7"/> </types>
+</skolem>
+
+<skolem label="$addLocal_t" ID="16">
+   <tuple> <atom label="Addr$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

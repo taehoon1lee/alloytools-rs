@@ -1,0 +1,441 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="1" mintrace="-1" maxtrace="-1" command="Run Game1 for 1 but 3 Stake, 5 Disc, 32 State expect 1" filename="reference/models/puzzles/tower-hanoi/hanoi.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Stake" ID="4" parentID="2">
+   <atom label="Stake$0"/>
+   <atom label="Stake$1"/>
+   <atom label="Stake$2"/>
+</sig>
+
+<sig label="this/Disc" ID="5" parentID="2">
+   <atom label="Disc$0"/>
+   <atom label="Disc$1"/>
+   <atom label="Disc$2"/>
+   <atom label="Disc$3"/>
+   <atom label="Disc$4"/>
+</sig>
+
+<sig label="this/State" ID="6" parentID="2">
+   <atom label="State$0"/>
+   <atom label="State$1"/>
+   <atom label="State$2"/>
+   <atom label="State$3"/>
+   <atom label="State$4"/>
+   <atom label="State$5"/>
+   <atom label="State$6"/>
+   <atom label="State$7"/>
+   <atom label="State$8"/>
+   <atom label="State$9"/>
+   <atom label="State$10"/>
+   <atom label="State$11"/>
+   <atom label="State$12"/>
+   <atom label="State$13"/>
+   <atom label="State$14"/>
+   <atom label="State$15"/>
+   <atom label="State$16"/>
+   <atom label="State$17"/>
+   <atom label="State$18"/>
+   <atom label="State$19"/>
+   <atom label="State$20"/>
+   <atom label="State$21"/>
+   <atom label="State$22"/>
+   <atom label="State$23"/>
+   <atom label="State$24"/>
+   <atom label="State$25"/>
+   <atom label="State$26"/>
+   <atom label="State$27"/>
+   <atom label="State$28"/>
+   <atom label="State$29"/>
+   <atom label="State$30"/>
+   <atom label="State$31"/>
+</sig>
+
+<field label="on" ID="7" parentID="6">
+   <tuple> <atom label="State$0"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="Disc$3"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="Disc$4"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="Disc$2"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="Disc$3"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="Disc$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="Disc$2"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="Disc$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="Disc$1"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="Disc$0"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="Disc$0"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="Disc$1"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="Disc$2"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="Disc$3"/> <atom label="Stake$2"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="Disc$4"/> <atom label="Stake$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="5"/> <type ID="4"/> </types>
+</field>
+
+<sig label="states/Ord" ID="8" parentID="2" one="yes" private="yes">
+   <atom label="states/Ord$0"/>
+</sig>
+
+<field label="First" ID="9" parentID="8" private="yes">
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="10" parentID="8" private="yes">
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$2"/> <atom label="State$3"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$3"/> <atom label="State$4"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$4"/> <atom label="State$5"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$5"/> <atom label="State$6"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$6"/> <atom label="State$7"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$7"/> <atom label="State$8"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$8"/> <atom label="State$9"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$9"/> <atom label="State$10"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$10"/> <atom label="State$11"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$11"/> <atom label="State$12"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$12"/> <atom label="State$13"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$13"/> <atom label="State$14"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$14"/> <atom label="State$15"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$15"/> <atom label="State$16"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$16"/> <atom label="State$17"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$17"/> <atom label="State$18"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$18"/> <atom label="State$19"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$19"/> <atom label="State$20"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$20"/> <atom label="State$21"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$21"/> <atom label="State$22"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$22"/> <atom label="State$23"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$23"/> <atom label="State$24"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$24"/> <atom label="State$25"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$25"/> <atom label="State$26"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$26"/> <atom label="State$27"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$27"/> <atom label="State$28"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$28"/> <atom label="State$29"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$29"/> <atom label="State$30"/> </tuple>
+   <tuple> <atom label="states/Ord$0"/> <atom label="State$30"/> <atom label="State$31"/> </tuple>
+   <types> <type ID="8"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="stakes/Ord" ID="11" parentID="2" one="yes" private="yes">
+   <atom label="stakes/Ord$0"/>
+</sig>
+
+<field label="First" ID="12" parentID="11" private="yes">
+   <tuple> <atom label="stakes/Ord$0"/> <atom label="Stake$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</field>
+
+<field label="Next" ID="13" parentID="11" private="yes">
+   <tuple> <atom label="stakes/Ord$0"/> <atom label="Stake$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="stakes/Ord$0"/> <atom label="Stake$1"/> <atom label="Stake$2"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="discs/Ord" ID="14" parentID="2" one="yes" private="yes">
+   <atom label="discs/Ord$0"/>
+</sig>
+
+<field label="First" ID="15" parentID="14" private="yes">
+   <tuple> <atom label="discs/Ord$0"/> <atom label="Disc$0"/> </tuple>
+   <types> <type ID="14"/> <type ID="5"/> </types>
+</field>
+
+<field label="Next" ID="16" parentID="14" private="yes">
+   <tuple> <atom label="discs/Ord$0"/> <atom label="Disc$0"/> <atom label="Disc$1"/> </tuple>
+   <tuple> <atom label="discs/Ord$0"/> <atom label="Disc$1"/> <atom label="Disc$2"/> </tuple>
+   <tuple> <atom label="discs/Ord$0"/> <atom label="Disc$2"/> <atom label="Disc$3"/> </tuple>
+   <tuple> <atom label="discs/Ord$0"/> <atom label="Disc$3"/> <atom label="Disc$4"/> </tuple>
+   <types> <type ID="14"/> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$Game1_finalState" ID="17">
+   <tuple> <atom label="State$31"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$states/first" ID="m0">
+   <tuple> <atom label="State$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$states/last" ID="m1">
+   <tuple> <atom label="State$31"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$states/prev" ID="m2">
+   <tuple> <atom label="State$1"/> <atom label="State$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="State$3"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="State$4"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="State$5"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="State$6"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="State$7"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="State$8"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="State$9"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="State$10"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="State$11"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="State$12"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="State$13"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="State$14"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="State$15"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="State$16"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="State$17"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="State$18"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="State$19"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="State$20"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="State$21"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="State$22"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="State$23"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="State$24"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="State$25"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="State$26"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="State$27"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="State$28"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="State$29"/> </tuple>
+   <tuple> <atom label="State$31"/> <atom label="State$30"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$states/next" ID="m3">
+   <tuple> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="State$3"/> </tuple>
+   <tuple> <atom label="State$3"/> <atom label="State$4"/> </tuple>
+   <tuple> <atom label="State$4"/> <atom label="State$5"/> </tuple>
+   <tuple> <atom label="State$5"/> <atom label="State$6"/> </tuple>
+   <tuple> <atom label="State$6"/> <atom label="State$7"/> </tuple>
+   <tuple> <atom label="State$7"/> <atom label="State$8"/> </tuple>
+   <tuple> <atom label="State$8"/> <atom label="State$9"/> </tuple>
+   <tuple> <atom label="State$9"/> <atom label="State$10"/> </tuple>
+   <tuple> <atom label="State$10"/> <atom label="State$11"/> </tuple>
+   <tuple> <atom label="State$11"/> <atom label="State$12"/> </tuple>
+   <tuple> <atom label="State$12"/> <atom label="State$13"/> </tuple>
+   <tuple> <atom label="State$13"/> <atom label="State$14"/> </tuple>
+   <tuple> <atom label="State$14"/> <atom label="State$15"/> </tuple>
+   <tuple> <atom label="State$15"/> <atom label="State$16"/> </tuple>
+   <tuple> <atom label="State$16"/> <atom label="State$17"/> </tuple>
+   <tuple> <atom label="State$17"/> <atom label="State$18"/> </tuple>
+   <tuple> <atom label="State$18"/> <atom label="State$19"/> </tuple>
+   <tuple> <atom label="State$19"/> <atom label="State$20"/> </tuple>
+   <tuple> <atom label="State$20"/> <atom label="State$21"/> </tuple>
+   <tuple> <atom label="State$21"/> <atom label="State$22"/> </tuple>
+   <tuple> <atom label="State$22"/> <atom label="State$23"/> </tuple>
+   <tuple> <atom label="State$23"/> <atom label="State$24"/> </tuple>
+   <tuple> <atom label="State$24"/> <atom label="State$25"/> </tuple>
+   <tuple> <atom label="State$25"/> <atom label="State$26"/> </tuple>
+   <tuple> <atom label="State$26"/> <atom label="State$27"/> </tuple>
+   <tuple> <atom label="State$27"/> <atom label="State$28"/> </tuple>
+   <tuple> <atom label="State$28"/> <atom label="State$29"/> </tuple>
+   <tuple> <atom label="State$29"/> <atom label="State$30"/> </tuple>
+   <tuple> <atom label="State$30"/> <atom label="State$31"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$stakes/first" ID="m4">
+   <tuple> <atom label="Stake$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$stakes/last" ID="m5">
+   <tuple> <atom label="Stake$2"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$stakes/prev" ID="m6">
+   <tuple> <atom label="Stake$1"/> <atom label="Stake$0"/> </tuple>
+   <tuple> <atom label="Stake$2"/> <atom label="Stake$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$stakes/next" ID="m7">
+   <tuple> <atom label="Stake$0"/> <atom label="Stake$1"/> </tuple>
+   <tuple> <atom label="Stake$1"/> <atom label="Stake$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$discs/first" ID="m8">
+   <tuple> <atom label="Disc$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$discs/last" ID="m9">
+   <tuple> <atom label="Disc$4"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$discs/prev" ID="m10">
+   <tuple> <atom label="Disc$1"/> <atom label="Disc$0"/> </tuple>
+   <tuple> <atom label="Disc$2"/> <atom label="Disc$1"/> </tuple>
+   <tuple> <atom label="Disc$3"/> <atom label="Disc$2"/> </tuple>
+   <tuple> <atom label="Disc$4"/> <atom label="Disc$3"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$discs/next" ID="m11">
+   <tuple> <atom label="Disc$0"/> <atom label="Disc$1"/> </tuple>
+   <tuple> <atom label="Disc$1"/> <atom label="Disc$2"/> </tuple>
+   <tuple> <atom label="Disc$2"/> <atom label="Disc$3"/> </tuple>
+   <tuple> <atom label="Disc$3"/> <atom label="Disc$4"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

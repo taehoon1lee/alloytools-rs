@@ -1,0 +1,250 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="5" mintrace="-1" maxtrace="-1" command="Check NoBadEntry for 5 but 3 Room, 3 Guest, 5 Time, 4 Event" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/book/chapter6/hotel3.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Key" ID="4" parentID="2">
+   <atom label="Key$0"/>
+   <atom label="Key$1"/>
+   <atom label="Key$2"/>
+   <atom label="Key$3"/>
+   <atom label="Key$4"/>
+</sig>
+
+<sig label="this/Time" ID="5" parentID="2">
+   <atom label="Time$0"/>
+   <atom label="Time$1"/>
+   <atom label="Time$2"/>
+   <atom label="Time$3"/>
+   <atom label="Time$4"/>
+</sig>
+
+<sig label="this/Room" ID="6" parentID="2">
+   <atom label="Room$0"/>
+   <atom label="Room$1"/>
+</sig>
+
+<field label="keys" ID="7" parentID="6">
+   <tuple> <atom label="Room$0"/> <atom label="Key$1"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$3"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$4"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="4"/> </types>
+</field>
+
+<field label="currentKey" ID="8" parentID="6">
+   <tuple> <atom label="Room$0"/> <atom label="Key$1"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$1"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$1"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$1"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Room$0"/> <atom label="Key$3"/> <atom label="Time$4"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="6"/> <type ID="4"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/FrontDesk" ID="9" parentID="2" one="yes">
+   <atom label="FrontDesk$0"/>
+</sig>
+
+<field label="lastKey" ID="10" parentID="9">
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Key$1"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Key$3"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Key$3"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Key$4"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Key$4"/> <atom label="Time$4"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$1"/> <atom label="Key$0"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="9"/> <type ID="6"/> <type ID="4"/> <type ID="5"/> </types>
+</field>
+
+<field label="occupant" ID="11" parentID="9">
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Guest$0"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Guest$0"/> <atom label="Time$4"/> </tuple>
+   <tuple> <atom label="FrontDesk$0"/> <atom label="Room$0"/> <atom label="Guest$1"/> <atom label="Time$1"/> </tuple>
+   <types> <type ID="9"/> <type ID="6"/> <type ID="12"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Guest" ID="12" parentID="2">
+   <atom label="Guest$0"/>
+   <atom label="Guest$1"/>
+</sig>
+
+<field label="keys" ID="13" parentID="12">
+   <tuple> <atom label="Guest$0"/> <atom label="Key$4"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Guest$0"/> <atom label="Key$4"/> <atom label="Time$4"/> </tuple>
+   <tuple> <atom label="Guest$1"/> <atom label="Key$3"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Guest$1"/> <atom label="Key$3"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Guest$1"/> <atom label="Key$3"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Guest$1"/> <atom label="Key$3"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="12"/> <type ID="4"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Entry" ID="14" parentID="15">
+   <atom label="Entry$0"/>
+</sig>
+
+<sig label="this/Checkin" ID="16" parentID="15">
+   <atom label="Checkin$0"/>
+   <atom label="Checkin$1"/>
+</sig>
+
+<sig label="this/RoomKeyEvent" ID="15" parentID="17" abstract="yes">
+</sig>
+
+<field label="room" ID="18" parentID="15">
+   <tuple> <atom label="Checkin$0"/> <atom label="Room$0"/> </tuple>
+   <tuple> <atom label="Checkin$1"/> <atom label="Room$0"/> </tuple>
+   <tuple> <atom label="Entry$0"/> <atom label="Room$0"/> </tuple>
+   <types> <type ID="15"/> <type ID="6"/> </types>
+</field>
+
+<field label="key" ID="19" parentID="15">
+   <tuple> <atom label="Checkin$0"/> <atom label="Key$3"/> </tuple>
+   <tuple> <atom label="Checkin$1"/> <atom label="Key$4"/> </tuple>
+   <tuple> <atom label="Entry$0"/> <atom label="Key$3"/> </tuple>
+   <types> <type ID="15"/> <type ID="4"/> </types>
+</field>
+
+<sig label="this/Checkout" ID="20" parentID="17">
+   <atom label="Checkout$0"/>
+</sig>
+
+<sig label="this/Event" ID="17" parentID="2" abstract="yes">
+</sig>
+
+<field label="pre" ID="21" parentID="17">
+   <tuple> <atom label="Checkout$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Checkin$0"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="Checkin$1"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Entry$0"/> <atom label="Time$3"/> </tuple>
+   <types> <type ID="17"/> <type ID="5"/> </types>
+</field>
+
+<field label="post" ID="22" parentID="17">
+   <tuple> <atom label="Checkout$0"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Checkin$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Checkin$1"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Entry$0"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="17"/> <type ID="5"/> </types>
+</field>
+
+<field label="guest" ID="23" parentID="17">
+   <tuple> <atom label="Checkout$0"/> <atom label="Guest$1"/> </tuple>
+   <tuple> <atom label="Checkin$0"/> <atom label="Guest$1"/> </tuple>
+   <tuple> <atom label="Checkin$1"/> <atom label="Guest$0"/> </tuple>
+   <tuple> <atom label="Entry$0"/> <atom label="Guest$1"/> </tuple>
+   <types> <type ID="17"/> <type ID="12"/> </types>
+</field>
+
+<sig label="to/Ord" ID="24" parentID="2" one="yes" private="yes">
+   <atom label="to/Ord$0"/>
+</sig>
+
+<field label="First" ID="25" parentID="24" private="yes">
+   <tuple> <atom label="to/Ord$0"/> <atom label="Time$0"/> </tuple>
+   <types> <type ID="24"/> <type ID="5"/> </types>
+</field>
+
+<field label="Next" ID="26" parentID="24" private="yes">
+   <tuple> <atom label="to/Ord$0"/> <atom label="Time$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Time$1"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Time$2"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Time$3"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="24"/> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="ko/Ord" ID="27" parentID="2" one="yes" private="yes">
+   <atom label="ko/Ord$0"/>
+</sig>
+
+<field label="First" ID="28" parentID="27" private="yes">
+   <tuple> <atom label="ko/Ord$0"/> <atom label="Key$0"/> </tuple>
+   <types> <type ID="27"/> <type ID="4"/> </types>
+</field>
+
+<field label="Next" ID="29" parentID="27" private="yes">
+   <tuple> <atom label="ko/Ord$0"/> <atom label="Key$0"/> <atom label="Key$1"/> </tuple>
+   <tuple> <atom label="ko/Ord$0"/> <atom label="Key$1"/> <atom label="Key$2"/> </tuple>
+   <tuple> <atom label="ko/Ord$0"/> <atom label="Key$2"/> <atom label="Key$3"/> </tuple>
+   <tuple> <atom label="ko/Ord$0"/> <atom label="Key$3"/> <atom label="Key$4"/> </tuple>
+   <types> <type ID="27"/> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$NoBadEntry_e" ID="30">
+   <tuple> <atom label="Entry$0"/> </tuple>
+   <types> <type ID="14"/> </types>
+</skolem>
+
+<skolem label="$to/first" ID="m0">
+   <tuple> <atom label="Time$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$to/last" ID="m1">
+   <tuple> <atom label="Time$4"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$to/prev" ID="m2">
+   <tuple> <atom label="Time$1"/> <atom label="Time$0"/> </tuple>
+   <tuple> <atom label="Time$2"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Time$3"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Time$4"/> <atom label="Time$3"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$to/next" ID="m3">
+   <tuple> <atom label="Time$0"/> <atom label="Time$1"/> </tuple>
+   <tuple> <atom label="Time$1"/> <atom label="Time$2"/> </tuple>
+   <tuple> <atom label="Time$2"/> <atom label="Time$3"/> </tuple>
+   <tuple> <atom label="Time$3"/> <atom label="Time$4"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$ko/first" ID="m4">
+   <tuple> <atom label="Key$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ko/last" ID="m5">
+   <tuple> <atom label="Key$4"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ko/prev" ID="m6">
+   <tuple> <atom label="Key$1"/> <atom label="Key$0"/> </tuple>
+   <tuple> <atom label="Key$2"/> <atom label="Key$1"/> </tuple>
+   <tuple> <atom label="Key$3"/> <atom label="Key$2"/> </tuple>
+   <tuple> <atom label="Key$4"/> <atom label="Key$3"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ko/next" ID="m7">
+   <tuple> <atom label="Key$0"/> <atom label="Key$1"/> </tuple>
+   <tuple> <atom label="Key$1"/> <atom label="Key$2"/> </tuple>
+   <tuple> <atom label="Key$2"/> <atom label="Key$3"/> </tuple>
+   <tuple> <atom label="Key$3"/> <atom label="Key$4"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

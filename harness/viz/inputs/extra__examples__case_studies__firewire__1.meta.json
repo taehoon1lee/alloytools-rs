@@ -1,0 +1,7 @@
+{
+ "xml": "harness/viz/inputs/extra__examples__case_studies__firewire__1.xml",
+ "ok": true,
+ "temporal": false,
+ "trace_length": 1,
+ "loop": 0
+}

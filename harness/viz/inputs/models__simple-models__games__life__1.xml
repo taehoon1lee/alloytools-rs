@@ -1,0 +1,103 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run Show for exactly 12 Point, 3 State expect 1" filename="reference/models/simple-models/games/life.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Root" ID="4" parentID="5" one="yes">
+   <atom label="Root$0"/>
+</sig>
+
+<sig label="this/Point" ID="5" parentID="2">
+   <atom label="Point$0"/>
+   <atom label="Point$1"/>
+   <atom label="Point$2"/>
+   <atom label="Point$3"/>
+   <atom label="Point$4"/>
+   <atom label="Point$5"/>
+   <atom label="Point$6"/>
+   <atom label="Point$7"/>
+   <atom label="Point$8"/>
+   <atom label="Point$9"/>
+   <atom label="Point$10"/>
+</sig>
+
+<field label="right" ID="6" parentID="5">
+   <tuple> <atom label="Root$0"/> <atom label="Point$0"/> </tuple>
+   <tuple> <atom label="Point$0"/> <atom label="Point$7"/> </tuple>
+   <tuple> <atom label="Point$2"/> <atom label="Point$6"/> </tuple>
+   <tuple> <atom label="Point$3"/> <atom label="Point$1"/> </tuple>
+   <tuple> <atom label="Point$4"/> <atom label="Point$2"/> </tuple>
+   <tuple> <atom label="Point$5"/> <atom label="Point$10"/> </tuple>
+   <tuple> <atom label="Point$6"/> <atom label="Point$3"/> </tuple>
+   <tuple> <atom label="Point$7"/> <atom label="Point$5"/> </tuple>
+   <tuple> <atom label="Point$8"/> <atom label="Point$4"/> </tuple>
+   <tuple> <atom label="Point$9"/> <atom label="Point$8"/> </tuple>
+   <tuple> <atom label="Point$10"/> <atom label="Point$9"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<field label="below" ID="7" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/State" ID="8" parentID="2">
+   <atom label="State$0"/>
+   <atom label="State$1"/>
+   <atom label="State$2"/>
+</sig>
+
+<field label="live" ID="9" parentID="8">
+   <types> <type ID="8"/> <type ID="5"/> </types>
+</field>
+
+<sig label="ord/Ord" ID="10" parentID="2" one="yes" private="yes">
+   <atom label="ord/Ord$0"/>
+</sig>
+
+<field label="First" ID="11" parentID="10" private="yes">
+   <tuple> <atom label="ord/Ord$0"/> <atom label="State$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="8"/> </types>
+</field>
+
+<field label="Next" ID="12" parentID="10" private="yes">
+   <tuple> <atom label="ord/Ord$0"/> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="ord/Ord$0"/> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <types> <type ID="10"/> <type ID="8"/> <type ID="8"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$ord/first" ID="m0">
+   <tuple> <atom label="State$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$ord/last" ID="m1">
+   <tuple> <atom label="State$2"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$ord/prev" ID="m2">
+   <tuple> <atom label="State$1"/> <atom label="State$0"/> </tuple>
+   <tuple> <atom label="State$2"/> <atom label="State$1"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$ord/next" ID="m3">
+   <tuple> <atom label="State$0"/> <atom label="State$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="State$2"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

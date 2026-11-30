@@ -1,0 +1,231 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="-1" maxtrace="-1" command="Check TypeSoundness for 3 expect 0" filename="reference/models/models/java/javatypes_soundness.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Interface" ID="4" parentID="5">
+   <atom label="Interface$0"/>
+</sig>
+
+<sig label="this/Class" ID="6" parentID="5">
+   <atom label="Class$0"/>
+</sig>
+
+<field label="implements" ID="7" parentID="6">
+   <types> <type ID="6"/> <type ID="4"/> </types>
+</field>
+
+<field label="fields" ID="8" parentID="6">
+   <tuple> <atom label="Class$0"/> <atom label="Field$0"/> </tuple>
+   <tuple> <atom label="Class$0"/> <atom label="Field$1"/> </tuple>
+   <tuple> <atom label="Class$0"/> <atom label="Field$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="9"/> </types>
+</field>
+
+<sig label="this/Type" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<field label="xtends" ID="10" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Field" ID="9" parentID="2">
+   <atom label="Field$0"/>
+   <atom label="Field$1"/>
+   <atom label="Field$2"/>
+</sig>
+
+<field label="declType" ID="11" parentID="9">
+   <tuple> <atom label="Field$0"/> <atom label="Class$0"/> </tuple>
+   <tuple> <atom label="Field$1"/> <atom label="Interface$0"/> </tuple>
+   <tuple> <atom label="Field$2"/> <atom label="Interface$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Null" ID="12" parentID="13" one="yes">
+   <atom label="Null$0"/>
+</sig>
+
+<sig label="this/Object" ID="14" parentID="13">
+   <atom label="Object$0"/>
+</sig>
+
+<field label="type" ID="15" parentID="14">
+   <tuple> <atom label="Object$0"/> <atom label="Class$0"/> </tuple>
+   <types> <type ID="14"/> <type ID="6"/> </types>
+</field>
+
+<field label="slot" ID="16" parentID="14">
+   <tuple> <atom label="Object$0"/> <atom label="Field$0"/> <atom label="Slot$2"/> </tuple>
+   <tuple> <atom label="Object$0"/> <atom label="Field$1"/> <atom label="Slot$1"/> </tuple>
+   <tuple> <atom label="Object$0"/> <atom label="Field$2"/> <atom label="Slot$0"/> </tuple>
+   <types> <type ID="14"/> <type ID="9"/> <type ID="17"/> </types>
+</field>
+
+<sig label="this/Value" ID="13" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/Slot" ID="17" parentID="2">
+   <atom label="Slot$0"/>
+   <atom label="Slot$1"/>
+   <atom label="Slot$2"/>
+</sig>
+
+<sig label="this/Assignment" ID="18" parentID="19">
+   <atom label="Assignment$0"/>
+</sig>
+
+<field label="v" ID="20" parentID="18">
+   <tuple> <atom label="Assignment$0"/> <atom label="Variable$1"/> </tuple>
+   <types> <type ID="18"/> <type ID="21"/> </types>
+</field>
+
+<field label="expr" ID="22" parentID="18">
+   <tuple> <atom label="Assignment$0"/> <atom label="Variable$1"/> </tuple>
+   <types> <type ID="18"/> <type ID="23"/> </types>
+</field>
+
+<sig label="this/Setter" ID="24" parentID="19">
+   <atom label="Setter$0"/>
+   <atom label="Setter$1"/>
+</sig>
+
+<field label="field" ID="25" parentID="24">
+   <tuple> <atom label="Setter$0"/> <atom label="Field$2"/> </tuple>
+   <tuple> <atom label="Setter$1"/> <atom label="Field$1"/> </tuple>
+   <types> <type ID="24"/> <type ID="9"/> </types>
+</field>
+
+<field label="lexpr" ID="26" parentID="24">
+   <tuple> <atom label="Setter$0"/> <atom label="Variable$0"/> </tuple>
+   <tuple> <atom label="Setter$1"/> <atom label="Variable$0"/> </tuple>
+   <types> <type ID="24"/> <type ID="23"/> </types>
+</field>
+
+<field label="rexpr" ID="27" parentID="24">
+   <tuple> <atom label="Setter$0"/> <atom label="Variable$0"/> </tuple>
+   <tuple> <atom label="Setter$1"/> <atom label="Variable$1"/> </tuple>
+   <types> <type ID="24"/> <type ID="23"/> </types>
+</field>
+
+<sig label="this/Statement" ID="19" parentID="2" abstract="yes">
+</sig>
+
+<sig label="this/Variable" ID="21" parentID="23">
+   <atom label="Variable$0"/>
+   <atom label="Variable$1"/>
+</sig>
+
+<field label="declType" ID="28" parentID="21">
+   <tuple> <atom label="Variable$0"/> <atom label="Class$0"/> </tuple>
+   <tuple> <atom label="Variable$1"/> <atom label="Interface$0"/> </tuple>
+   <types> <type ID="21"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Constructor" ID="29" parentID="23">
+</sig>
+
+<field label="class" ID="30" parentID="29">
+   <types> <type ID="29"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Getter" ID="31" parentID="23">
+</sig>
+
+<field label="field" ID="32" parentID="31">
+   <types> <type ID="31"/> <type ID="9"/> </types>
+</field>
+
+<field label="expr" ID="33" parentID="31">
+   <types> <type ID="31"/> <type ID="23"/> </types>
+</field>
+
+<sig label="this/Expr" ID="23" parentID="2" abstract="yes">
+</sig>
+
+<field label="type" ID="34" parentID="23">
+   <tuple> <atom label="Variable$0"/> <atom label="Class$0"/> </tuple>
+   <tuple> <atom label="Variable$1"/> <atom label="Interface$0"/> </tuple>
+   <types> <type ID="23"/> <type ID="5"/> </types>
+</field>
+
+<field label="subexprs" ID="35" parentID="23">
+   <tuple> <atom label="Variable$0"/> <atom label="Variable$0"/> </tuple>
+   <tuple> <atom label="Variable$1"/> <atom label="Variable$1"/> </tuple>
+   <types> <type ID="23"/> <type ID="23"/> </types>
+</field>
+
+<sig label="this/State" ID="36" parentID="2">
+   <atom label="State$0"/>
+   <atom label="State$1"/>
+</sig>
+
+<field label="objects" ID="37" parentID="36">
+   <tuple> <atom label="State$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Object$0"/> </tuple>
+   <types> <type ID="36"/> <type ID="14"/> </types>
+</field>
+
+<field label="reaches" ID="38" parentID="36">
+   <tuple> <atom label="State$0"/> <atom label="Object$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Object$0"/> <atom label="Object$0"/> </tuple>
+   <types> <type ID="36"/> <type ID="14"/> <type ID="14"/> </types>
+</field>
+
+<field label="vars" ID="39" parentID="36">
+   <tuple> <atom label="State$0"/> <atom label="Variable$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Variable$1"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$1"/> </tuple>
+   <types> <type ID="36"/> <type ID="21"/> </types>
+</field>
+
+<field label="holds" ID="40" parentID="36">
+   <tuple> <atom label="State$0"/> <atom label="Slot$1"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Slot$2"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Variable$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Variable$1"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Slot$2"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$1"/> <atom label="Object$0"/> </tuple>
+   <types> <type ID="36"/> <type ID="17"/> <type ID="13"/> </types>
+   <types> <type ID="36"/> <type ID="21"/> <type ID="13"/> </types>
+</field>
+
+<field label="val" ID="41" parentID="36">
+   <tuple> <atom label="State$0"/> <atom label="Variable$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$0"/> <atom label="Variable$1"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$0"/> <atom label="Object$0"/> </tuple>
+   <tuple> <atom label="State$1"/> <atom label="Variable$1"/> <atom label="Object$0"/> </tuple>
+   <types> <type ID="36"/> <type ID="23"/> <type ID="13"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$TypeSoundness_s" ID="42">
+   <tuple> <atom label="State$1"/> </tuple>
+   <types> <type ID="36"/> </types>
+</skolem>
+
+<skolem label="$TypeSoundness_s&quot;" ID="43">
+   <tuple> <atom label="State$0"/> </tuple>
+   <types> <type ID="36"/> </types>
+</skolem>
+
+<skolem label="$TypeSoundness_stmt" ID="44">
+   <tuple> <atom label="Setter$1"/> </tuple>
+   <types> <type ID="24"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

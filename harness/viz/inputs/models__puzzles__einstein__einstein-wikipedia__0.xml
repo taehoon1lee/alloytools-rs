@@ -1,0 +1,445 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="5" mintrace="-1" maxtrace="-1" command="Run run$1 for 5" filename="reference/models/puzzles/einstein/einstein-wikipedia.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/yellow" ID="4" parentID="5" one="yes">
+   <atom label="yellow$0"/>
+</sig>
+
+<sig label="this/blue" ID="6" parentID="5" one="yes">
+   <atom label="blue$0"/>
+</sig>
+
+<sig label="this/red" ID="7" parentID="5" one="yes">
+   <atom label="red$0"/>
+</sig>
+
+<sig label="this/ivory" ID="8" parentID="5" one="yes">
+   <atom label="ivory$0"/>
+</sig>
+
+<sig label="this/green" ID="9" parentID="5" one="yes">
+   <atom label="green$0"/>
+</sig>
+
+<sig label="this/Color" ID="5" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/Norwegian" ID="10" parentID="11" one="yes">
+   <atom label="Norwegian$0"/>
+</sig>
+
+<sig label="this/Ukrainian" ID="12" parentID="11" one="yes">
+   <atom label="Ukrainian$0"/>
+</sig>
+
+<sig label="this/Englishman" ID="13" parentID="11" one="yes">
+   <atom label="Englishman$0"/>
+</sig>
+
+<sig label="this/Spaniard" ID="14" parentID="11" one="yes">
+   <atom label="Spaniard$0"/>
+</sig>
+
+<sig label="this/Japanese" ID="15" parentID="11" one="yes">
+   <atom label="Japanese$0"/>
+</sig>
+
+<sig label="this/Nationality" ID="11" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/water" ID="16" parentID="17" one="yes">
+   <atom label="water$0"/>
+</sig>
+
+<sig label="this/tea" ID="18" parentID="17" one="yes">
+   <atom label="tea$0"/>
+</sig>
+
+<sig label="this/milk" ID="19" parentID="17" one="yes">
+   <atom label="milk$0"/>
+</sig>
+
+<sig label="this/juice" ID="20" parentID="17" one="yes">
+   <atom label="juice$0"/>
+</sig>
+
+<sig label="this/coffee" ID="21" parentID="17" one="yes">
+   <atom label="coffee$0"/>
+</sig>
+
+<sig label="this/Drink" ID="17" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/Kools" ID="22" parentID="23" one="yes">
+   <atom label="Kools$0"/>
+</sig>
+
+<sig label="this/Chesterfield" ID="24" parentID="23" one="yes">
+   <atom label="Chesterfield$0"/>
+</sig>
+
+<sig label="this/OldGold" ID="25" parentID="23" one="yes">
+   <atom label="OldGold$0"/>
+</sig>
+
+<sig label="this/LuckyStrike" ID="26" parentID="23" one="yes">
+   <atom label="LuckyStrike$0"/>
+</sig>
+
+<sig label="this/Parliament" ID="27" parentID="23" one="yes">
+   <atom label="Parliament$0"/>
+</sig>
+
+<sig label="this/Smoke" ID="23" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/fox" ID="28" parentID="29" one="yes">
+   <atom label="fox$0"/>
+</sig>
+
+<sig label="this/horse" ID="30" parentID="29" one="yes">
+   <atom label="horse$0"/>
+</sig>
+
+<sig label="this/snails" ID="31" parentID="29" one="yes">
+   <atom label="snails$0"/>
+</sig>
+
+<sig label="this/dog" ID="32" parentID="29" one="yes">
+   <atom label="dog$0"/>
+</sig>
+
+<sig label="this/zebra" ID="33" parentID="29" one="yes">
+   <atom label="zebra$0"/>
+</sig>
+
+<sig label="this/Pet" ID="29" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/House" ID="34" parentID="2">
+   <atom label="House$0"/>
+   <atom label="House$1"/>
+   <atom label="House$2"/>
+   <atom label="House$3"/>
+   <atom label="House$4"/>
+</sig>
+
+<field label="house" ID="35" parentID="34">
+   <tuple> <atom label="House$0"/> <atom label="yellow$0"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="blue$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="red$0"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="ivory$0"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="green$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="5"/> </types>
+</field>
+
+<field label="home" ID="36" parentID="34">
+   <tuple> <atom label="House$0"/> <atom label="Norwegian$0"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="Ukrainian$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="Englishman$0"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="Spaniard$0"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="Japanese$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="11"/> </types>
+</field>
+
+<field label="drunk" ID="37" parentID="34">
+   <tuple> <atom label="House$0"/> <atom label="water$0"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="tea$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="milk$0"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="juice$0"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="coffee$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="17"/> </types>
+</field>
+
+<field label="smoker" ID="38" parentID="34">
+   <tuple> <atom label="House$0"/> <atom label="Kools$0"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="Chesterfield$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="OldGold$0"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="LuckyStrike$0"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="Parliament$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="23"/> </types>
+</field>
+
+<field label="owns" ID="39" parentID="34">
+   <tuple> <atom label="House$0"/> <atom label="fox$0"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="horse$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="snails$0"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="dog$0"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="zebra$0"/> </tuple>
+   <types> <type ID="34"/> <type ID="29"/> </types>
+</field>
+
+<sig label="ordering/Ord" ID="40" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="41" parentID="40" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="House$0"/> </tuple>
+   <types> <type ID="40"/> <type ID="34"/> </types>
+</field>
+
+<field label="Next" ID="42" parentID="40" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="House$0"/> <atom label="House$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="House$1"/> <atom label="House$2"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="House$2"/> <atom label="House$3"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="House$3"/> <atom label="House$4"/> </tuple>
+   <types> <type ID="40"/> <type ID="34"/> <type ID="34"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="43" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="44" parentID="43" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="yellow$0"/> </tuple>
+   <types> <type ID="43"/> <type ID="5"/> </types>
+</field>
+
+<field label="Next" ID="45" parentID="43" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="yellow$0"/> <atom label="blue$0"/> </tuple>
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="blue$0"/> <atom label="red$0"/> </tuple>
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="red$0"/> <atom label="ivory$0"/> </tuple>
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="ivory$0"/> <atom label="green$0"/> </tuple>
+   <types> <type ID="43"/> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="open$4/Ord" ID="46" parentID="2" one="yes" private="yes">
+   <atom label="open$4/Ord$0"/>
+</sig>
+
+<field label="First" ID="47" parentID="46" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="Norwegian$0"/> </tuple>
+   <types> <type ID="46"/> <type ID="11"/> </types>
+</field>
+
+<field label="Next" ID="48" parentID="46" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="Norwegian$0"/> <atom label="Ukrainian$0"/> </tuple>
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="Ukrainian$0"/> <atom label="Englishman$0"/> </tuple>
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="Englishman$0"/> <atom label="Spaniard$0"/> </tuple>
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="Spaniard$0"/> <atom label="Japanese$0"/> </tuple>
+   <types> <type ID="46"/> <type ID="11"/> <type ID="11"/> </types>
+</field>
+
+<sig label="open$5/Ord" ID="49" parentID="2" one="yes" private="yes">
+   <atom label="open$5/Ord$0"/>
+</sig>
+
+<field label="First" ID="50" parentID="49" private="yes">
+   <tuple> <atom label="open$5/Ord$0"/> <atom label="water$0"/> </tuple>
+   <types> <type ID="49"/> <type ID="17"/> </types>
+</field>
+
+<field label="Next" ID="51" parentID="49" private="yes">
+   <tuple> <atom label="open$5/Ord$0"/> <atom label="water$0"/> <atom label="tea$0"/> </tuple>
+   <tuple> <atom label="open$5/Ord$0"/> <atom label="tea$0"/> <atom label="milk$0"/> </tuple>
+   <tuple> <atom label="open$5/Ord$0"/> <atom label="milk$0"/> <atom label="juice$0"/> </tuple>
+   <tuple> <atom label="open$5/Ord$0"/> <atom label="juice$0"/> <atom label="coffee$0"/> </tuple>
+   <types> <type ID="49"/> <type ID="17"/> <type ID="17"/> </types>
+</field>
+
+<sig label="open$6/Ord" ID="52" parentID="2" one="yes" private="yes">
+   <atom label="open$6/Ord$0"/>
+</sig>
+
+<field label="First" ID="53" parentID="52" private="yes">
+   <tuple> <atom label="open$6/Ord$0"/> <atom label="Kools$0"/> </tuple>
+   <types> <type ID="52"/> <type ID="23"/> </types>
+</field>
+
+<field label="Next" ID="54" parentID="52" private="yes">
+   <tuple> <atom label="open$6/Ord$0"/> <atom label="Kools$0"/> <atom label="Chesterfield$0"/> </tuple>
+   <tuple> <atom label="open$6/Ord$0"/> <atom label="Chesterfield$0"/> <atom label="OldGold$0"/> </tuple>
+   <tuple> <atom label="open$6/Ord$0"/> <atom label="OldGold$0"/> <atom label="LuckyStrike$0"/> </tuple>
+   <tuple> <atom label="open$6/Ord$0"/> <atom label="LuckyStrike$0"/> <atom label="Parliament$0"/> </tuple>
+   <types> <type ID="52"/> <type ID="23"/> <type ID="23"/> </types>
+</field>
+
+<sig label="open$7/Ord" ID="55" parentID="2" one="yes" private="yes">
+   <atom label="open$7/Ord$0"/>
+</sig>
+
+<field label="First" ID="56" parentID="55" private="yes">
+   <tuple> <atom label="open$7/Ord$0"/> <atom label="fox$0"/> </tuple>
+   <types> <type ID="55"/> <type ID="29"/> </types>
+</field>
+
+<field label="Next" ID="57" parentID="55" private="yes">
+   <tuple> <atom label="open$7/Ord$0"/> <atom label="fox$0"/> <atom label="horse$0"/> </tuple>
+   <tuple> <atom label="open$7/Ord$0"/> <atom label="horse$0"/> <atom label="snails$0"/> </tuple>
+   <tuple> <atom label="open$7/Ord$0"/> <atom label="snails$0"/> <atom label="dog$0"/> </tuple>
+   <tuple> <atom label="open$7/Ord$0"/> <atom label="dog$0"/> <atom label="zebra$0"/> </tuple>
+   <types> <type ID="55"/> <type ID="29"/> <type ID="29"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$ordering/first" ID="m0">
+   <tuple> <atom label="House$0"/> </tuple>
+   <types> <type ID="34"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m1">
+   <tuple> <atom label="House$4"/> </tuple>
+   <types> <type ID="34"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m2">
+   <tuple> <atom label="House$1"/> <atom label="House$0"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="House$1"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="House$2"/> </tuple>
+   <tuple> <atom label="House$4"/> <atom label="House$3"/> </tuple>
+   <types> <type ID="34"/> <type ID="34"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m3">
+   <tuple> <atom label="House$0"/> <atom label="House$1"/> </tuple>
+   <tuple> <atom label="House$1"/> <atom label="House$2"/> </tuple>
+   <tuple> <atom label="House$2"/> <atom label="House$3"/> </tuple>
+   <tuple> <atom label="House$3"/> <atom label="House$4"/> </tuple>
+   <types> <type ID="34"/> <type ID="34"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m4">
+   <tuple> <atom label="yellow$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m5">
+   <tuple> <atom label="green$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m6">
+   <tuple> <atom label="blue$0"/> <atom label="yellow$0"/> </tuple>
+   <tuple> <atom label="red$0"/> <atom label="blue$0"/> </tuple>
+   <tuple> <atom label="ivory$0"/> <atom label="red$0"/> </tuple>
+   <tuple> <atom label="green$0"/> <atom label="ivory$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m7">
+   <tuple> <atom label="yellow$0"/> <atom label="blue$0"/> </tuple>
+   <tuple> <atom label="blue$0"/> <atom label="red$0"/> </tuple>
+   <tuple> <atom label="red$0"/> <atom label="ivory$0"/> </tuple>
+   <tuple> <atom label="ivory$0"/> <atom label="green$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$4/first" ID="m8">
+   <tuple> <atom label="Norwegian$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$4/last" ID="m9">
+   <tuple> <atom label="Japanese$0"/> </tuple>
+   <types> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$4/prev" ID="m10">
+   <tuple> <atom label="Ukrainian$0"/> <atom label="Norwegian$0"/> </tuple>
+   <tuple> <atom label="Englishman$0"/> <atom label="Ukrainian$0"/> </tuple>
+   <tuple> <atom label="Spaniard$0"/> <atom label="Englishman$0"/> </tuple>
+   <tuple> <atom label="Japanese$0"/> <atom label="Spaniard$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$4/next" ID="m11">
+   <tuple> <atom label="Norwegian$0"/> <atom label="Ukrainian$0"/> </tuple>
+   <tuple> <atom label="Ukrainian$0"/> <atom label="Englishman$0"/> </tuple>
+   <tuple> <atom label="Englishman$0"/> <atom label="Spaniard$0"/> </tuple>
+   <tuple> <atom label="Spaniard$0"/> <atom label="Japanese$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="11"/> </types>
+</skolem>
+
+<skolem label="$open$5/first" ID="m12">
+   <tuple> <atom label="water$0"/> </tuple>
+   <types> <type ID="17"/> </types>
+</skolem>
+
+<skolem label="$open$5/last" ID="m13">
+   <tuple> <atom label="coffee$0"/> </tuple>
+   <types> <type ID="17"/> </types>
+</skolem>
+
+<skolem label="$open$5/prev" ID="m14">
+   <tuple> <atom label="tea$0"/> <atom label="water$0"/> </tuple>
+   <tuple> <atom label="milk$0"/> <atom label="tea$0"/> </tuple>
+   <tuple> <atom label="juice$0"/> <atom label="milk$0"/> </tuple>
+   <tuple> <atom label="coffee$0"/> <atom label="juice$0"/> </tuple>
+   <types> <type ID="17"/> <type ID="17"/> </types>
+</skolem>
+
+<skolem label="$open$5/next" ID="m15">
+   <tuple> <atom label="water$0"/> <atom label="tea$0"/> </tuple>
+   <tuple> <atom label="tea$0"/> <atom label="milk$0"/> </tuple>
+   <tuple> <atom label="milk$0"/> <atom label="juice$0"/> </tuple>
+   <tuple> <atom label="juice$0"/> <atom label="coffee$0"/> </tuple>
+   <types> <type ID="17"/> <type ID="17"/> </types>
+</skolem>
+
+<skolem label="$open$6/first" ID="m16">
+   <tuple> <atom label="Kools$0"/> </tuple>
+   <types> <type ID="23"/> </types>
+</skolem>
+
+<skolem label="$open$6/last" ID="m17">
+   <tuple> <atom label="Parliament$0"/> </tuple>
+   <types> <type ID="23"/> </types>
+</skolem>
+
+<skolem label="$open$6/prev" ID="m18">
+   <tuple> <atom label="Chesterfield$0"/> <atom label="Kools$0"/> </tuple>
+   <tuple> <atom label="OldGold$0"/> <atom label="Chesterfield$0"/> </tuple>
+   <tuple> <atom label="LuckyStrike$0"/> <atom label="OldGold$0"/> </tuple>
+   <tuple> <atom label="Parliament$0"/> <atom label="LuckyStrike$0"/> </tuple>
+   <types> <type ID="23"/> <type ID="23"/> </types>
+</skolem>
+
+<skolem label="$open$6/next" ID="m19">
+   <tuple> <atom label="Kools$0"/> <atom label="Chesterfield$0"/> </tuple>
+   <tuple> <atom label="Chesterfield$0"/> <atom label="OldGold$0"/> </tuple>
+   <tuple> <atom label="OldGold$0"/> <atom label="LuckyStrike$0"/> </tuple>
+   <tuple> <atom label="LuckyStrike$0"/> <atom label="Parliament$0"/> </tuple>
+   <types> <type ID="23"/> <type ID="23"/> </types>
+</skolem>
+
+<skolem label="$open$7/first" ID="m20">
+   <tuple> <atom label="fox$0"/> </tuple>
+   <types> <type ID="29"/> </types>
+</skolem>
+
+<skolem label="$open$7/last" ID="m21">
+   <tuple> <atom label="zebra$0"/> </tuple>
+   <types> <type ID="29"/> </types>
+</skolem>
+
+<skolem label="$open$7/prev" ID="m22">
+   <tuple> <atom label="horse$0"/> <atom label="fox$0"/> </tuple>
+   <tuple> <atom label="snails$0"/> <atom label="horse$0"/> </tuple>
+   <tuple> <atom label="dog$0"/> <atom label="snails$0"/> </tuple>
+   <tuple> <atom label="zebra$0"/> <atom label="dog$0"/> </tuple>
+   <types> <type ID="29"/> <type ID="29"/> </types>
+</skolem>
+
+<skolem label="$open$7/next" ID="m23">
+   <tuple> <atom label="fox$0"/> <atom label="horse$0"/> </tuple>
+   <tuple> <atom label="horse$0"/> <atom label="snails$0"/> </tuple>
+   <tuple> <atom label="snails$0"/> <atom label="dog$0"/> </tuple>
+   <tuple> <atom label="dog$0"/> <atom label="zebra$0"/> </tuple>
+   <types> <type ID="29"/> <type ID="29"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

@@ -98,6 +98,20 @@
   batsat options: phase_saving=0 helps this command (1.6 s vs 2.7 s) but hurts dijkstra Closure (20 s vs 12 s); no global win.
   Gate is flaky on this command (budget 3 s). Real fix: Kodkod-style simplification/sharing of whole-matrix formulas (M6).
 
+## GUI / visualizer (see docs/GUI_PORT.md, harness/SCHEMA_VIZ.md; newest at the bottom)
+- Judge = the 6.2.0 jar (git 794226d), not `reference/alloy-java` (master). In alloy4viz/alloy4graph only
+  `StaticGraphMaker.produceGraph` differs: 6.2.0 adds ONE node "Due to your theme settings, every atom is hidden." /
+  "Please click Theme and adjust your settings." when the graph is empty (master's `findNonIntAtoms` text is wrong for us).
+  `XMLNode`, `Util`, `A4SolutionReader/Writer` are identical. `javap -c -p -cp reference/bin/org.alloytools.alloy.dist.jar <class>` for bytecode.
+- Text widths come only from the synthetic metric in harness mode (ascent 12, descent 4, width = Σ 6 + (c % 5) per UTF-16
+  unit, bold +1). `GraphNode`, `GraphEdge` and `Graph` read `getMaxAscentAndDescent()` (=16) in field initializers.
+- The oracle replays `produceGraph` without `GraphViewer`; `GraphViewer`'s constructor only adds `graph.layout()`.
+- Node/edge ids in the JSON are list positions before layout; dummy nodes/split edges created by
+  `layout_dummyNodesIfNeeded` get the next ids in final list order. Most nodes in the corpus are dummies (15.7k of 20.9k).
+- `MagicLayout` itself projects types (104 of 225 magic cases have a projection) -> the projection map is built after the theme.
+- Front end = Tauri (user decision 2026-12-01). `alloy-viz` must stay UI-free (std only) so it serves the harness,
+  the Tauri backend and a future WASM build alike; text measurement comes in through a trait.
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

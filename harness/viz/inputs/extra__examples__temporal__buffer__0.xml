@@ -1,0 +1,46 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="1" maxtrace="10" command="Run run$1" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/buffer.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Value" ID="4" parentID="2">
+   <atom label="Value$0"/>
+</sig>
+
+<sig label="this/Buffer" ID="5" parentID="2">
+   <atom label="Buffer$0"/>
+</sig>
+
+<field label="succ" ID="6" parentID="5">
+   <tuple> <atom label="Buffer$0"/> <atom label="Buffer$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<field label="content" ID="7" parentID="5" var="yes">
+   <types> <type ID="5"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/read" ID="8" one="yes" var="yes">
+   <atom label="Buffer$0"/>
+   <type ID="5"/>
+</sig>
+
+<sig label="this/write" ID="9" one="yes" var="yes">
+   <atom label="Buffer$0"/>
+   <type ID="5"/>
+</sig>
+
+</instance>
+
+</alloy>

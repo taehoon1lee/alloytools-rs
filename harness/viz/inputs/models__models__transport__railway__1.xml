@@ -1,0 +1,76 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="3" mintrace="-1" maxtrace="-1" command="Run TrainsMoveLegal for 3 expect 1" filename="reference/models/models/transport/railway.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Seg" ID="4" parentID="2">
+</sig>
+
+<field label="next" ID="5" parentID="4">
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<field label="overlaps" ID="6" parentID="4">
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="this/Train" ID="7" parentID="2">
+</sig>
+
+<sig label="this/GateState" ID="8" parentID="2">
+   <atom label="GateState$0"/>
+</sig>
+
+<field label="closed" ID="9" parentID="8">
+   <types> <type ID="8"/> <type ID="4"/> </types>
+</field>
+
+<sig label="this/TrainState" ID="10" parentID="2">
+   <atom label="TrainState$0"/>
+</sig>
+
+<field label="on" ID="11" parentID="10">
+   <types> <type ID="10"/> <type ID="7"/> <type ID="4"/> </types>
+</field>
+
+<field label="occupied" ID="12" parentID="10">
+   <types> <type ID="10"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$TrainsMoveLegal_x" ID="13">
+   <tuple> <atom label="TrainState$0"/> </tuple>
+   <types> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$TrainsMoveLegal_x&quot;" ID="14">
+   <tuple> <atom label="TrainState$0"/> </tuple>
+   <types> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$TrainsMoveLegal_g" ID="15">
+   <tuple> <atom label="GateState$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$TrainsMoveLegal_ts" ID="16">
+   <types> <type ID="7"/> </types>
+</skolem>
+
+<skolem label="$this/contains" ID="m0">
+   <types> <type ID="10"/> <type ID="4"/> <type ID="7"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

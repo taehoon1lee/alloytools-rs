@@ -6,10 +6,13 @@
 .DESCRIPTION
   Each iteration:
     1. feeds loop/PROMPT.md to `claude -p --model <Model>` (fresh context every time), cwd = repo root
-    2. restores any protected file the agent touched (harness/, loop/PROMPT.md, this script, CLAUDE.md)
-    3. auto-commits leftover changes, then runs the full gate:
+    2. restores any protected file the agent touched (harness/, loop/PROMPT*.md, this script, CLAUDE.md) and
+       resets the baselines (best.json, viz_best.json) to their pre-iteration content
+    3. auto-commits leftover changes, rejects the iteration if crates/ reference the answers ($AuditPattern),
+       then runs the full gates (CLI, then GUI/visualizer):
          python harness/check.py --gate --update-best
-       - pass  -> baseline (harness/results/best.json) updated and committed
+         python harness/check_viz.py --gate --update-best --no-build
+       - pass  -> baselines (harness/results/best.json, viz_best.json) updated and committed
        - fail  -> the iteration's commits are saved on branch rejected/iter-NNN-*, HEAD is reset to the
                   pre-iteration commit, and loop/LAST_REJECTED.md explains why (next iteration reads it)
     4. stops after -MaxNoProgress iterations without a commit touching crates/, or when loop/STOP exists.
@@ -20,6 +23,8 @@
   New-Item loop/STOP                                   # graceful stop after the current iteration
   # performance loop (rejected/neutral experiments are notes-only commits, so allow more of them in a row):
   pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_PERF.md -Model sonnet -MaxIterations 12 -IterationTimeoutMin 75 -MaxNoProgress 8
+  # GUI (visualizer) port loop, judged by harness/check_viz.py (both gates run in every mode):
+  pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_GUI.md
 #>
 [CmdletBinding()]
 param(
@@ -28,7 +33,8 @@ param(
     [int]$IterationTimeoutMin = 45,
     [int]$MaxNoProgress = 4,
     [double]$MaxBudgetUsdPerIter = 0,
-    # Prompt fed to the agent, relative to the repo root: "loop\PROMPT.md" (port/parity) or "loop\PROMPT_PERF.md" (performance).
+    # Prompt fed to the agent, relative to the repo root: "loop\PROMPT.md" (port/parity), "loop\PROMPT_PERF.md"
+    # (performance) or "loop\PROMPT_GUI.md" (GUI/visualizer port).
     [string]$PromptName = "loop\PROMPT.md",
     [switch]$NoGate,
     # Testing only: path to a .ps1 that stands in for the claude agent (driver self-test).
@@ -53,8 +59,15 @@ $Protected = @(
     "harness/golden", "harness/golden_count", "harness/java-oracle/src", "harness/common.py",
     "harness/check.py", "harness/corpus.py", "harness/gen_golden.py", "harness/setup.py",
     "harness/corpus.json", "harness/quick.txt", "harness/SCHEMA.md",
-    "loop/PROMPT.md", "loop/PROMPT_PERF.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
+    "harness/golden_viz", "harness/viz", "harness/viz_common.py", "harness/check_viz.py", "harness/gen_golden_viz.py",
+    "harness/SCHEMA_VIZ.md", "harness/test_viz_harness.py",
+    "loop/PROMPT.md", "loop/PROMPT_PERF.md", "loop/PROMPT_GUI.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
 )
+
+# Baselines only grow through the driver's own `--update-best`: any edit by the agent is undone before the gates.
+$Baselines = @("harness/results/best.json", "harness/results/viz_best.json")
+# Rust code must never read the answers or run the Java oracle (comments naming oracle classes are fine).
+$AuditPattern = 'harness/golden|golden_viz|golden_count|harness/viz/|cases\.json|java-oracle|Command::new\(.java'
 
 function Write-Log([string]$m) {
     $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m
@@ -75,7 +88,13 @@ function Get-Score {
     $last = Get-Content $h | Where-Object { $_ -match ",full," } | Select-Object -Last 1
     if (-not $last) { return "-" }
     $c = $last.Split(",")
-    return "parse $($c[4])/$($c[3]) commands $($c[5])/$($c[3]) verdict $($c[7])/$($c[6]) perf $($c[8])/$($c[6]) (rust $($c[9])s java $($c[10])s)"
+    $cli = "parse $($c[4])/$($c[3]) commands $($c[5])/$($c[3]) verdict $($c[7])/$($c[6]) perf $($c[8])/$($c[6]) (rust $($c[9])s java $($c[10])s)"
+    $vh = Join-Path $Root "harness\results\viz_history.csv"
+    if (-not (Test-Path $vh)) { return $cli }
+    $vlast = Get-Content $vh | Where-Object { $_ -match ",full," } | Select-Object -Last 1
+    if (-not $vlast) { return $cli }
+    $v = $vlast.Split(",")
+    return "$cli | viz model $($v[4])/$($v[3]) graph $($v[5])/$($v[3]) layout $($v[6])/$($v[3])"
 }
 
 function Restore-Protected([string]$base, [int]$iter) {
@@ -101,6 +120,12 @@ if (-not (Test-Path "harness\results\best.json") -and -not $NoGate) {
     & python harness/check.py --update-best | Select-Object -First 12
     Invoke-Git add -A | Out-Null
     Invoke-Git commit -qm "loop: initial baseline" | Out-Null
+}
+if (-not (Test-Path "harness\results\viz_best.json") -and -not $NoGate) {
+    Write-Log "creating initial GUI baseline"
+    & python harness/check_viz.py --update-best | Select-Object -First 12
+    Invoke-Git add -A | Out-Null
+    Invoke-Git commit -qm "loop: initial GUI baseline" | Out-Null
 }
 Write-Log "driver start: model=$Model maxIter=$MaxIterations timeout=${IterationTimeoutMin}m root=$Root score: $(Get-Score)"
 
@@ -142,28 +167,45 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
     } else { Write-Log "iter ${i}: no result line (see $err)" }
 
     Restore-Protected $before $i
+    foreach ($b in $Baselines) {
+        if (Invoke-Git ls-tree --name-only $before -- $b) { Invoke-Git checkout $before -- $b | Out-Null }
+    }
     if (Invoke-Git status --porcelain) {
         Invoke-Git add -A | Out-Null
         Invoke-Git commit -qm "loop: auto-commit leftovers of iteration $i" | Out-Null
     }
 
     if (-not $NoGate) {
-        $gate = & python harness/check.py --gate --update-best 2>&1 | ForEach-Object { "$_" }
-        $gateRc = $LASTEXITCODE
-        $build = [bool]($gate | Select-String -SimpleMatch "BUILD FAILED")
-        if ($gateRc -ne 0 -or $build) {
+        $audit = Invoke-Git grep -n -I -E $AuditPattern -- crates
+        $vizRc = 0
+        if ($audit) {
+            $gate = @("crates/ must not read harness answers or run the Java oracle; offending lines:") + @($audit -split "`n")
+            $gateRc = 1
+            $build = $false
+        } else {
+            $gate = & python harness/check.py --gate --update-best 2>&1 | ForEach-Object { "$_" }
+            $gateRc = $LASTEXITCODE
+            $build = [bool]($gate | Select-String -SimpleMatch "BUILD FAILED")
+            if ($gateRc -eq 0 -and -not $build) {
+                # GUI gate (the release binary was just built by check.py)
+                $vizGate = & python harness/check_viz.py --gate --update-best --no-build 2>&1 | ForEach-Object { "$_" }
+                $vizRc = $LASTEXITCODE
+                $gate = @($gate) + @("", "--- GUI gate (harness/check_viz.py) ---") + @($vizGate)
+            }
+        }
+        if ($gateRc -ne 0 -or $build -or $vizRc -ne 0) {
             $branch = "rejected/iter-$tag-$stamp"
             Invoke-Git branch -f $branch HEAD | Out-Null
             Invoke-Git reset -q --hard $before | Out-Null
-            $why = if ($build) { "cargo build failed" } else { "regression vs harness/results/best.json" }
+            $why = if ($audit) { "crates/ reference harness answers or the Java oracle" } elseif ($build) { "cargo build failed" } elseif ($gateRc -ne 0) { "regression vs harness/results/best.json" } else { "GUI regression vs harness/results/viz_best.json (or check_viz.py failed)" }
             $body = @("# Last iteration was REJECTED and reverted by the driver",
                 "Iteration $i ($stamp). Its commits are kept on branch ``$branch`` (inspect with ``git log $branch`` / ``git diff $before $branch``).",
-                "Reason: $why", "", "Gate output (head):", '```') + ($gate | Select-Object -First 60) + @('```',
+                "Reason: $why", "", "Gate output (head):", '```') + ($gate | Select-Object -First 80) + @('```',
                 "", "Read this, learn from it (see loop/NOTES.md), then ``git rm loop/LAST_REJECTED.md`` in your iteration's commit.")
             Set-Content -Path $Rejected -Value $body -Encoding utf8
             Invoke-Git add loop/LAST_REJECTED.md | Out-Null
             Invoke-Git commit -qm "loop: iteration $i rejected (saved on $branch)" | Out-Null
-            Write-Log "iter ${i}: REJECTED ($why, gate rc=$gateRc) -> reset to $($before.Substring(0,8)), saved $branch"
+            Write-Log "iter ${i}: REJECTED ($why, gate rc=$gateRc, viz rc=$vizRc) -> reset to $($before.Substring(0,8)), saved $branch"
         } else {
             if (Invoke-Git status --porcelain) {
                 Invoke-Git add -A | Out-Null

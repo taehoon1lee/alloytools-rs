@@ -20,10 +20,13 @@ New-Item loop/STOP                                    # stop after the current i
 After every iteration the driver:
 1. reverts any change to protected files (harness/, PROMPT.md, CLAUDE.md, the driver, settings)
 2. commits leftover uncommitted changes
-3. **re-runs the full gate** (`check.py --gate --update-best`)
+3. **re-runs the full gates** (`check.py --gate --update-best`, then the GUI gate `check_viz.py --gate --update-best`)
    - pass → updates and commits the baseline (best.json)
    - build failure / regression → keeps that iteration's work on a `rejected/iter-NNN` branch, resets HEAD to the state before the iteration and records the reason in `loop/LAST_REJECTED.md`, which the next iteration reads
 4. stops after 4 consecutive iterations without changes under `crates/` (stuck detection)
+
+GUI (visualizer) port loop: `pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_GUI.md` — tasks in
+`loop/TASKS_GUI.md`, log in `loop/PROGRESS_GUI.md`, plan in [GUI_PORT.md](GUI_PORT.md).
 
 Logs: `loop/logs/driver.log` (summary), `loop/logs/iter-NNN-*.jsonl` (full stream-json of each session).
 To test the driver itself without calling Claude, substitute a fake agent with `-Agent <fake-agent.ps1>`.

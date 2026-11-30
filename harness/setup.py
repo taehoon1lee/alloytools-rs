@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import CORPUS_FILE, GOLDEN_DIR, JAR, ORACLE_CLASSES, REFERENCE, ROOT
+from common import CORPUS_FILE, GOLDEN_DIR, HARNESS, JAR, ORACLE_CLASSES, REFERENCE, ROOT
 
 ok = True
 
@@ -49,8 +49,15 @@ step("java oracle compiled", lambda: (ORACLE_CLASSES / "AlloyOracle.class").exis
               run(["javac", "-nowarn", "-encoding", "UTF-8", "-cp", str(JAR), "-d", str(ORACLE_CLASSES),
                    str(ORACLE_CLASSES.parent / "src" / "AlloyOracle.java")])))
 cargo = shutil.which("cargo") or (Path.home() / ".cargo" / "bin" / ("cargo.exe" if os.name == "nt" else "cargo"))
+step("java GUI oracle compiled (VizOracle)", lambda: (ORACLE_CLASSES / "VizOracle.class").exists()
+     and (ORACLE_CLASSES / "VizOracle.class").stat().st_mtime >= (ORACLE_CLASSES.parent / "src" / "VizOracle.java").stat().st_mtime,
+     lambda: (ORACLE_CLASSES.mkdir(parents=True, exist_ok=True),
+              run(["javac", "-nowarn", "-encoding", "UTF-8", "-cp", str(JAR), "-d", str(ORACLE_CLASSES),
+                   str(ORACLE_CLASSES.parent / "src" / "VizOracle.java")])))
 step("cargo (Rust toolchain)", lambda: Path(cargo).exists())
 step("harness/corpus.json", lambda: CORPUS_FILE.exists(), lambda: run([sys.executable, "harness/corpus.py"]))
 step("harness/golden/*.json", lambda: GOLDEN_DIR.exists() and any(GOLDEN_DIR.glob("*.json")))
+step("harness/viz/cases.json + harness/golden_viz/*.json (GUI goldens: python harness/gen_golden_viz.py)",
+     lambda: (HARNESS / "viz" / "cases.json").exists() and any((HARNESS / "golden_viz").glob("*.json")))
 step("git repository", lambda: (ROOT / ".git").exists())
 sys.exit(0 if ok else 1)

@@ -1,0 +1,220 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="7" mintrace="-1" maxtrace="-1" command="Run show for 10" filename="reference/models/simple-models/state-machine/reset-flipflop-with-enable.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/C" ID="4" parentID="5" one="yes">
+   <atom label="C$0"/>
+</sig>
+
+<sig label="this/X" ID="6" parentID="5" one="yes">
+   <atom label="X$0"/>
+</sig>
+
+<sig label="this/Event" ID="5" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/On" ID="7" parentID="8" one="yes">
+   <atom label="On$0"/>
+</sig>
+
+<sig label="this/Off" ID="9" parentID="8" one="yes">
+   <atom label="Off$0"/>
+</sig>
+
+<sig label="this/State" ID="8" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="this/Trace" ID="10" parentID="2">
+   <atom label="Trace$0"/>
+   <atom label="Trace$1"/>
+   <atom label="Trace$2"/>
+   <atom label="Trace$3"/>
+   <atom label="Trace$4"/>
+   <atom label="Trace$5"/>
+   <atom label="Trace$6"/>
+   <atom label="Trace$7"/>
+   <atom label="Trace$8"/>
+   <atom label="Trace$9"/>
+</sig>
+
+<field label="state" ID="11" parentID="10">
+   <tuple> <atom label="Trace$0"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Trace$1"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Trace$2"/> <atom label="Off$0"/> </tuple>
+   <tuple> <atom label="Trace$3"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Trace$4"/> <atom label="Off$0"/> </tuple>
+   <tuple> <atom label="Trace$5"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Trace$6"/> <atom label="Off$0"/> </tuple>
+   <tuple> <atom label="Trace$7"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Trace$8"/> <atom label="Off$0"/> </tuple>
+   <tuple> <atom label="Trace$9"/> <atom label="On$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="8"/> </types>
+</field>
+
+<field label="event" ID="12" parentID="10">
+   <tuple> <atom label="Trace$0"/> <atom label="X$0"/> </tuple>
+   <tuple> <atom label="Trace$1"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$2"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$3"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$4"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$5"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$6"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$7"/> <atom label="C$0"/> </tuple>
+   <tuple> <atom label="Trace$8"/> <atom label="C$0"/> </tuple>
+   <types> <type ID="10"/> <type ID="5"/> </types>
+</field>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="10"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$0"/> <atom label="Trace$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$1"/> <atom label="Trace$2"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$2"/> <atom label="Trace$3"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$3"/> <atom label="Trace$4"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$4"/> <atom label="Trace$5"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$5"/> <atom label="Trace$6"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$6"/> <atom label="Trace$7"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$7"/> <atom label="Trace$8"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Trace$8"/> <atom label="Trace$9"/> </tuple>
+   <types> <type ID="13"/> <type ID="10"/> <type ID="10"/> </types>
+</field>
+
+<sig label="open$3/Ord" ID="16" parentID="2" one="yes" private="yes">
+   <atom label="open$3/Ord$0"/>
+</sig>
+
+<field label="First" ID="17" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="C$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="5"/> </types>
+</field>
+
+<field label="Next" ID="18" parentID="16" private="yes">
+   <tuple> <atom label="open$3/Ord$0"/> <atom label="C$0"/> <atom label="X$0"/> </tuple>
+   <types> <type ID="16"/> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="open$4/Ord" ID="19" parentID="2" one="yes" private="yes">
+   <atom label="open$4/Ord$0"/>
+</sig>
+
+<field label="First" ID="20" parentID="19" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="On$0"/> </tuple>
+   <types> <type ID="19"/> <type ID="8"/> </types>
+</field>
+
+<field label="Next" ID="21" parentID="19" private="yes">
+   <tuple> <atom label="open$4/Ord$0"/> <atom label="On$0"/> <atom label="Off$0"/> </tuple>
+   <types> <type ID="19"/> <type ID="8"/> <type ID="8"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$show_t" ID="22">
+   <tuple> <atom label="Trace$9"/> </tuple>
+   <types> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$this/transitions" ID="m0">
+   <tuple> <atom label="On$0"/> <atom label="C$0"/> <atom label="Off$0"/> </tuple>
+   <tuple> <atom label="On$0"/> <atom label="X$0"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Off$0"/> <atom label="C$0"/> <atom label="On$0"/> </tuple>
+   <tuple> <atom label="Off$0"/> <atom label="X$0"/> <atom label="Off$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="5"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m1">
+   <tuple> <atom label="Trace$0"/> </tuple>
+   <types> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m2">
+   <tuple> <atom label="Trace$9"/> </tuple>
+   <types> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m3">
+   <tuple> <atom label="Trace$1"/> <atom label="Trace$0"/> </tuple>
+   <tuple> <atom label="Trace$2"/> <atom label="Trace$1"/> </tuple>
+   <tuple> <atom label="Trace$3"/> <atom label="Trace$2"/> </tuple>
+   <tuple> <atom label="Trace$4"/> <atom label="Trace$3"/> </tuple>
+   <tuple> <atom label="Trace$5"/> <atom label="Trace$4"/> </tuple>
+   <tuple> <atom label="Trace$6"/> <atom label="Trace$5"/> </tuple>
+   <tuple> <atom label="Trace$7"/> <atom label="Trace$6"/> </tuple>
+   <tuple> <atom label="Trace$8"/> <atom label="Trace$7"/> </tuple>
+   <tuple> <atom label="Trace$9"/> <atom label="Trace$8"/> </tuple>
+   <types> <type ID="10"/> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m4">
+   <tuple> <atom label="Trace$0"/> <atom label="Trace$1"/> </tuple>
+   <tuple> <atom label="Trace$1"/> <atom label="Trace$2"/> </tuple>
+   <tuple> <atom label="Trace$2"/> <atom label="Trace$3"/> </tuple>
+   <tuple> <atom label="Trace$3"/> <atom label="Trace$4"/> </tuple>
+   <tuple> <atom label="Trace$4"/> <atom label="Trace$5"/> </tuple>
+   <tuple> <atom label="Trace$5"/> <atom label="Trace$6"/> </tuple>
+   <tuple> <atom label="Trace$6"/> <atom label="Trace$7"/> </tuple>
+   <tuple> <atom label="Trace$7"/> <atom label="Trace$8"/> </tuple>
+   <tuple> <atom label="Trace$8"/> <atom label="Trace$9"/> </tuple>
+   <types> <type ID="10"/> <type ID="10"/> </types>
+</skolem>
+
+<skolem label="$open$3/first" ID="m5">
+   <tuple> <atom label="C$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/last" ID="m6">
+   <tuple> <atom label="X$0"/> </tuple>
+   <types> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/prev" ID="m7">
+   <tuple> <atom label="X$0"/> <atom label="C$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$3/next" ID="m8">
+   <tuple> <atom label="C$0"/> <atom label="X$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</skolem>
+
+<skolem label="$open$4/first" ID="m9">
+   <tuple> <atom label="On$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$open$4/last" ID="m10">
+   <tuple> <atom label="Off$0"/> </tuple>
+   <types> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$open$4/prev" ID="m11">
+   <tuple> <atom label="Off$0"/> <atom label="On$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+<skolem label="$open$4/next" ID="m12">
+   <tuple> <atom label="On$0"/> <atom label="Off$0"/> </tuple>
+   <types> <type ID="8"/> <type ID="8"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

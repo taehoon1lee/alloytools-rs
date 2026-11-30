@@ -1,0 +1,185 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="7" mintrace="-1" maxtrace="-1" command="Check Liveliness for 15 but 4 int, exactly 4 P, 4 Fork" filename="reference/models/models/logic/philosophers.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Table" ID="4" parentID="2">
+   <atom label="Table$0"/>
+   <atom label="Table$1"/>
+   <atom label="Table$2"/>
+   <atom label="Table$3"/>
+   <atom label="Table$4"/>
+   <atom label="Table$5"/>
+   <atom label="Table$6"/>
+   <atom label="Table$7"/>
+   <atom label="Table$8"/>
+   <atom label="Table$9"/>
+   <atom label="Table$10"/>
+   <atom label="Table$11"/>
+   <atom label="Table$12"/>
+   <atom label="Table$13"/>
+   <atom label="Table$14"/>
+</sig>
+
+<field label="setting" ID="5" parentID="4">
+   <tuple> <atom label="Table$1"/> <atom label="P$0"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$2"/> <atom label="P$0"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="Table$2"/> <atom label="P$0"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$4"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$5"/> <atom label="P$0"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$5"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$6"/> <atom label="P$0"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="Table$6"/> <atom label="P$0"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$6"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$7"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$8"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$8"/> <atom label="P$2"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="Table$9"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$9"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$9"/> <atom label="P$2"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="Table$10"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$11"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$11"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$12"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$12"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$12"/> <atom label="P$3"/> <atom label="Fork$2"/> </tuple>
+   <tuple> <atom label="Table$13"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$13"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$13"/> <atom label="P$3"/> <atom label="Fork$2"/> </tuple>
+   <tuple> <atom label="Table$14"/> <atom label="P$0"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="Table$14"/> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="Table$14"/> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="Table$14"/> <atom label="P$3"/> <atom label="Fork$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/Fork" ID="7" parentID="2">
+   <atom label="Fork$0"/>
+   <atom label="Fork$1"/>
+   <atom label="Fork$2"/>
+   <atom label="Fork$3"/>
+</sig>
+
+<sig label="this/P" ID="6" parentID="2">
+   <atom label="P$0"/>
+   <atom label="P$1"/>
+   <atom label="P$2"/>
+   <atom label="P$3"/>
+</sig>
+
+<field label="next" ID="8" parentID="6">
+   <tuple> <atom label="P$0"/> <atom label="P$2"/> </tuple>
+   <tuple> <atom label="P$1"/> <atom label="P$0"/> </tuple>
+   <tuple> <atom label="P$2"/> <atom label="P$3"/> </tuple>
+   <tuple> <atom label="P$3"/> <atom label="P$1"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<field label="left" ID="9" parentID="6">
+   <tuple> <atom label="P$0"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="P$1"/> <atom label="Fork$2"/> </tuple>
+   <tuple> <atom label="P$2"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="P$3"/> <atom label="Fork$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="7"/> </types>
+</field>
+
+<field label="right" ID="10" parentID="6">
+   <tuple> <atom label="P$0"/> <atom label="Fork$1"/> </tuple>
+   <tuple> <atom label="P$1"/> <atom label="Fork$3"/> </tuple>
+   <tuple> <atom label="P$2"/> <atom label="Fork$0"/> </tuple>
+   <tuple> <atom label="P$3"/> <atom label="Fork$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="7"/> </types>
+</field>
+
+<sig label="ordering/Ord" ID="11" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="12" parentID="11" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$0"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> </types>
+</field>
+
+<field label="Next" ID="13" parentID="11" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$0"/> <atom label="Table$1"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$1"/> <atom label="Table$2"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$2"/> <atom label="Table$3"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$3"/> <atom label="Table$4"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$4"/> <atom label="Table$5"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$5"/> <atom label="Table$6"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$6"/> <atom label="Table$7"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$7"/> <atom label="Table$8"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$8"/> <atom label="Table$9"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$9"/> <atom label="Table$10"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$10"/> <atom label="Table$11"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$11"/> <atom label="Table$12"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$12"/> <atom label="Table$13"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="Table$13"/> <atom label="Table$14"/> </tuple>
+   <types> <type ID="11"/> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$Liveliness_table" ID="14">
+   <tuple> <atom label="Table$14"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m0">
+   <tuple> <atom label="Table$0"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m1">
+   <tuple> <atom label="Table$14"/> </tuple>
+   <types> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m2">
+   <tuple> <atom label="Table$1"/> <atom label="Table$0"/> </tuple>
+   <tuple> <atom label="Table$2"/> <atom label="Table$1"/> </tuple>
+   <tuple> <atom label="Table$3"/> <atom label="Table$2"/> </tuple>
+   <tuple> <atom label="Table$4"/> <atom label="Table$3"/> </tuple>
+   <tuple> <atom label="Table$5"/> <atom label="Table$4"/> </tuple>
+   <tuple> <atom label="Table$6"/> <atom label="Table$5"/> </tuple>
+   <tuple> <atom label="Table$7"/> <atom label="Table$6"/> </tuple>
+   <tuple> <atom label="Table$8"/> <atom label="Table$7"/> </tuple>
+   <tuple> <atom label="Table$9"/> <atom label="Table$8"/> </tuple>
+   <tuple> <atom label="Table$10"/> <atom label="Table$9"/> </tuple>
+   <tuple> <atom label="Table$11"/> <atom label="Table$10"/> </tuple>
+   <tuple> <atom label="Table$12"/> <atom label="Table$11"/> </tuple>
+   <tuple> <atom label="Table$13"/> <atom label="Table$12"/> </tuple>
+   <tuple> <atom label="Table$14"/> <atom label="Table$13"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m3">
+   <tuple> <atom label="Table$0"/> <atom label="Table$1"/> </tuple>
+   <tuple> <atom label="Table$1"/> <atom label="Table$2"/> </tuple>
+   <tuple> <atom label="Table$2"/> <atom label="Table$3"/> </tuple>
+   <tuple> <atom label="Table$3"/> <atom label="Table$4"/> </tuple>
+   <tuple> <atom label="Table$4"/> <atom label="Table$5"/> </tuple>
+   <tuple> <atom label="Table$5"/> <atom label="Table$6"/> </tuple>
+   <tuple> <atom label="Table$6"/> <atom label="Table$7"/> </tuple>
+   <tuple> <atom label="Table$7"/> <atom label="Table$8"/> </tuple>
+   <tuple> <atom label="Table$8"/> <atom label="Table$9"/> </tuple>
+   <tuple> <atom label="Table$9"/> <atom label="Table$10"/> </tuple>
+   <tuple> <atom label="Table$10"/> <atom label="Table$11"/> </tuple>
+   <tuple> <atom label="Table$11"/> <atom label="Table$12"/> </tuple>
+   <tuple> <atom label="Table$12"/> <atom label="Table$13"/> </tuple>
+   <tuple> <atom label="Table$13"/> <atom label="Table$14"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

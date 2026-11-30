@@ -1,0 +1,4 @@
+time,rev,scope,cases,model,graph,layout,rust_s,regressions
+2026-12-01T06:55:25,73f5aab,full,789,0,0,0,29.47,0
+2026-12-01T06:55:30,73f5aab,full,789,0,0,0,31.2,0
+2026-12-01T06:56:23,73f5aab,full,789,0,0,0,39.25,0

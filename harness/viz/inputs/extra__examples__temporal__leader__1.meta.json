@@ -1,0 +1,7 @@
+{
+ "xml": "harness/viz/inputs/extra__examples__temporal__leader__1.xml",
+ "ok": true,
+ "temporal": true,
+ "trace_length": 6,
+ "loop": 5
+}

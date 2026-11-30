@@ -1,0 +1,30 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run Default" filename="reference/models/utilities/types/boolean.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/True" ID="4" parentID="5" one="yes">
+   <atom label="True$0"/>
+</sig>
+
+<sig label="this/False" ID="6" parentID="5" one="yes">
+   <atom label="False$0"/>
+</sig>
+
+<sig label="this/Bool" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

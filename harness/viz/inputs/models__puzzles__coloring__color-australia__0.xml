@@ -1,0 +1,116 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="1" mintrace="-1" maxtrace="-1" command="Run colors for 1 but exactly 3 Color" filename="reference/models/puzzles/coloring/color-australia.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Color" ID="4" parentID="2">
+   <atom label="Color$0"/>
+   <atom label="Color$1"/>
+   <atom label="Color$2"/>
+</sig>
+
+<sig label="this/wa" ID="5" parentID="6" one="yes">
+   <atom label="wa$0"/>
+</sig>
+
+<sig label="this/nt" ID="7" parentID="6" one="yes">
+   <atom label="nt$0"/>
+</sig>
+
+<sig label="this/q" ID="8" parentID="6" one="yes">
+   <atom label="q$0"/>
+</sig>
+
+<sig label="this/sa" ID="9" parentID="6" one="yes">
+   <atom label="sa$0"/>
+</sig>
+
+<sig label="this/nsw" ID="10" parentID="6" one="yes">
+   <atom label="nsw$0"/>
+</sig>
+
+<sig label="this/v" ID="11" parentID="6" one="yes">
+   <atom label="v$0"/>
+</sig>
+
+<sig label="this/t" ID="12" parentID="6" one="yes">
+   <atom label="t$0"/>
+</sig>
+
+<sig label="this/State" ID="6" parentID="2" abstract="yes" enum="yes">
+</sig>
+
+<sig label="ordering/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="ordering/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="wa$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="wa$0"/> <atom label="nt$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="nt$0"/> <atom label="q$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="q$0"/> <atom label="sa$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="sa$0"/> <atom label="nsw$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="nsw$0"/> <atom label="v$0"/> </tuple>
+   <tuple> <atom label="ordering/Ord$0"/> <atom label="v$0"/> <atom label="t$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="6"/> <type ID="6"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$colors_coloring" ID="16">
+   <tuple> <atom label="wa$0"/> <atom label="Color$2"/> </tuple>
+   <tuple> <atom label="nt$0"/> <atom label="Color$1"/> </tuple>
+   <tuple> <atom label="q$0"/> <atom label="Color$2"/> </tuple>
+   <tuple> <atom label="sa$0"/> <atom label="Color$0"/> </tuple>
+   <tuple> <atom label="nsw$0"/> <atom label="Color$1"/> </tuple>
+   <tuple> <atom label="v$0"/> <atom label="Color$2"/> </tuple>
+   <tuple> <atom label="t$0"/> <atom label="Color$2"/> </tuple>
+   <types> <type ID="6"/> <type ID="4"/> </types>
+</skolem>
+
+<skolem label="$ordering/first" ID="m0">
+   <tuple> <atom label="wa$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/last" ID="m1">
+   <tuple> <atom label="t$0"/> </tuple>
+   <types> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/prev" ID="m2">
+   <tuple> <atom label="nt$0"/> <atom label="wa$0"/> </tuple>
+   <tuple> <atom label="q$0"/> <atom label="nt$0"/> </tuple>
+   <tuple> <atom label="sa$0"/> <atom label="q$0"/> </tuple>
+   <tuple> <atom label="nsw$0"/> <atom label="sa$0"/> </tuple>
+   <tuple> <atom label="v$0"/> <atom label="nsw$0"/> </tuple>
+   <tuple> <atom label="t$0"/> <atom label="v$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+<skolem label="$ordering/next" ID="m3">
+   <tuple> <atom label="wa$0"/> <atom label="nt$0"/> </tuple>
+   <tuple> <atom label="nt$0"/> <atom label="q$0"/> </tuple>
+   <tuple> <atom label="q$0"/> <atom label="sa$0"/> </tuple>
+   <tuple> <atom label="sa$0"/> <atom label="nsw$0"/> </tuple>
+   <tuple> <atom label="nsw$0"/> <atom label="v$0"/> </tuple>
+   <tuple> <atom label="v$0"/> <atom label="t$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="6"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

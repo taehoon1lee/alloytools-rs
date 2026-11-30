@@ -1,0 +1,49 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run show" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/book/appendixA/prison.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Gang" ID="4" parentID="2">
+   <atom label="Gang$0"/>
+</sig>
+
+<field label="members" ID="5" parentID="4">
+   <tuple> <atom label="Gang$0"/> <atom label="Inmate$0"/> </tuple>
+   <tuple> <atom label="Gang$0"/> <atom label="Inmate$1"/> </tuple>
+   <tuple> <atom label="Gang$0"/> <atom label="Inmate$2"/> </tuple>
+   <types> <type ID="4"/> <type ID="6"/> </types>
+</field>
+
+<sig label="this/Inmate" ID="6" parentID="2">
+   <atom label="Inmate$0"/>
+   <atom label="Inmate$1"/>
+   <atom label="Inmate$2"/>
+</sig>
+
+<field label="room" ID="7" parentID="6">
+   <tuple> <atom label="Inmate$0"/> <atom label="Cell$2"/> </tuple>
+   <tuple> <atom label="Inmate$1"/> <atom label="Cell$1"/> </tuple>
+   <tuple> <atom label="Inmate$2"/> <atom label="Cell$0"/> </tuple>
+   <types> <type ID="6"/> <type ID="8"/> </types>
+</field>
+
+<sig label="this/Cell" ID="8" parentID="2">
+   <atom label="Cell$0"/>
+   <atom label="Cell$1"/>
+   <atom label="Cell$2"/>
+</sig>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

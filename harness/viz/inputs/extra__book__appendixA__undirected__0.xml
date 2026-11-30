@@ -1,0 +1,35 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run acyclic for 4" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/book/appendixA/undirected.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Node" ID="4" parentID="2">
+   <atom label="Node$0"/>
+   <atom label="Node$1"/>
+   <atom label="Node$2"/>
+   <atom label="Node$3"/>
+</sig>
+
+<field label="adjs" ID="5" parentID="4">
+   <tuple> <atom label="Node$0"/> <atom label="Node$3"/> </tuple>
+   <tuple> <atom label="Node$1"/> <atom label="Node$3"/> </tuple>
+   <tuple> <atom label="Node$2"/> <atom label="Node$2"/> </tuple>
+   <tuple> <atom label="Node$3"/> <atom label="Node$0"/> </tuple>
+   <tuple> <atom label="Node$3"/> <atom label="Node$1"/> </tuple>
+   <types> <type ID="4"/> <type ID="4"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+</instance>
+
+</alloy>

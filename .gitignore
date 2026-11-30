@@ -4,6 +4,7 @@
 /loop/logs
 /loop/STOP
 /harness/results/latest.json
+/harness/results/viz_latest.json
 /harness/java-oracle/classes
 /harness/*.log
 __pycache__/

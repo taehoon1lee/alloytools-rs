@@ -1,0 +1,90 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="4" mintrace="-1" maxtrace="-1" command="Run show" filename="reference/models/software-abstractions-book/appendixA/tube.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/Stanmore" ID="4" parentID="5" one="yes">
+   <atom label="Stanmore$0"/>
+</sig>
+
+<sig label="this/BakerStreet" ID="6" parentID="5" one="yes">
+   <atom label="BakerStreet$0"/>
+</sig>
+
+<sig label="this/BondStreet" ID="7" parentID="5" one="yes">
+   <atom label="BondStreet$0"/>
+</sig>
+
+<sig label="this/Westminster" ID="8" parentID="5" one="yes">
+   <atom label="Westminster$0"/>
+</sig>
+
+<sig label="this/Waterloo" ID="9" parentID="5" one="yes">
+   <atom label="Waterloo$0"/>
+</sig>
+
+<sig label="this/WestRuislip" ID="10" parentID="5" one="yes">
+   <atom label="WestRuislip$0"/>
+</sig>
+
+<sig label="this/EalingBroadway" ID="11" parentID="5" one="yes">
+   <atom label="EalingBroadway$0"/>
+</sig>
+
+<sig label="this/NorthActon" ID="12" parentID="5" one="yes">
+   <atom label="NorthActon$0"/>
+</sig>
+
+<sig label="this/NottingHillGate" ID="13" parentID="5" one="yes">
+   <atom label="NottingHillGate$0"/>
+</sig>
+
+<sig label="this/LiverpoolStreet" ID="14" parentID="5" one="yes">
+   <atom label="LiverpoolStreet$0"/>
+</sig>
+
+<sig label="this/Epping" ID="15" parentID="5" one="yes">
+   <atom label="Epping$0"/>
+</sig>
+
+<sig label="this/Station" ID="5" parentID="2" abstract="yes">
+</sig>
+
+<field label="jubilee" ID="16" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<field label="central" ID="17" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<field label="circle" ID="18" parentID="5">
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<sig label="this/Jubilee" ID="19">
+   <type ID="5"/>
+</sig>
+
+<sig label="this/Central" ID="20">
+   <type ID="5"/>
+</sig>
+
+<sig label="this/Circle" ID="21">
+   <type ID="5"/>
+</sig>
+
+</instance>
+
+</alloy>

@@ -1,0 +1,129 @@
+<alloy builddate="2025-01-09T08:17:18.350Z">
+
+<instance bitwidth="4" maxseq="7" mintrace="-1" maxtrace="-1" command="Run TraceShorterThanMaxSimpleLoop for 7 but 2 Process, 3 Val expect 1" filename="reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/algorithms/stable_mutex_ring.als" tracelength="1" looplength="1">
+
+<sig label="seq/Int" ID="0" parentID="1" builtin="yes">
+</sig>
+
+<sig label="Int" ID="1" parentID="2" builtin="yes">
+</sig>
+
+<sig label="String" ID="3" parentID="2" builtin="yes">
+</sig>
+
+<sig label="this/FirstProc" ID="4" parentID="5" one="yes">
+   <atom label="FirstProc$0"/>
+</sig>
+
+<sig label="this/Process" ID="5" parentID="2">
+</sig>
+
+<field label="rightNeighbor" ID="6" parentID="5">
+   <tuple> <atom label="FirstProc$0"/> <atom label="FirstProc$0"/> </tuple>
+   <types> <type ID="5"/> <type ID="5"/> </types>
+</field>
+
+<sig label="this/Val" ID="7" parentID="2">
+   <atom label="Val$0"/>
+   <atom label="Val$1"/>
+</sig>
+
+<field label="nextVal" ID="8" parentID="7">
+   <tuple> <atom label="Val$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Val$1"/> <atom label="Val$0"/> </tuple>
+   <types> <type ID="7"/> <type ID="7"/> </types>
+</field>
+
+<sig label="this/Tick" ID="9" parentID="2">
+   <atom label="Tick$0"/>
+   <atom label="Tick$1"/>
+   <atom label="Tick$2"/>
+   <atom label="Tick$3"/>
+   <atom label="Tick$4"/>
+   <atom label="Tick$5"/>
+   <atom label="Tick$6"/>
+</sig>
+
+<field label="val" ID="10" parentID="9">
+   <tuple> <atom label="Tick$0"/> <atom label="FirstProc$0"/> <atom label="Val$0"/> </tuple>
+   <tuple> <atom label="Tick$1"/> <atom label="FirstProc$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Tick$2"/> <atom label="FirstProc$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Tick$3"/> <atom label="FirstProc$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Tick$4"/> <atom label="FirstProc$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Tick$5"/> <atom label="FirstProc$0"/> <atom label="Val$1"/> </tuple>
+   <tuple> <atom label="Tick$6"/> <atom label="FirstProc$0"/> <atom label="Val$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="5"/> <type ID="7"/> </types>
+</field>
+
+<field label="runs" ID="11" parentID="9">
+   <tuple> <atom label="Tick$0"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$5"/> <atom label="FirstProc$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="5"/> </types>
+</field>
+
+<field label="priv" ID="12" parentID="9">
+   <tuple> <atom label="Tick$0"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$1"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$2"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$3"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$4"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$5"/> <atom label="FirstProc$0"/> </tuple>
+   <tuple> <atom label="Tick$6"/> <atom label="FirstProc$0"/> </tuple>
+   <types> <type ID="9"/> <type ID="5"/> </types>
+</field>
+
+<sig label="to/Ord" ID="13" parentID="2" one="yes" private="yes">
+   <atom label="to/Ord$0"/>
+</sig>
+
+<field label="First" ID="14" parentID="13" private="yes">
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$0"/> </tuple>
+   <types> <type ID="13"/> <type ID="9"/> </types>
+</field>
+
+<field label="Next" ID="15" parentID="13" private="yes">
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$0"/> <atom label="Tick$1"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$1"/> <atom label="Tick$2"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$2"/> <atom label="Tick$3"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$3"/> <atom label="Tick$4"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$4"/> <atom label="Tick$5"/> </tuple>
+   <tuple> <atom label="to/Ord$0"/> <atom label="Tick$5"/> <atom label="Tick$6"/> </tuple>
+   <types> <type ID="13"/> <type ID="9"/> <type ID="9"/> </types>
+</field>
+
+<sig label="univ" ID="2" builtin="yes">
+</sig>
+
+<skolem label="$to/first" ID="m0">
+   <tuple> <atom label="Tick$0"/> </tuple>
+   <types> <type ID="9"/> </types>
+</skolem>
+
+<skolem label="$to/last" ID="m1">
+   <tuple> <atom label="Tick$6"/> </tuple>
+   <types> <type ID="9"/> </types>
+</skolem>
+
+<skolem label="$to/prev" ID="m2">
+   <tuple> <atom label="Tick$1"/> <atom label="Tick$0"/> </tuple>
+   <tuple> <atom label="Tick$2"/> <atom label="Tick$1"/> </tuple>
+   <tuple> <atom label="Tick$3"/> <atom label="Tick$2"/> </tuple>
+   <tuple> <atom label="Tick$4"/> <atom label="Tick$3"/> </tuple>
+   <tuple> <atom label="Tick$5"/> <atom label="Tick$4"/> </tuple>
+   <tuple> <atom label="Tick$6"/> <atom label="Tick$5"/> </tuple>
+   <types> <type ID="9"/> <type ID="9"/> </types>
+</skolem>
+
+<skolem label="$to/next" ID="m3">
+   <tuple> <atom label="Tick$0"/> <atom label="Tick$1"/> </tuple>
+   <tuple> <atom label="Tick$1"/> <atom label="Tick$2"/> </tuple>
+   <tuple> <atom label="Tick$2"/> <atom label="Tick$3"/> </tuple>
+   <tuple> <atom label="Tick$3"/> <atom label="Tick$4"/> </tuple>
+   <tuple> <atom label="Tick$4"/> <atom label="Tick$5"/> </tuple>
+   <tuple> <atom label="Tick$5"/> <atom label="Tick$6"/> </tuple>
+   <types> <type ID="9"/> <type ID="9"/> </types>
+</skolem>
+
+</instance>
+
+</alloy>

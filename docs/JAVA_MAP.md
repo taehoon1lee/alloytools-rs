@@ -46,6 +46,25 @@ Sizes are Java line counts (to plan how many iterations a port takes). Update th
 | `KK/engine/ltl2fol/*`, `KK/engine/TemporalPardinusSolver.java` | ~3100 | `pardinus/src/temporal.rs` | LTL2FOL, `TemporalBoundsExpander`, `solve` (portfolio + max-length probe), `canonical_lasso`, `count_solutions` |
 | `KK/engine/satlab/SATSolver.java` | | `crates/satsolver` + `crates/batsat` | pure-Rust `BatSat` (binary watches + `simp.rs` variable elimination + model extension) |
 
+## GUI visualizer → `crates/alloy-viz` (planned; judge `harness/check_viz.py`, plan `docs/GUI_PORT.md`)
+`VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`, `GR` = `.../sdg/alloy4graph`.
+The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (see `harness/SCHEMA_VIZ.md`).
+| Java | lines | Rust | notes |
+|---|---|---|---|
+| `CORE/alloy4/XMLNode.java` | 656 | — | XML parser used by StaticInstanceReader / theme reader |
+| `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | — | `compareTo` = `Util.slashComparator` on names |
+| `VIZ/AlloyModel.java`, `AlloyInstance.java` | 697 | — | sorted types/sets/relations, hierarchy, atom2sets, rel2tuples |
+| `VIZ/StaticInstanceReader.java` | 549 | — | XML (one state) → AlloyInstance; level `model` |
+| `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | — | projection over top-level types |
+| `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |
+| `VIZ/StaticThemeReaderWriter.java` | 628 | — | `.thm` files |
+| `VIZ/Magic{Layout,Color,Util}.java` | 696 | — | "Magic Layout" button |
+| `VIZ/StaticGraphMaker.java` | 471 | — | instance + theme → Graph; level `graph` |
+| `GR/Dot{Color,Shape,Style,Palette,Direction}.java` | 566 | — | enums, palettes |
+| `GR/GraphNode.java`, `GraphEdge.java` | 1606 | — | bounds per shape, self loops, edge routing |
+| `GR/Graph.java`, `Curve.java`, `AvailableSpace.java` | 1529 | — | Sugiyama-style layout, DOT export; level `layout` |
+| `VIZ/VizGUI.java`, `VizGraphPanel.java`, `VizCustomizationPanel.java`, `VizTree.java`, `GR/GraphViewer.java`, `GR/Artist.java` | ~4800 | — | Swing UI: not ported 1:1 (new front end) |
+
 ## Where things actually live now (2026-11-24)
 | Java | Rust |
 |---|---|

@@ -1,0 +1,7 @@
+{
+ "xml": "harness/viz/inputs/models__puzzles__prisoner-room-visit__prisoner__4.xml",
+ "ok": true,
+ "temporal": false,
+ "trace_length": 1,
+ "loop": 0
+}

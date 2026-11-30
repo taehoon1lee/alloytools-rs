@@ -191,6 +191,46 @@ pub fn count_solutions(
 pub use scope::compute_scopes;
 
 #[cfg(test)]
+mod type_check_tests {
+    use super::*;
+
+    fn check(name: &str, src: &str) -> Result<(), AlloyError> {
+        let dir = std::env::temp_dir().join(format!("alloy-rs-types-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("m.als");
+        std::fs::write(&path, src).unwrap();
+        let world = alloy_core::parse_everything_from_file(&path).unwrap();
+        let r = check_types(&world);
+        let _ = std::fs::remove_dir_all(&dir);
+        r
+    }
+
+    #[test]
+    fn ambiguous_set_operand_is_a_load_time_type_error() {
+        // same message and position as Java 6.2.0
+        let e = check("fun", "sig Node { next: lone Node }\n\nrun { some next } for 3\n").unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Type);
+        assert_eq!(e.msg, "This name is ambiguous due to multiple matches:\nfun integer/next\nfield this/Node <: next");
+        let pos = e.pos.expect("position");
+        assert_eq!((pos.line, pos.col), (3, 12));
+        for (i, f) in ["#f > 0", "no f", "some (f)", "lone f", "one f"].iter().enumerate() {
+            let src = format!("sig A {{ f: A }}\nsig B {{ f: B }}\nfact {{ {f} }}\n");
+            assert!(check(&format!("op{i}"), &src).is_err(), "{src}");
+        }
+        assert!(check("sigfact", "sig A { next: A } { some next }\n").is_err());
+        // both candidates carry the same penalty inside an unrelated sig's fact
+        assert!(check("penalized", "sig A { f: A }\nsig B { f: B }\nsig C {} { some f }\n").is_err());
+    }
+
+    #[test]
+    fn disambiguated_names_are_accepted() {
+        assert!(check("join", "sig Node { next: lone Node }\nrun { some n: Node | some n.next } for 3\n").is_ok());
+        assert!(check("qual", "sig A { f: A }\nsig B { f: B }\nfact { some A <: f }\n").is_ok());
+        assert!(check("own", "sig A { f: A } { some f }\nsig B { f: B }\n").is_ok());
+    }
+}
+
+#[cfg(test)]
 mod temporal_tests {
     use super::*;
 

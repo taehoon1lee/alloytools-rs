@@ -52,6 +52,8 @@ The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../
   rustup toolchain, given three fixes — LLVM's dlltool (rustup `llvm-tools`), the `rust-lld` linker, and a
   std-only resource compiler (`gui/tools/windres-lite`). Debug and release builds pass `gui/smoke.ps1`
   (page loads in WebView2, IPC reaches Rust). Recipe and reasons: [gui/README.md](../gui/README.md).
+- App state (G5.2, 2026-12-01): editor + command list + Execute + textual instance view work end to end
+  (`gui/smoke.ps1` checks GUI == CLI verdicts); the graph view waits for `alloy-viz`.
 - UI tests: the UI talks to the backend only through a typed command layer, so (1) UI logic runs headless against
   a mock backend in a browser (Playwright), (2) end-to-end runs use `tauri-driver` (WebDriver + Edge driver) on the
   real app, (3) screenshots are smoke tests only. The pass/fail numbers that matter stay in `check_viz.py`.

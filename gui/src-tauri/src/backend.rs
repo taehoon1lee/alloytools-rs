@@ -1,0 +1,199 @@
+//! What the UI asks the analyzer: plain functions over `alloy-core` / `alloy-translate`, kept free of Tauri so
+//! they are unit-testable. The DTOs are the IPC contract; `gui/src/backend.ts` mirrors them.
+//!
+//! Java counterpart: `alloy4whole/SimpleGUI` (`doRun` → `SimpleReporter`), which parses the editor snapshot
+//! (`CompUtil.parseEverything_fromFile(rep, text.takeSnapshot(), file)`) and runs one command.
+
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// Same as the CLI: deep recursion in the translators needs a big stack (reserved, not committed).
+const ANALYZER_STACK: usize = 1024 * 1024 * 1024;
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct ErrorDto {
+    /// `syntax_error` | `type_error` | `error` | `unsupported` | `internal`
+    pub kind: String,
+    pub msg: String,
+    /// file of the position ("" if unknown); 1-based line/col, -1 if unknown
+    pub file: String,
+    pub line: i32,
+    pub col: i32,
+}
+
+impl From<&alloy_core::AlloyError> for ErrorDto {
+    fn from(e: &alloy_core::AlloyError) -> Self {
+        let (file, line, col) = match &e.pos {
+            Some(p) => (p.file.clone(), p.line, p.col),
+            None => (String::new(), -1, -1),
+        };
+        ErrorDto { kind: e.status_str().to_string(), msg: e.msg.clone(), file, line, col }
+    }
+}
+
+impl ErrorDto {
+    fn internal(msg: impl Into<String>) -> Self {
+        ErrorDto { kind: "internal".into(), msg: msg.into(), file: String::new(), line: -1, col: -1 }
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct CommandDto {
+    pub index: usize,
+    pub label: String,
+    /// `run` | `check`
+    pub kind: &'static str,
+    pub expects: i32,
+    /// Java `Command.toString()`
+    pub scope: String,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Analysis {
+    pub commands: Vec<CommandDto>,
+    pub error: Option<ErrorDto>,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct InstanceDto {
+    pub trace_length: i32,
+    pub loop_state: i32,
+    /// one map per state: `this/Sig`, `this/Sig.field`, `skolem:$x` → tuples of atom names
+    pub states: Vec<BTreeMap<String, Vec<Vec<String>>>>,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct RunDto {
+    pub command: Option<CommandDto>,
+    /// None when the command could not be run (see `error`)
+    pub sat: Option<bool>,
+    pub temporal: bool,
+    pub translate_ms: f64,
+    pub solve_ms: f64,
+    pub instance: Option<InstanceDto>,
+    pub error: Option<ErrorDto>,
+}
+
+fn commands(world: &alloy_core::World) -> Vec<CommandDto> {
+    world
+        .commands()
+        .iter()
+        .enumerate()
+        .map(|(index, c)| CommandDto {
+            index,
+            label: c.label.clone(),
+            kind: if c.check { "check" } else { "run" },
+            expects: c.expects,
+            scope: c.scope_string.clone(),
+        })
+        .collect()
+}
+
+/// Parses and type-checks the editor text of `path` (opened modules are read from disk).
+pub fn analyze(path: &Path, text: &str) -> Analysis {
+    match alloy_core::parse_everything_from_text(path, text) {
+        Ok(world) => Analysis { commands: commands(&world), error: None },
+        Err(e) => Analysis { commands: Vec::new(), error: Some((&e).into()) },
+    }
+}
+
+/// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults).
+pub fn execute(path: &Path, text: &str, index: usize) -> RunDto {
+    let mut out =
+        RunDto { command: None, sat: None, temporal: false, translate_ms: 0.0, solve_ms: 0.0, instance: None, error: None };
+    let world = match alloy_core::parse_everything_from_text(path, text) {
+        Ok(w) => w,
+        Err(e) => {
+            out.error = Some((&e).into());
+            return out;
+        }
+    };
+    out.command = commands(&world).into_iter().nth(index);
+    if out.command.is_none() {
+        out.error = Some(ErrorDto::internal(format!("no command #{index} (the model has {})", world.commands().len())));
+        return out;
+    }
+    match alloy_translate::execute_command(&world, index, &alloy_translate::Options::default()) {
+        Ok(sol) => {
+            out.sat = Some(sol.sat);
+            out.temporal = sol.temporal;
+            out.translate_ms = sol.translate_ms;
+            out.solve_ms = sol.solve_ms;
+            out.instance = sol.instance().map(|i| InstanceDto {
+                trace_length: i.trace_length,
+                loop_state: i.loop_state,
+                states: i.states,
+            });
+        }
+        Err(e) => out.error = Some((&e).into()),
+    }
+    out
+}
+
+/// Runs `f` on a fresh thread with the analyzer's stack; a panic becomes an `internal` error.
+pub fn on_analyzer_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, ErrorDto> {
+    let handle = std::thread::Builder::new()
+        .name("alloy-analyzer".into())
+        .stack_size(ANALYZER_STACK)
+        .spawn(f)
+        .map_err(|e| ErrorDto::internal(format!("cannot start the analyzer thread: {e}")))?;
+    handle.join().map_err(|p| {
+        let msg = p
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+            .unwrap_or_else(|| "unknown panic".into());
+        ErrorDto::internal(format!("the analyzer crashed: {msg}"))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn model(rel: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/models").join(rel)
+    }
+
+    #[test]
+    fn analyze_lists_commands_like_the_cli() {
+        let p = model("software-abstractions-book/chapter2/addressBook2a.als");
+        let a = analyze(&p, &std::fs::read_to_string(&p).unwrap());
+        assert_eq!(a.error, None);
+        assert_eq!(a.commands.len(), 1);
+        assert_eq!((a.commands[0].label.as_str(), a.commands[0].kind), ("show", "run"));
+    }
+
+    #[test]
+    fn analyze_reports_syntax_errors_with_positions() {
+        let p = model("software-abstractions-book/chapter2/addressBook2a.als");
+        let a = analyze(&p, "sig A {\n  f: \n");
+        let e = a.error.expect("syntax error");
+        assert_eq!(e.kind, "syntax_error");
+        assert!(e.line >= 2, "{e:?}");
+        assert!(a.commands.is_empty());
+    }
+
+    #[test]
+    fn execute_runs_the_editor_text_on_a_big_stack() {
+        let p = model("software-abstractions-book/chapter2/addressBook2a.als");
+        let text = std::fs::read_to_string(&p).unwrap();
+        let r = on_analyzer_stack(move || execute(&p, &text, 0)).unwrap();
+        assert_eq!(r.error, None);
+        assert_eq!(r.sat, Some(true));
+        let inst = r.instance.expect("SAT has an instance");
+        assert_eq!(inst.states.len(), 1);
+        assert!(inst.states[0].keys().any(|k| k.starts_with("this/")), "{:?}", inst.states[0].keys());
+    }
+
+    #[test]
+    fn execute_reports_bad_index_and_panics_as_errors() {
+        let p = model("software-abstractions-book/chapter2/addressBook2a.als");
+        let r = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7);
+        assert_eq!(r.error.map(|e| e.kind), Some("internal".to_string()));
+        let crashed = on_analyzer_stack(|| -> u8 { panic!("boom") });
+        assert!(crashed.unwrap_err().msg.contains("boom"));
+    }
+}

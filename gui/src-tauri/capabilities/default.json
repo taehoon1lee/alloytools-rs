@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core APIs only (app commands such as `ready` are allowed by default)",
+  "description": "Main window: core APIs and the open/save file dialogs (app commands are allowed by default)",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:default"]
 }

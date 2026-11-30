@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alloy (Rust)</title>
+</head>
+<body>
+  <header>
+    <button id="open" title="Open an Alloy model">Open…</button>
+    <button id="save" title="Save (Ctrl+S)">Save</button>
+    <button id="saveas" title="Save as">Save as…</button>
+    <span id="file">untitled</span>
+  </header>
+  <main>
+    <div id="editor"></div>
+    <aside>
+      <h2>Commands</h2>
+      <ul id="commands"></ul>
+      <h2>Result</h2>
+      <div id="result"></div>
+    </aside>
+  </main>
+  <footer id="status">starting…</footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

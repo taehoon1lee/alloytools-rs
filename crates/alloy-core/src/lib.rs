@@ -64,6 +64,17 @@ pub fn parse_everything_from_file(path: &Path) -> Result<World, AlloyError> {
     })
 }
 
+/// [`parse_everything_from_file`] with the root module's text given by the caller (e.g. an unsaved editor
+/// buffer); modules it opens are still read from disk relative to `path`, and positions refer to `path`.
+/// Java: `CompUtil.parseEverything_fromFile(rep, map, path)` with `map = {path: text}` (SimpleGUI's snapshot).
+pub fn parse_everything_from_text(path: &Path, text: &str) -> Result<World, AlloyError> {
+    let modules = loader::load_root_source(path, text)?;
+    Ok(World {
+        commands: command_infos(&modules[0].module),
+        modules,
+    })
+}
+
 /// `CommandInfo` for every command of the root module, in source order.
 /// Java: `CompModule.addCommand` (anonymous labels `run$N`/`check$N`, N = 1 + commands before it) and
 /// `CompModule.addDefaultCommand` (a module without commands gets `Run Default` with formula TRUE).
@@ -170,4 +181,32 @@ fn scope_entry_to_string(t: &syntax::TypeScope) -> String {
     // Java `Util.tail`: the part after the last '/'.
     let sig = t.sig.rsplit('/').next().unwrap_or(&t.sig);
     format!("{s} {sig}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model(rel: &str) -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/models").join(rel)
+    }
+
+    #[test]
+    fn text_override_matches_file_and_resolves_opens_from_disk() {
+        let path = model("software-abstractions-book/chapter6/memory/checkCache.als");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let from_file = parse_everything_from_file(&path).unwrap();
+        let from_text = parse_everything_from_text(&path, &text).unwrap();
+        let labels = |w: &World| w.commands().iter().map(|c| c.scope_string.clone()).collect::<Vec<_>>();
+        assert_eq!(labels(&from_file), labels(&from_text));
+        assert_eq!(from_file.modules.len(), from_text.modules.len()); // opened modules still come from disk
+
+        // the buffer wins over the file: an extra command appears, and errors point into the buffer
+        let edited = format!("{text}\nrun {{}} for 2\n");
+        assert_eq!(parse_everything_from_text(&path, &edited).unwrap().commands().len(), labels(&from_file).len() + 1);
+        let broken = format!("{text}\nsig {{\n");
+        let e = parse_everything_from_text(&path, &broken).unwrap_err();
+        let pos = e.pos.expect("syntax error has a position");
+        assert!(pos.line as usize > text.lines().count(), "{pos:?}");
+    }
 }

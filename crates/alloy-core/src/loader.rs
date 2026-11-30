@@ -47,7 +47,6 @@ pub const IMPLICIT_INTEGER_ALIAS: &str = "integer";
 
 /// Loads the root file and, recursively, every module it opens.
 pub fn load_root(root: &Path) -> Result<Vec<LoadedModule>, AlloyError> {
-    let key = root.display().to_string();
     let src = std::fs::read_to_string(root).map_err(|e| {
         AlloyError::new(
             ErrorKind::Other,
@@ -55,9 +54,17 @@ pub fn load_root(root: &Path) -> Result<Vec<LoadedModule>, AlloyError> {
             format!("cannot read {}: {e}", root.display()),
         )
     })?;
+    load_root_source(root, &src)
+}
+
+/// Like [`load_root`], but with the root module's text supplied by the caller (an editor buffer);
+/// the modules it opens are still read from disk relative to `root`.
+/// Java: `CompUtil.parseEverything_fromFile(rep, map, path)` with `map = {path: text}`.
+pub fn load_root_source(root: &Path, src: &str) -> Result<Vec<LoadedModule>, AlloyError> {
+    let key = root.display().to_string();
     let mut out = Vec::new();
     let mut chain = vec![key.clone()];
-    load_one(&key, &src, &mut chain, &mut out)?;
+    load_one(&key, src, &mut chain, &mut out)?;
     Ok(merge_instances(out))
 }
 

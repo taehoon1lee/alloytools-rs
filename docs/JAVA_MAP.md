@@ -64,6 +64,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `GR/GraphNode.java`, `GraphEdge.java` | 1606 | — | bounds per shape, self loops, edge routing |
 | `GR/Graph.java`, `Curve.java`, `AvailableSpace.java` | 1529 | — | Sugiyama-style layout, DOT export; level `layout` |
 | `VIZ/VizGUI.java`, `VizGraphPanel.java`, `VizCustomizationPanel.java`, `VizTree.java`, `GR/GraphViewer.java`, `GR/Artist.java` | ~4800 | — | Swing UI: not ported 1:1 (new front end) |
+| `alloy4whole/SimpleGUI.java` (`doRun`, `text.takeSnapshot()`), `SimpleReporter.java` (verdict text) | ~3500 | `gui/src-tauri/src/backend.rs`, `gui/src/present.ts`, `alloy_core::parse_everything_from_text` | Tauri app (G5.2) |
 
 ## Where things actually live now (2026-11-24)
 | Java | Rust |

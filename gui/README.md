@@ -6,21 +6,38 @@ workspace: Tauri and its ~400 dependencies never enter the `alloy-rs` workspace 
 ```
 gui/
   env.ps1                 toolchain setup for x86_64-pc-windows-gnu without a C compiler (dot-source it)
-  smoke.ps1               build + launch in smoke mode: page loads, calls Rust over IPC, app exits (pass = exit 0)
-  dist/index.html         placeholder front end (no build step yet; G5.2 brings the TypeScript UI)
+  smoke.ps1               end-to-end smoke test (see below)
+  index.html, src/*.ts    web UI: TypeScript + Vite + CodeMirror 6 (built into gui/dist, which the app embeds)
+    src/backend.ts        IPC contract + `Backend` interface (UI tests can swap in a mock)
+    src/present.ts        pure formatting: Java SimpleReporter verdict sentences, instance text
+    src/alloyLanguage.ts  Alloy syntax highlighting
   src-tauri/              the Tauri app crate (`alloy-gui`), .cargo/config.toml selects rust-lld
+    src/backend.rs        analyze / execute over alloy-core + alloy-translate (no Tauri; unit tests)
+    src/main.rs           thin Tauri commands; analyzer work runs on a 1 GiB-stack thread like the CLI
   tools/windres-lite/     std-only subset of GNU windres (resource compiler for tauri-build)
   tools/mkicons.py        regenerates the placeholder icons
 ```
 
+What the app does today (G5.2): open/save `.als` files, Alloy syntax highlighting, live analysis (command list
+or the first syntax/type error, with the cursor moved to it), Execute per command on the **editor text**
+(unsaved changes included, like Java's `text.takeSnapshot()`), Java's verdict sentence, and the instance as
+text per state (temporal traces get a state selector). Not yet: the graph visualizer (needs `crates/alloy-viz`,
+TASKS_GUI G1–G3), Next instance (`Solution::next` is not ported), Stop/timeout of a running command, several
+tabs, themes.
+
 ## Build and run
 ```powershell
-pwsh -File gui/smoke.ps1             # debug build + IPC smoke test   (~1.5 min cold, then seconds)
-pwsh -File gui/smoke.ps1 -Release    # release build (windows subsystem, ~20 MB exe)
-. gui/env.ps1; cd gui/src-tauri; cargo run   # interactive
+pwsh -File gui/smoke.ps1             # npm ci/build + cargo build + end-to-end smoke test
+pwsh -File gui/smoke.ps1 -Release    # release build (custom-protocol, windows subsystem)
+pwsh -File gui/smoke.ps1 -Model reference/models/logic/syllogism/syllogism.als
+. gui/env.ps1; cd gui; npm run build; cd src-tauri; cargo run   # interactive
+. gui/env.ps1; cd gui/src-tauri; cargo test                     # backend unit tests
 ```
+Smoke mode (`ALLOY_GUI_SMOKE=1`, `ALLOY_GUI_SMOKE_MODEL=<file>`): the UI opens the model, analyzes it and executes
+command 0 through the same functions a click runs, reports, and the app exits. `smoke.ps1` passes when the report
+is complete and agrees with `target/release/alloy-rs exec` on command count, label and SAT/UNSAT.
 Requirements: rustup `stable-x86_64-pc-windows-gnu` (+ the `llvm-tools` component, installed by env.ps1 on first
-use) and the WebView2 runtime (part of Windows 11). No Node/npm yet.
+use), the WebView2 runtime (part of Windows 11), Node.js + npm (front-end build only).
 
 ## Why the recipe looks like this (G5.1 spike, 2026-12-01)
 Building Tauri 2.13 on `x86_64-pc-windows-gnu` with only the rustup toolchain hits three problems:
@@ -35,6 +52,6 @@ Verified: debug and release builds; the launched app loads the page in WebView2 
 reaches Rust (`smoke.ps1`). Not yet checked: bundling installers (`tauri build` / NSIS / MSI), which would need
 the Tauri CLI and is out of scope until there is something to ship.
 
-## Next (TASKS_GUI G5.2+)
-TypeScript UI (Vite + CodeMirror 6) in place of `dist/index.html`; Tauri commands over `alloy-core`,
-`alloy-translate` and the future `alloy-viz` crate; UI test harness (mock backend + Playwright, `tauri-driver` E2E).
+## Next (TASKS_GUI G5.3+)
+UI test harness (mock `Backend` + Playwright on the web UI, `tauri-driver` E2E on the real app); the graph view
+once `alloy-viz` exists; Stop/timeout for long commands.

@@ -11,8 +11,30 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+alloy-core = { package = "alloytools-rs-core", path = "../../crates/alloy-core" }
+alloy-translate = { package = "alloytools-rs-translate", path = "../../crates/alloy-translate" }
+
+[features]
+# Serve the bundled front end through Tauri's custom protocol (production builds; smoke.ps1 -Release).
+custom-protocol = ["tauri/custom-protocol"]
+
+# The analyzer is unusably slow unoptimized: optimize it even in dev builds (Tauri itself stays at opt-level 0).
+[profile.dev.package.alloytools-rs-core]
+opt-level = 3
+[profile.dev.package.alloytools-rs-translate]
+opt-level = 3
+[profile.dev.package.alloytools-rs-pardinus]
+opt-level = 3
+[profile.dev.package.alloytools-rs-satsolver]
+opt-level = 3
+[profile.dev.package.alloytools-rs-batsat]
+opt-level = 3
+
+[profile.release]
+panic = "unwind" # analyzer panics become error messages instead of killing the app
 
 # The GUI app is its own workspace: Tauri and its dependency tree never enter the alloy-rs workspace
 # (CLAUDE.md rule 4). Build it with gui/env.ps1 (see gui/README.md).

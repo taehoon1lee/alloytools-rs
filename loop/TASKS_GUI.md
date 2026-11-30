@@ -65,8 +65,10 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G5.1 Feasibility spike (2026-12-01): Tauri 2.13 skeleton `gui/` builds (debug + release) and passes
       `pwsh -File gui/smoke.ps1` (WebView2 page → IPC → Rust). Recipe in `gui/README.md`: llvm-dlltool via
       `gui/env.ps1`, `rust-lld` in `gui/src-tauri/.cargo/config.toml`, `gui/tools/windres-lite`.
-- [ ] G5.2 App skeleton `gui/` (`src-tauri` crate outside the library crates; TS + CodeMirror 6 UI): open a model,
-      list commands, run one through `alloy-translate`, show the instance via `alloy-viz` as SVG.
+- [x] G5.2 (2026-12-01) TS + Vite + CodeMirror 6 UI: open/save, Alloy highlighting, live analysis (commands or
+      first error), Execute on the editor text (`alloy_core::parse_everything_from_text`, Java's snapshot), Java
+      verdict sentences, instance as text per state. `gui/smoke.ps1` drives it end to end and compares with the CLI.
+- [ ] G5.2b Graph view of an instance (SVG from `alloy-viz` layout) — after G3; Stop/timeout for running commands.
 - [ ] G5.3 UI test harness: typed command layer + mock backend for Playwright; `tauri-driver` E2E smoke scenarios;
       gate wired into the driver.
 - [ ] G5.4 LSP port (`org.alloytools.alloy.lsp`) + transcript harness against the Java LSP; editor uses it.

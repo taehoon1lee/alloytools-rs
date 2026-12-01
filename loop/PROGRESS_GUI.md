@@ -138,3 +138,8 @@ Next: G2.3-pre (VizState graph fields with reset defaults in `theme.rs`).
 Added `MMap<T>` (Java `VizState.MMap`: get/put/resolve over set -> type -> super types -> null key) and the node maps nodeColor/nodeStyle/shape/nodeVisible/hideUnconnected/showAsLabel/showAsAttr with the resetTheme defaults (meta overrides included); per-atom `node_color_for`/`node_style_for`/`shape_for`/`node_visible_for`. 2 new unit tests (73 in alloy-viz).
 Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3a `static_graph.rs` shell (`produceGraph`, `atomname`, `createNode` for the default theme).
+
+## 2026-12-01 G2.3a — static_graph node half (`static_graph.rs`)
+`StaticGraphMaker` node half: `create_all_nodes` (constructor atom loop), `create_node` (labels from sets, shape/style/colour, `atom2node`, `attribs` store), `atomname`; `VizTheme` gains `node_palette` (CLASSIC) and `label_of_set`. 2 new unit tests (75 in alloy-viz).
+Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3b `createEdge` + `edgesAsArcs` (default theme) and legends with `(n)` counts.

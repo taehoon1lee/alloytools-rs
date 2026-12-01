@@ -263,3 +263,8 @@
   `atomname(atom,false)` = `atom.getVizName(view, view.number.resolve(type))` (theme branch for thm/magic; default = `viz_name_no_theme`).
   Default VizState values come from `reset()` (VizState.java ~104-121). Java `view.label.get(set)` is "" unless a theme sets it.
   Not yet in Rust: VizState graph fields (`theme.rs` has only model-level state), so G2.3-pre comes first.
+
+- G2.3a (`static_graph.rs`): `createNode` takes its node colour from `DotColor.getColor(nodePalette)`; `nodePalette` is CLASSIC
+  (`VizTheme.node_palette`, theme files do not set it yet). Set labels are `label_of_set` = set name trimmed (Java `MString.get`
+  keyed by AlloyElement; the Rust label map is keyed by type name, so set entries need their own map in G1.6b).
+  Node uuid = `viz_name_no_theme(true)` (Java atom toString, unverified against the graph JSON until G2.4).

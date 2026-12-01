@@ -62,8 +62,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3-pre (2026-12-01) `VizState` graph node fields (G1.6b-a): `nodeColor`/`nodeStyle`/`shape`/`nodeVisible`/`hideUnconnected`/
         `showAsLabel`/`showAsAttr`/`label` as `MMap`s with the `VizState.reset` defaults (null key: WHITE, SOLID, ELLIPSE,
         visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
-  - [ ] G2.3a `static_graph.rs`: `produceGraph` shell (empty-graph messages, `wrap`, `findNonIntAtoms`), `atomname`,
-        `createNode` for the default theme only (labels from sets, no magic colour), `atom2node`/`nodes` maps.
+  - [x] G2.3a (2026-12-01) `static_graph.rs`: node half (`create_all_nodes`, `create_node`, `atomname`, `atom2node`, `attribs` store); `produceGraph` empty-graph messages (`wrap`/`Justif`) left to G2.3d.
   - [ ] G2.3b `createEdge` + `edgesAsArcs` (default theme), legends with `(n)` counts.
   - [ ] G2.3c `edgesAsAttribute` + the `attribs` merge (sorted `TreeSet` labels) into node labels.
   - [ ] G2.3d magic colours (needs G1.7b), 6.2.0 "every atom is hidden" node, `thm:` variant paths.

@@ -15,6 +15,7 @@ pub mod model;
 pub mod raw;
 pub mod rename;
 pub mod sets;
+pub mod static_graph;
 pub mod static_reader;
 pub mod theme;
 pub mod projection;

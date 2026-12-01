@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use crate::dot::{DotColor, DotShape, DotStyle};
+use crate::dot::{DotColor, DotPalette, DotShape, DotStyle};
 use crate::element::{AlloyAtom, AlloyType};
 use crate::instance::AlloyInstance;
 use crate::model::AlloyModel;
@@ -52,6 +52,8 @@ pub struct VizTheme {
     pub show_as_label_map: MMap<bool>,
     /// Java `MMap<Boolean> showAsAttr`.
     pub show_as_attr_map: MMap<bool>,
+    /// Java `nodePalette` (`VizState.resetTheme` sets CLASSIC; theme files are not read for it yet).
+    pub node_palette: DotPalette,
 }
 
 /// Java `VizState.MMap<T>`: a map from elements (and the null key, the default for everything) to a
@@ -115,7 +117,7 @@ fn parent(x: &AlloyElement, model: &AlloyModel) -> Option<AlloyElement> {
 }
 
 /// The map key for a type (Java: the `AlloyType` itself is an `AlloyElement`).
-fn type_key(ty: &AlloyType) -> AlloyElement {
+pub(crate) fn type_key(ty: &AlloyType) -> AlloyElement {
     AlloyElement::Type(ty.clone())
 }
 
@@ -171,6 +173,7 @@ impl VizTheme {
             hide_unconnected_map,
             show_as_label_map,
             show_as_attr_map,
+            node_palette: DotPalette::Classic,
         }
     }
 
@@ -297,6 +300,13 @@ impl VizTheme {
             return false;
         }
         self.node_visible_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(true)
+    }
+
+    /// Java `VizState.label.get(set)` for a set: `MString.get` default, the set's name trimmed.
+    /// Set entries of `<set>` theme elements are not parsed yet (TASKS_GUI.md G1.6b).
+    // Java: VizState.label (MString.get)
+    pub fn label_of_set(&self, set: &AlloySet) -> String {
+        set.name().trim().to_string()
     }
 
     /// Java `label.put(type, v)` on the type label map.

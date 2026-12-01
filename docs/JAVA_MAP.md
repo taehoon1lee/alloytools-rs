@@ -125,3 +125,10 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `AlloyTextDocumentService.definition` (name -> declaration, incl. opened modules) | `crates/alloy-lsp/src/definition.rs` `definition` |
 | `CompModule.find` + `referenced()` across `open`s (`alias/name`, root then direct opens) | `crates/alloy-core/src/resolve.rs` `resolve_in_world` |
 | library module file under the alloy home (`filePathToUri`) | `crates/alloy-lsp/src/definition.rs` `module_uri` |
+
+## LSP hover (G5.4f-3)
+| Java | Rust |
+|---|---|
+| `Func.explain` | `alloy-core/src/jtype.rs` `func_explain_text` |
+| `Assert.explain` | `alloy-lsp/src/hover.rs` `hover` (Assert arm) |
+| `AlloyTextDocumentService.hover` (pred/fun) | `alloy-lsp/src/hover.rs` `func_hover`, `alloy-core/src/resolve.rs` `func_decl_of_name` |

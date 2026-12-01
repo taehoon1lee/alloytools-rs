@@ -475,3 +475,8 @@ Next: scratch Java probe of `CompModule.find` on checkFixedSize line 3 (tmp/, no
 }` per field; the type is `Type.join(sig type, field type)` printed with `Type.fold` + `toString`, `this/` stripped (`jtype.rs` `field_join_text`, `Hier::fold`). The model is rebuilt by `sema::build` only for sigs that have fields.
 Score: hover quick 150 -> 191/408; full 1713 -> 2129/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
 Next: G5.4f-3 fields / funs / asserts hover (`Field.explain`, `Func.explain`), then G5.4g references.
+
+## 2026-12-02 G5.4f-3 — hover for root pred/fun/assert (alloy-core jtype.rs/resolve.rs, alloy-lsp hover.rs)
+`Func.explain` (`func_explain_text`: head, `[ name : {type} ]` params, ` ⟶ {type}` ret) and `Assert.explain` (`assert <name>`) for root-module declarations, reached via `run`/`check`/references.
+Score: hover quick 191 -> 214/408; full 2129 -> 2368/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: G5.4f variables (`ExprVar.explain`: `Name : n`, 1916 hover failures are mostly these and fields), or G5.4g references.

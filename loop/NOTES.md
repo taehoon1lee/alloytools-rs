@@ -478,3 +478,10 @@
   (`Type.fold`: tuples whose column is the full set of direct subsigs of an abstract parent merge into the parent),
   so `{Addr, Name}` for `address: set Addr+Name`. `sema::build` is re-run inside hover for sigs with fields, because
   `comp_module` drops the sema model; if hover gets slow, keep the model in the cached `World`.
+
+- (G5.4f-3) hover golden shapes for preds/funs: `pred show [
+ b : {this/Book}
+]` keeps `this/` inside param and return
+  types (only the label head is tailThis'd, e.g. `fun timeOrder/next ⟶ {this/Time->this/Time}`). Param types = `decl_type`
+  (multiplicity stripped). Golden answers for variables (`Name : n`, `univ->univ : R`) and hovers of library funcs (`ordering/first`) are not ported.
+- Tooling: `python3` is a Windows Store stub in this shell; use `python` for ad-hoc scripts.

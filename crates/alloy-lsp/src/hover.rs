@@ -1,11 +1,12 @@
 //! Port of `AlloyTextDocumentService.hover` (G5.4f: sig references, with and without fields).
 //! Java: `module.find(pos)` -> `expr.referenced().explain()`, answered as markdown "```\n<text>\n```".
-//! Not ported yet: field, fun/pred, assert and macro answers, ExprBad/ExprConstant answers. Those answer null here.
+//! Also: pred/fun (`Func.explain`, root module) and named asserts (`Assert.explain`).
+//! Not ported yet: field, macro, opened-module and ExprBad/ExprConstant answers. Those answer null here.
 
-use alloy_core::jtype::field_join_text;
-use alloy_core::resolve::{resolve_at, sig_decl_of_name, DeclKind};
-use alloy_core::sema::{self, Model, SigId};
-use alloy_core::syntax::{Loc, SigDecl, SigExtends};
+use alloy_core::jtype::{self, field_join_text};
+use alloy_core::resolve::{assert_decl_of_name, func_decl_of_name, resolve_at, sig_decl_of_name, DeclKind};
+use alloy_core::sema::{self, FuncId, Model, SigId};
+use alloy_core::syntax::{Loc, SigDecl, SigExtends, Span};
 use alloy_core::World;
 use serde_json::{json, Value};
 
@@ -52,6 +53,32 @@ fn sig_explain(s: &SigDecl, name: &str, model: Option<&Model>) -> Option<String>
     Some(out)
 }
 
+/// Java: `Func.explain()` of the root module's pred/fun declared at `name_span` (`func_explain_text`).
+fn func_hover(world: &World, name_span: Span) -> Value {
+    let Some(root) = world.modules.first() else {
+        return Value::Null;
+    };
+    let Some(f) = func_decl_of_name(&root.module, name_span) else {
+        return Value::Null;
+    };
+    let Ok(model) = sema::build(&world.modules) else {
+        return Value::Null;
+    };
+    let Some(fid) = model.funcs.iter().position(|x| x.module == 0 && x.owner.is_none() && x.name == f.name) else {
+        return Value::Null;
+    };
+    match jtype::func_explain_text(&model, fid as FuncId) {
+        Some(text) => md(&text),
+        None => Value::Null,
+    }
+}
+
+fn md(text: &str) -> Value {
+    json!({"contents": {"kind": "markdown", "value": format!("```
+{text}
+```")}})
+}
+
 /// Java: `AlloyTextDocumentService.hover` after `getCompModuleForFileUri` succeeded (`pos` = the raw cursor).
 pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     let Some(root) = world.modules.first() else {
@@ -61,8 +88,20 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     let Some(r) = resolve_at(&root.module, pos) else {
         return Value::Null;
     };
-    if r.kind != DeclKind::Sig {
-        return Value::Null;
+    match r.kind {
+        DeclKind::Sig => {}
+        DeclKind::Pred | DeclKind::Fun => return func_hover(world, r.name_span),
+        DeclKind::Assert => {
+            let Some(a) = assert_decl_of_name(&root.module, r.name_span) else {
+                return Value::Null;
+            };
+            return match a.name.as_deref() {
+                // Java: Assert.explain = "assert " + label
+                Some(n) => md(&format!("assert {n}")),
+                None => Value::Null,
+            };
+        }
+        _ => return Value::Null,
     }
     let Some((sig, i)) = sig_decl_of_name(&root.module, r.name_span) else {
         return Value::Null;
@@ -114,5 +153,23 @@ mod tests {
         let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
         // `Name` in the fact: line 6, char 26
         assert_eq!(hover(&w, 6, 26), md("abstract sig Name {\n address : {Addr, Name}\n}"));
+    }
+
+    #[test]
+    fn hover_explains_preds_funs_and_asserts() {
+        let src = "sig Book { }
+pred show [b: Book] { some b }
+fun first : Book { Book }
+assert Closed { no none }
+check Closed
+run show for 3
+";
+        let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        // `show` in `run show`: line 5, char 4
+        assert_eq!(hover(&w, 5, 5), md("pred show [
+ b : {this/Book}
+]"));
+        // `Closed` in `check Closed`
+        assert_eq!(hover(&w, 4, 8), md("assert Closed"));
     }
 }

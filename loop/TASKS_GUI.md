@@ -253,7 +253,10 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
   - [x] G5.4f-2 (2026-12-02) hover for sigs with fields: `alloy-lsp/src/hover.rs` `sig_explain` (` {
  <field> : <type>,
 }` realFields loop) + `alloy-core/src/jtype.rs` `field_join_text` (`Type.join` of the sig type with the field type, `Type.fold` port, `Type.toString`). hover 1713 -> 2129/4444 full. Left: fields, funs/preds, asserts, macros, ExprBad/ExprConstant.
-- [ ] G5.4f hover (split; G5.4f-1 and G5.4f-2 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
+  - [x] G5.4f-3 (2026-12-02) hover for root pred/fun/assert: `alloy-core/src/jtype.rs` `func_explain_text` (Java `Func.explain`: `pred show [
+ b : {this/Book}
+]`, `fun f ⟶ {type}`; params keep `this/`), `alloy-core/src/resolve.rs` `func_decl_of_name` / `assert_decl_of_name`, `alloy-lsp/src/hover.rs` `func_hover` + `Assert.explain` (`assert <name>`). hover quick 191 -> 214/408, full 2129 -> 2368/4444. Left: variables (`ExprVar.explain`: `Name : n`, needs the expression type), fields, macros, opened-module hovers.
+- [ ] G5.4f hover (split; G5.4f-1..3 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...
 ```".

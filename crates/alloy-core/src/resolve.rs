@@ -131,6 +131,22 @@ pub fn sig_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, usize)
     None
 }
 
+/// The `pred`/`fun` paragraph whose name is at `name_span` (Java: the `Func` `referenced()` returns).
+pub fn func_decl_of_name(m: &Module, name_span: Span) -> Option<&Func> {
+    m.paragraphs.iter().find_map(|p| match p {
+        Paragraph::Pred(f) | Paragraph::Fun(f) if f.name_span.start == name_span.start && f.name_span.end == name_span.end => Some(f),
+        _ => None,
+    })
+}
+
+/// The named `assert` paragraph whose name is at `name_span` (Java: the `Assert` `referenced()` returns).
+pub fn assert_decl_of_name(m: &Module, name_span: Span) -> Option<&crate::syntax::Assert> {
+    m.paragraphs.iter().find_map(|p| match p {
+        Paragraph::Assert(a) if a.name_span.is_some_and(|sp| sp.start == name_span.start && sp.end == name_span.end) => Some(a),
+        _ => None,
+    })
+}
+
 /// `is_root`: the module being resolved in; only its header parameters are in scope (an opened module's
 /// parameters are bound to the open's arguments, not visible to the opening module).
 fn collect_globals(m: &Module, module: usize, is_root: bool) -> Globals {

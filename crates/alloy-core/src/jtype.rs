@@ -788,3 +788,38 @@ pub fn field_join_text(model: &Model, sig: SigId, field: FieldId) -> Option<Stri
     let joined = h.join(&h.make(sig), &ft);
     Some(h.type_to_string(&joined).replace("this/", ""))
 }
+
+/// Java `Func.explain`: `pred ` or `fun ` + the label without `this/`, then a bracketed list of
+/// `name : {type}` lines for the parameters (one line per name, `decl.expr.type`, labels keep `this/`), then ` ⟶ {type}` for a function.
+/// `None` for receiver functions and for types that cannot be computed here.
+// Java: Func.explain
+pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
+    let func = model.funcs.get(fid as usize)?;
+    if func.owner.is_some() {
+        return None;
+    }
+    let h = Hier { model };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    let mut out = String::from(if func.is_pred { "pred " } else { "fun " });
+    out.push_str(func.label.strip_prefix("this/").unwrap_or(&func.label));
+    if !func.params.is_empty() {
+        let mut lines = Vec::new();
+        for (l, b) in &func.params {
+            let ty = t.decl_type(b)?;
+            let name = model.locals.get(*l as usize)?;
+            lines.push(format!(" {} : {}", name, h.type_to_string(&ty)));
+        }
+        out.push_str(" [
+");
+        out.push_str(&lines.join(",
+"));
+        out.push_str("
+]");
+    }
+    if !func.is_pred {
+        let ret = t.ret(fid)?;
+        out.push_str(" ⟶ ");
+        out.push_str(&h.type_to_string(&ret));
+    }
+    Some(out)
+}

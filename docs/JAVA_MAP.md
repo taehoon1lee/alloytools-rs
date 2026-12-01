@@ -65,7 +65,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |
 | `VIZ/StaticThemeReaderWriter.java` | 628 | — | `.thm` files |
 | `VIZ/Magic{Layout,Color,Util}.java` | 696 | `alloy-viz/src/magic.rs` (model-level steps: projection, enumeration + `/Ord` visibility, type label trimming; graph steps pending G1.7b) | "Magic Layout" button |
-| `VIZ/StaticGraphMaker.java` | 471 | `static_graph.rs` (`produce`: edge loop, `edges_as_arcs`, `create_edge`, legends; node half; attribs/magic pending) | instance + theme → Graph; level `graph` |
+| `VIZ/StaticGraphMaker.java` | 471 | `static_graph.rs` (`produce`: edge loop, `edges_as_arcs`, `create_edge`, legends; node half; attribs/magic pending); `viz_cmd.rs::graph_section` | instance + theme → Graph; level `graph` (77/789) |
 | `GR/Dot{Color,Shape,Style,Palette,Direction}.java` | 566 | `dot.rs` (G2.1, icons not ported) | enums, palettes |
 | `GR/GraphNode.java`, `GraphEdge.java` | 1606 | `graph.rs` (data model, G2.2); bounds/routing pending | bounds per shape, self loops, edge routing |
 | `GR/Graph.java`, `Curve.java`, `AvailableSpace.java` | 1529 | — | Sugiyama-style layout, DOT export; level `layout` |

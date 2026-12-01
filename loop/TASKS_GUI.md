@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 0/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1 done)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 77/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1–G2.3b done; graph section wired)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -64,6 +64,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
         visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
   - [x] G2.3a (2026-12-01) `static_graph.rs`: node half (`create_all_nodes`, `create_node`, `atomname`, `atom2node`, `attribs` store); `produceGraph` empty-graph messages (`wrap`/`Justif`) left to G2.3d.
   - [x] G2.3b (2026-12-01) `createEdge` + `edgesAsArcs` + legends with `(n)` counts; edge maps (edgeColor/Style/Visible, layoutBack, mergeArrows, attribute, weight, label) with resetTheme defaults in `theme.rs`. Graph section still not serialized by `viz_cmd`, so the harness graph level stays 0.
+  - [x] G2.3-wire (2026-12-01) `viz_cmd::graph_section` serializes `produce()` output on the projected instance (default_scale 1.0); edge uuid = `AlloyTuple` toString `<a, b>`; `DotShape::constant_name`. Graph level 77/789.
   - [ ] G2.3c `edgesAsAttribute` + the `attribs` merge (sorted `TreeSet` labels) into node labels.
   - [ ] G2.3d magic colours (needs G1.7b), 6.2.0 "every atom is hidden" node, `thm:` variant paths.
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.

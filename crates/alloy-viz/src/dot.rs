@@ -180,6 +180,33 @@ pub enum DotShape {
 }
 
 impl DotShape {
+    /// Java `DotShape` enum constant name (`DOUBLE_CIRCLE`, ...), as the harness prints it.
+    // Java: DotShape.name()
+    pub fn constant_name(self) -> &'static str {
+        match self {
+            DotShape::Ellipse => "ELLIPSE",
+            DotShape::Box => "BOX",
+            DotShape::Circle => "CIRCLE",
+            DotShape::Egg => "EGG",
+            DotShape::Triangle => "TRIANGLE",
+            DotShape::Diamond => "DIAMOND",
+            DotShape::Trapezoid => "TRAPEZOID",
+            DotShape::Parallelogram => "PARALLELOGRAM",
+            DotShape::House => "HOUSE",
+            DotShape::Hexagon => "HEXAGON",
+            DotShape::Octagon => "OCTAGON",
+            DotShape::DoubleCircle => "DOUBLE_CIRCLE",
+            DotShape::DoubleOctagon => "DOUBLE_OCTAGON",
+            DotShape::TripleOctagon => "TRIPLE_OCTAGON",
+            DotShape::InvTriangle => "INV_TRIANGLE",
+            DotShape::InvHouse => "INV_HOUSE",
+            DotShape::InvTrapezoid => "INV_TRAPEZOID",
+            DotShape::MDiamond => "M_DIAMOND",
+            DotShape::MSquare => "M_SQUARE",
+            DotShape::MCircle => "M_CIRCLE",
+        }
+    }
+
     /// `DotShape.values()` in Java order.
     pub const ALL: [DotShape; 20] = [
         DotShape::Ellipse,

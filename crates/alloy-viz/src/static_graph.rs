@@ -319,7 +319,8 @@ impl<'a> StaticGraphMaker<'a> {
         let color = view.edge_color(rel);
         let rgb = if color == DotColor::Magic { magic } else { color.color(view.edge_palette) };
         let (from, to) = if layout_back { (end, start) } else { (start, end) };
-        let uuid = atoms.iter().map(|a| a.viz_name_no_theme(true)).collect::<Vec<_>>().join("->");
+        // Java: the uuid is the AlloyTuple itself, so its toString() is "<a, b>"
+        let uuid = format!("<{}>", atoms.iter().map(|a| a.viz_name_no_theme(true)).collect::<Vec<_>>().join(", "));
         let group = rel.to_string_java();
         let idx = match self.graph.add_edge_full(
             from,

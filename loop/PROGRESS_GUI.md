@@ -148,3 +148,8 @@ Next: G2.3b `createEdge` + `edgesAsArcs` (default theme) and legends with `(n)` 
 Added the edge maps to `VizTheme` (edgeColor/Style/Visible, layoutBack, mergeArrows, attribute as `MMap`s; weight and relation label) with resetTheme defaults, and `StaticGraphMaker::produce` in Java order: edge loop (`edges_as_arcs`, `create_edge`, palette colours, weight/direction) → `create_all_nodes` → relation legends with `(n)`. 1 new unit test (77 in alloy-viz).
 Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated). Graph level still 0 because `viz_cmd` does not emit a graph section yet.
 Next: wire `produce` into `viz_cmd::run_case` with a graph section (protocol in SCHEMA_VIZ.md), then G2.3c `edgesAsAttribute` + attribs merge.
+
+## 2026-12-01 G2.3-wire — graph section in `viz_cmd` (`viz_cmd.rs`, `static_graph.rs`, `dot.rs`)
+`graph_section` serializes `StaticGraphMaker::produce()` on the projected instance (default_scale 1.0); `DotShape::constant_name` gives Java enum names; edge uuid is the tuple `<a, b>`. Unit tests 76+ pass; no new warnings.
+Score: model 789/789 | graph 77/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3c `edgesAsAttribute` + attribs merge (Java adds "(address)" labels on nodes, the proj=Addr failures), then G2.3d (every-atom-hidden node, magic node colours).

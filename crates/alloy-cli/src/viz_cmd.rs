@@ -130,7 +130,63 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     let proj = alloy_viz::projection::make_projection(&inst, &projected);
     let pinst = alloy_viz::projection::project_instance(&inst, &proj);
     out.sections.insert("model".into(), model_section(&inst, &theme, &projected, &proj, &pinst));
+    // Java: VizGraphPanel -> StaticGraphMaker.produceGraph on the projected instance; the font
+    // size is the default 12, so default_scale = 12 / 12.0 = 1.0.
+    let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&theme, &pinst, 1.0);
+    maker.produce();
+    out.sections.insert("graph".into(), graph_section(&maker.into_graph()));
     out
+}
+
+/// The `graph` section of SCHEMA_VIZ.md (after `StaticGraphMaker`, before layout).
+fn graph_section(g: &alloy_viz::graph::Graph<alloy_viz::graph::SyntheticMetrics>) -> Value {
+    use alloy_viz::graph::{GroupId, Rgb};
+    let hex = |c: Rgb| format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2);
+    let nodes: Vec<Value> = g
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| {
+            json!({
+                "id": i,
+                "uuid": n.uuid,
+                "labels": n.labels.clone().unwrap_or_default(),
+                "color": hex(n.color),
+                "font_bold": n.font_bold,
+                "style": n.style.dot_text().to_ascii_uppercase(),
+                "shape": n.shape.constant_name(),
+            })
+        })
+        .collect();
+    let edges: Vec<Value> = g
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            json!({
+                "id": i,
+                "a": e.a,
+                "b": e.b,
+                "uuid": e.uuid,
+                "group": match &e.group {
+                    GroupId::Named(s) => Value::String(s.clone()),
+                    GroupId::Fresh(_) => Value::Null,
+                },
+                "label": e.label,
+                "color": hex(e.color),
+                "style": e.style.dot_text().to_ascii_uppercase(),
+                "ahead": e.ahead,
+                "bhead": e.bhead,
+                "weight": e.weight,
+            })
+        })
+        .collect();
+    let legends: Vec<Value> = g
+        .legends
+        .iter()
+        .map(|(k, l)| json!({"key": k, "label": l.label, "color": l.color.map(hex)}))
+        .collect();
+    json!({"default_scale": g.default_scale, "nodes": nodes, "edges": edges, "legends": legends})
 }
 
 /// Java `A4SolutionReader.read` + `StaticInstanceReader` constructor, via `alloy-viz`.

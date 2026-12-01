@@ -272,3 +272,8 @@
   `MInt` (weight) has no parent resolution and 0 when absent; `MString` label of a relation is its trimmed name; relations resolve through the null key only.
   Legend colour is `null` (not black) for a relation with no drawn edges. Magic edge colour uses the palette list `colors[ci]` (not MagicColor).
   Java `getColors`: TolLight = colorBlind list, any other palette not listed = neon. Java `(251*8/10, ...)` = (200,123,122).
+
+- G2.3-wire (`viz_cmd.rs::graph_section`): golden edge `uuid` = `AlloyTuple.toString()` (`<Alias, Addr0>`), not the arc `a->b`. Remaining graph failures by bucket:
+  node labels missing `(address)` (attribute merge, G2.3c, 17 quick cases); magic node colours (G2.3d); `graph.nodes` length java=1 rust=0 for
+  "every atom hidden" (G2.3d, e.g. phones proj=Phone); thm=hotel node order (`Desk` vs `Card0`, unexplained, check `thm` node visibility/order);
+  thm node shape ELLIPSE vs BOX (theme `shape` for sets/types not applied yet); DASHED style for temporal trash (`AlloySet.VAR` / `var` style).

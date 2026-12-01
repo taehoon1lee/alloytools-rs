@@ -407,3 +407,7 @@ Next: G5.4c-0 leftovers (resolution mode 2 in alloy-core for `integer`/`basic-au
 Score: symbols 129/199 -> 139/199; diagnostics notes-length failures 144 -> 74 in quick (messages now the only diff for syntax errors); commands 576/597; LSP gate exit 0 (lsp_best.json updated); CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green, no new warnings.
 Next: G5.4k CUP expected-token text is the blocker for diagnostics (0/1933); otherwise G5.4e definition/hover (`find(pos)` needs expression spans).
 
+## 2026-12-02 G5.4d-1 — hover/definition/references/rename run getCompModuleForFileUri (alloy-lsp server.rs)
+`module_side_effects` (hover, definition), `references`/`rename` answer null + `window/showMessage` warning on a parse error (Java `catch (Err)`); answers themselves still TODO (G5.4e-g, G5.4f).
+Score: diagnostics notes-length failures 74 -> 0 (only CUP message text left, 108 steps = G5.4k); hover 130/408, definition 130/408 on quick (unchanged, no regressions in lsp gate, lsp gate exit 0). LSP gate exit 0; CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green; no new warnings.
+Next: G5.4e definition (`CompModule.find(pos)` over `visitExpressionsResilient`, needs expression spans in alloy-core).

@@ -85,13 +85,19 @@ impl Server {
             "textDocument/documentLink" => Ok(self.document_link(params)),
             // Java: ListAlloyCommands(uri) -> notification alloy/commandsListResult, then null
             "ListAlloyCommands" => Ok(self.list_alloy_commands(params)),
-            // TODO(G5.4d) module.find(pos) -> referenced().explain()
-            "textDocument/hover" => Ok(Value::Null),
-            // TODO(G5.4d) module.find(word at pos) -> referenced().pos()
-            "textDocument/definition" => Ok(json!([])),
-            // TODO(G5.4e) findAllReferencesGlobally / rename
-            "textDocument/references" => Ok(json!([])),
-            "textDocument/rename" => Ok(Value::Null),
+            // Java: hover/definition/references/rename call getCompModuleForFileUri first (its parse side effects:
+            // diagnostics, cache). The answers are still TODO: module.find(pos) -> referenced().explain() (G5.4f),
+            // module.find(word at pos) -> referenced().pos() (G5.4e), findAllReferencesGlobally (G5.4g).
+            "textDocument/hover" => {
+                self.module_side_effects(params);
+                Ok(Value::Null)
+            }
+            "textDocument/definition" => {
+                self.module_side_effects(params);
+                Ok(json!([]))
+            }
+            "textDocument/references" => Ok(self.references(params)),
+            "textDocument/rename" => Ok(self.rename(params)),
             // TODO(G5.4e) folderSymbols(directory) filtered by the query
             "workspace/symbol" => Ok(if self.directory.is_some() { json!([]) } else { Value::Null }),
             // TODO(G5.4f) doRun on a background thread -> alloy/showExecutionOutput
@@ -184,6 +190,41 @@ impl Server {
                 None
             }
         }
+    }
+
+    /// Java: the `getCompModuleForFileUri(uri)` call that opens hover, definition, references and rename.
+    /// Only its side effects (cache, diagnostics) are used until those answers are ported.
+    fn module_side_effects(&mut self, params: &Value) {
+        if let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) {
+            let _ = self.comp_module(uri);
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.references`. A parse error shows the warning and answers null (Java's
+    /// `catch (Err)`); a parsable module answers `[]` until `findAllReferencesGlobally` is ported (G5.4g).
+    fn references(&mut self, params: &Value) -> Value {
+        let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
+        match self.comp_module(uri) {
+            Some(_) => json!([]),
+            None => {
+                self.show_warning("There are errors. Fix them first.");
+                Value::Null
+            }
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.rename`, the parse-error branch (`catch (Err)`); the edit itself is G5.4g.
+    fn rename(&mut self, params: &Value) -> Value {
+        let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
+        if self.comp_module(uri).is_none() {
+            self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
+        }
+        Value::Null
+    }
+
+    /// Java: `client.showMessage(newMessageParams(text, MessageType.Warning))`.
+    fn show_warning(&mut self, text: &str) {
+        self.out.notify("window/showMessage", json!({"type": 2, "message": text}));
     }
 
     /// Java: `AlloyTextDocumentService.documentSymbol`.

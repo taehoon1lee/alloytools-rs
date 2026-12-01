@@ -410,4 +410,4 @@
 - Univ quirk: a module with NO sig declarations lists a `Univ` class symbol (0:0-0:1, location = server cwd + "/") right after the
   commands (jar behavior; the CompModule source in reference/ does not show why). Pos.UNKNOWN symbols (Default, Univ) use that uri.
 - Remaining symbols diffs: sig range ends off by one (addressBook2 sig `Addr` end char 27 vs 28), sig order (abstractMemory `Addr` vs `Memory`).
-
+- G5.4d (2026-12-02): hover/definition/references/rename call `comp_module` first (Java `getCompModuleForFileUri` side effects). A failed parse re-parses and re-publishes on every request (cache_uri not moved), so these requests must go through `comp_module`, not skip it. references/rename on a parse error send `window/showMessage` type 2. Notes-length diagnostics failures 74 -> 0; the remaining diagnostics diffs are only the CUP message text (G5.4k).

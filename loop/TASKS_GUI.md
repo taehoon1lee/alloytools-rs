@@ -213,6 +213,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       NOTE: the LSP parses with resolution mode 2 (`parseEverything_fromFile(null, map, path, 2)`, CompModule
       `resolution == 2` branches); add that mode to alloy-core if a session needs it (7 models are rejected by
       Java's LSP, e.g. `models/utilities/types/sequniv`: "This name is ambiguous ...").
+- [x] G5.4d-1 (2026-12-02) hover/definition/references/rename call `comp_module` first (cache + publish side effects, references/rename `window/showMessage` warnings on a parse error). notes-length diagnostics 74 -> 0 in quick; diagnostics messages only remain (G5.4d-2 = G5.4k). Left for G5.4d-2: exact CUP message text (blocked on G5.4k), `latestFileUrisWithSyntaxError` edge cases.
 - [ ] G5.4d (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
       the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
       is masked in this category (`diag_exact` is the stretch goal, G5.4k).

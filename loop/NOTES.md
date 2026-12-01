@@ -229,6 +229,20 @@
   Name scope: root decls, then direct opens only (not an opened module's own opens). Unqualified names of an `open m [..] as a` still resolve (Java answers `t1.next` to ordering), and the implicit `open util/integer` must come AFTER the explicit opens: integer declares its own `fun next`.
   Qualified `alias/name` (`amemory/Memory`) looks only in the module opened as `alias`. Still missing: module header parameters (`[Addr, Data]`: no spans in the AST).
 
+- (G5.4e-3c, attempted 2026-12-02, reverted) Java answers an `open` path word with `ModuleReference` (Open name ExprVar,
+  `CompModule.Open.setResolvedFilePath`): uri = the opened file, range 0:0-0:1. Evidence from live probes (`tmp/` scratch, not kept):
+  - `models/algorithms/election/stable_ringlead`: all four open lines answer on the path (cols 5..17); the args (`[Process]`) do not.
+  - `software-abstractions-book/chapter6/memory/checkFixedSize.als`: line 2 (`fixedSizeMemory_H`) answers; line 3
+    (`abstractMemory`) answers NOWHERE (cols 0..59 all []). Same answer on repeated runs (deterministic).
+  - Single-open variants: copy of checkFixedSize with only the abstractMemory open: [] (body present); header `module x [Addr, Data]`
+    + the one open and nothing else: answers; `module x` + `sig Addr/Data` + the open: []. So it depends on the rest of the file,
+    not on the open alone. Swapping the two opens: the FIRST open answers, the second does not.
+  - Naive rule (any open path word -> file 0:0-0:1) gives full definition 4151 -> 4192/4444 but 2 regressions
+    (`checkFixedSize#34`, both sessions) so the gate fails. Do not ship it until the rule is known.
+  Next step: find what in Java's load (`CompUtil.parseEverything` loop over `u.getOpens()`, `loaded`/`fc` map, `CompModule.resolveAll`
+  on the root body) decides whether the open's expressions[0] keeps its ModuleReference; compare `CompUtil.java:236-280` with the
+  checkFixedSize body (the `open` check order, `tryIgnore` in visitExpressionsResilient).
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

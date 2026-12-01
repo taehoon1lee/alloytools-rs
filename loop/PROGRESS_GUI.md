@@ -459,3 +459,7 @@ Next: G5.4e-3b module header parameter spans (`Data` in `checkFixedSize [Addr, D
 `ModuleHeader.param_spans` recorded in `module_header`; root-module header params (`module m [A, B]`) are `Sig` globals whose name span is the decl (Java: param is a sig of root scope). Opened modules' params are not in scope (`is_root` flag).
 Score: definition quick 378 -> 380/408; full 4102 -> 4151/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
 Next: G5.4e-3c (`open util/ordering` path-word quirk), or G5.4e-4 / G5.4g references.
+
+## 2026-12-02 G5.4e-3c — open path words in definition (no commit, reverted)
+Java answers `open` path words with the opened file at 0:0-0:1 (ringlead: definition 24/24 quick). But checkFixedSize's second open answers nothing, and single-open variants depend on the rest of the file, so the naive rule (full definition 4151 -> 4192) regresses checkFixedSize#34 and fails the LSP gate. Code reverted; evidence + next step in loop/NOTES.md (LSP).
+Score unchanged: definition quick 380/408 (lsp_best.json untouched). Next: find Java's rule in CompUtil.parseEverything's open loop, or move to G5.4e-4 / G5.4g.

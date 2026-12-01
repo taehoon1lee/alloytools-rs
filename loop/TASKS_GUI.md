@@ -246,7 +246,8 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
   - [x] G5.4e-2 (2026-12-02) `textDocument/definition` answer: `alloy-lsp/src/definition.rs` (`selection_anchor` = Java word selection, `definition` = `resolve_at` -> declaration range). Also `resolve.rs` decl spans, command `run name` / scope `for 2 Sig` refs (`Command.target_span`, `TypeScope.sig_span`), `sig_ref` exact spans; Java quirks: no answer for `open` args, macro bodies/invocations, a sig left of `<:`. definition 130 -> 3942/4444 (full).
   - [ ] G5.4e-3 definition into opened modules / library files: `resolve_at` only sees the root module; Java answers `util/ordering` names via `filePathResolved` + `filePathToUri` (write the embedded library under the alloy home, see harness/SCHEMA_LSP.md). Largest remaining definition failure (~370 steps `extra/book/appendixE/p300-hotel` etc.).
   - [ ] G5.4e-4 definition answers in `models/ietf-rfcs/rfc7617-BasicAuth/basic-auth` and `models/utilities/types/integer` (~73 `$.notes` steps: Java rejects them under resolution mode 2), and 24 steps where only the diagnostic `range.end` differs (`natural`).
-- [ ] G5.4f hover: `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
+  - [x] G5.4f-1 (2026-12-02) hover for sig references without fields: `alloy-lsp/src/hover.rs` (`Sig.explain()`: abstract/lone/one/some + `sig <name>`), `alloy-core/src/resolve.rs` `sig_decl_of_name`. hover 1345 -> 1713/4444 full. Left: sigs with fields (type printing), fields, funs/preds, asserts, macros, ExprBad/ExprConstant.
+- [ ] G5.4f hover (split; G5.4f-1 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...
 ```".

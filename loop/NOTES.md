@@ -221,6 +221,11 @@
   name is a load error (cached, published, codeLens/documentSymbol answer null/[]). Rust: `sema::build` `Type` errors at load
   time (same filter as `alloy_translate::check_types`); `Unsupported`/other kinds are ignored so unfinished features do not fail the LSP.
 
+- (G5.4f-1) hover golden shapes: `sig X` (always `sig ` after modifiers), `one sig`, `abstract sig`, `enum abstract sig State`, fields print as
+  `name : <type.join(f.type)>` with `->`-joined columns (needs type inference, not ported), funs print `fun f/g ⟶ {...}`. Java hover pos is raw
+  (no word selection); Rust uses Loc{line0+1, char0+1} (UTF-16 column not converted).
+- (G5.4d leftovers) generic `err(msg)` syntax texts need CUP's LALR expected-token lists; still blocked on G5.4k.
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

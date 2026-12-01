@@ -8,7 +8,7 @@
 //! fields, functions, predicates, macros and assertions declared in the root module.
 //! Not yet: names from `open`ed modules, enum values, macro parameters (they resolve to nothing).
 
-use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, Span, SigExtends};
+use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, SigDecl, Span, SigExtends};
 
 /// What a name refers to (subset of Java `Sig`/`Field`/`Func`/`Macro`/`Assert`/`ExprVar` classes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,6 +83,21 @@ pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
         w.paragraph(p);
     }
     w.found
+}
+
+/// The sig paragraph that declares the name at `name_span`, with that name's index in `names`.
+/// Java: the `Sig` object `referenced()` returns for a sig reference.
+pub fn sig_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, usize)> {
+    for p in &m.paragraphs {
+        if let Paragraph::Sig(s) = p {
+            for (i, sp) in s.name_spans.iter().enumerate() {
+                if sp.start == name_span.start && sp.end == name_span.end {
+                    return Some((s, i));
+                }
+            }
+        }
+    }
+    None
 }
 
 fn collect_globals(m: &Module) -> Globals {

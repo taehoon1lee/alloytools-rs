@@ -9,6 +9,7 @@
 
 pub mod commands;
 pub mod definition;
+pub mod hover;
 pub mod rpc;
 pub mod server;
 pub mod symbols;

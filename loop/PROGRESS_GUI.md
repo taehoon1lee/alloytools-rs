@@ -438,3 +438,9 @@ Next: G5.4d-3 (missing publishes, models Rust accepts that Java rejects), or ext
 `comp_module` now also runs `alloy_core::sema::build` after parsing (Java `CompUtil.parseEverything` -> `CompModule.resolveAll`) and treats a `Type` error as the load error (cached, published, `latestFileUrisWithSyntaxError` untouched). Unknown names (`The name "X" cannot be found.`) now publish like Java and codeLens/symbols answer as Java does.
 Score: quick diagnostics 60 -> 136/185 (diag_exact 0 -> 76/185); full LSP run diagnostics 1368/1933, hover/definition unchanged (3942/4444 definition). lsp_best.json updated. LSP gate exit 0, CLI gate exit 0, viz gate exit 0, XML gate exit 0, alloy-lsp tests green.
 Next: G5.4d leftovers (generic `err(msg)` syntax messages need the CUP token lists; `sequniv` uri quirk), then G5.4e-3 definition into opened modules.
+
+## 2026-12-02 G5.4f-1 — hover for sig references (alloy-lsp hover.rs, alloy-core resolve.rs)
+`hover.rs`: `resolve_at` -> sig -> `Sig.explain()` text for field-less sigs (`abstract`/`lone`/`one`/`some` + `sig <name>`), markdown "```\n...\n```". Tests `hover_explains_plain_and_multiplicity_sigs`.
+Score: hover quick 130 -> 150/408; full LSP hover 1345 -> 1713/4444; definition/diagnostics unchanged. lsp_best.json updated.
+Gates: LSP exit 0, CLI exit 0, viz 849/849 exit 0, XML 215/215 exit 0, cargo test green, build warning-free.
+Next: G5.4f-2 hover for sigs with fields and fields/funs (type printing via Type.join), then G5.4d leftovers (blocked on CUP tables, G5.4k).

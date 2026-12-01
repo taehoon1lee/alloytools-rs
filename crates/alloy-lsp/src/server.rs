@@ -86,12 +86,8 @@ impl Server {
             // Java: ListAlloyCommands(uri) -> notification alloy/commandsListResult, then null
             "ListAlloyCommands" => Ok(self.list_alloy_commands(params)),
             // Java: hover/definition/references/rename call getCompModuleForFileUri first (its parse side effects:
-            // diagnostics, cache). The hover answer is still TODO: module.find(pos) -> referenced().explain() (G5.4f),
-            // findAllReferencesGlobally (G5.4g).
-            "textDocument/hover" => {
-                self.module_side_effects(params);
-                Ok(Value::Null)
-            }
+            // diagnostics, cache). findAllReferencesGlobally is still TODO (G5.4g).
+            "textDocument/hover" => Ok(self.hover(params)),
             "textDocument/definition" => Ok(self.definition(params)),
             "textDocument/references" => Ok(self.references(params)),
             "textDocument/rename" => Ok(self.rename(params)),
@@ -197,11 +193,15 @@ impl Server {
         }
     }
 
-    /// Java: the `getCompModuleForFileUri(uri)` call that opens hover, definition, references and rename.
-    /// Only its side effects (cache, diagnostics) are used until those answers are ported.
-    fn module_side_effects(&mut self, params: &Value) {
-        if let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) {
-            let _ = self.comp_module(uri);
+    /// Java: `AlloyTextDocumentService.hover`: `getCompModuleForFileUri` first, then the explain() answer
+    /// (`crate::hover`, sig references only so far). Any failure answers null.
+    fn hover(&mut self, params: &Value) -> Value {
+        let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
+        let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
+        let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
+        match self.comp_module(uri) {
+            Some(world) => crate::hover::hover(&world, line, character),
+            None => Value::Null,
         }
     }
 

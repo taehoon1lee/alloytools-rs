@@ -243,3 +243,8 @@ Next: G3.4b-3b `layout_arrowHead` needs `GraphNode.contains` (Polygon first, the
 `outline_contains`: `Polygon.contains` (npoints<=2 false, int bbox, even-odd) and `Path2D.Float.contains` (non-zero winding over move/quad/close, `pointCrossingsForQuad` subdivision, level cap 52). `Outline::Path` stores its segments; `GraphNode::contains` shifts by centre. 6 unit tests. Ported from the JDK 25 src.zip (in NOTES).
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4b-3b-2 `layout_arrowHead` (GraphEdge.java:429), bisection over `GraphNode::contains`.
+
+## 2026-12-01 G3.4b-3b-2 — layout_arrowHead (`arrowhead.rs`)
+`layout_arrowhead(e)` = `GraphEdge.layout_arrowHead`: bisection (tol 1e-4) of `t` over `GraphNode::contains`, `chop_start`/`chop_end` in place; self loop `out = 0.5`. Path reset lazily like Java `path()`. 3 unit tests (target end at x=95, source start at x=5, no-head no-op). Not wired yet.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4b-3c `Graph.relayout_edges(int i)` (Graph.java:942-1027), which calls `layout_arrowhead` + `reposition_label` per edge.

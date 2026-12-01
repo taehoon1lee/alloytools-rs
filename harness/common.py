@@ -45,11 +45,19 @@ def run_proc(cmd: list[str], timeout_s: float, cwd: Path = ROOT):
     import time
 
     t0 = time.perf_counter()
-    try:
-        p = subprocess.Popen(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                             stdin=subprocess.DEVNULL)
-    except FileNotFoundError as e:
-        return -999, "", str(e), 0.0
+    # Windows sometimes refuses to start a freshly rebuilt exe for a moment (antivirus scan / file lock:
+    # WinError 5). Retry briefly; if it persists, report this one run as failed instead of aborting the judge.
+    for attempt in range(5):
+        try:
+            p = subprocess.Popen(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 stdin=subprocess.DEVNULL)
+            break
+        except FileNotFoundError as e:
+            return -999, "", str(e), 0.0
+        except PermissionError as e:
+            if attempt == 4:
+                return -998, "", f"cannot start {cmd[0]}: {e}", time.perf_counter() - t0
+            time.sleep(0.5 * (attempt + 1))
     try:
         out, err = p.communicate(timeout=timeout_s)
         rc = p.returncode

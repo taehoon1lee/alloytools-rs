@@ -227,3 +227,10 @@
   match the XML numbers, and sig atom sets (1-column) match the XML numbers too. A rule applied to every `$` sig regressed those 4 gate cases
   (reverted). Next: find what makes Java's Kodkod universe order differ (A4SolutionReader.java ~l.384-420: `atoms` is a TreeSet<String>;
   check how `factory.tuple` and the bounds are indexed, and whether the ordering module or the arity-3 tuples change it).
+- G1.4b-4b evidence (2026-12-01, iteration 3, no code): reader path has NO atom2name renaming (A4Solution.atom2name is empty
+  there, so Tuple atoms are the XML label strings). The rename is only visible in the oracle output. handshake#2 spouse, all 12
+  XML tuples: Java prints `Person<rank of label among sorted Person labels>` for BOTH columns (XML (Person$10,Person$6) -> (Person2,Person8)).
+  The atoms list keeps XML numbers (Person10 stays Person10), so only tuple-side AlloyAtom objects get the rank index.
+  Counter-case: ringElection2#3 (Time$0..$11 with `ord`) and philosophers#1 keep XML numbers in tuples. Unknown what
+  distinguishes them (ordering-module sigs? `util/ordering` pins, or sigs whose atom list is a single `<atom>` per state?).
+  Next step: dump the oracle tuple output for ringElection2#3 and compare with the handshake rule before porting anything.

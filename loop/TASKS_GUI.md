@@ -49,7 +49,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       (read side) → `thm` variant model level.
 - [ ] G1.7 `VIZ/MagicLayout.java`, `VIZ/MagicColor.java`, `VIZ/MagicUtil.java` → `magic` variant model level.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
-- [ ] G1.4b-4b open model failures (4 handshake, 1 life tuple order, 1 rfc7617 atom_count): the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
+- [ ] G1.4b-4b open model failures (2026-12-01 iter 3: rule evidence in NOTES, not ported yet) (4 handshake, 1 life tuple order, 1 rfc7617 atom_count): the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
 - [ ] G1.8 Make every case pass the `model` level (work the failure buckets).
 
 ## G2 — Graph (level `graph`)

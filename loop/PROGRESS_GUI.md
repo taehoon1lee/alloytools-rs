@@ -87,3 +87,8 @@ Next: G1.4b-4 fix the 14 open model failures (tuple order = Java order, `closure
 `eval` matches `univ` / `Int` / `seq/Int` mask columns against the universe (atom table + sig atoms); 1 new unit test (54 in alloy-viz).
 Score: model 219/789 (default 219/225) | graph 0/789 | layout 0/789 (viz and CLI gates exit 0; viz_best updated).
 Next: G1.4b-4b tuple numbering of `Name$k` atoms (handshake, life, 1 rfc7617 atom_count); evidence and failed rule in NOTES "GUI / visualizer".
+
+## 2026-12-01 G1.4b-4b — tuple renumbering investigation (no commit)
+Stuck: handshake#2 Java tuple names = rank of label among sorted sig labels, but ringElection2#3/philosophers#1 keep XML numbers; no rule found yet.
+Score: model 219/789 (default 219/225) | graph 0/789 | layout 0/789 (unchanged, no code changed).
+Next: diff oracle tuples for ringElection2#3 vs handshake#2 to find what makes the difference, then port.

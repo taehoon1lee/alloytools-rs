@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Alloy (Rust) desktop app: Tauri shell over alloy-core / alloy-translate / alloy-viz"
+description = "Alloy (Rust) desktop app: Tauri shell over alloy-core / alloy-translate / alloy-viz / alloy-lsp"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -17,6 +17,7 @@ serde_json = "1"
 alloy-core = { package = "alloytools-rs-core", path = "../../crates/alloy-core" }
 alloy-translate = { package = "alloytools-rs-translate", path = "../../crates/alloy-translate" }
 alloy-viz = { package = "alloytools-rs-viz", path = "../../crates/alloy-viz" }
+alloy-lsp = { package = "alloytools-rs-lsp", path = "../../crates/alloy-lsp" }
 
 [features]
 # Serve the bundled front end through Tauri's custom protocol (production builds; smoke.ps1 -Release).
@@ -34,6 +35,8 @@ opt-level = 3
 [profile.dev.package.alloytools-rs-batsat]
 opt-level = 3
 [profile.dev.package.alloytools-rs-viz]
+opt-level = 3
+[profile.dev.package.alloytools-rs-lsp]
 opt-level = 3
 
 [profile.release]

@@ -46,7 +46,8 @@ try {
 } finally { Pop-Location }
 
 # 3. launch in smoke mode
-$exe = Join-Path $src ("target\{0}\alloy-gui.exe" -f $(if ($Release) { "release" } else { "debug" }))
+$targetRoot = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $src "target" }
+$exe = Join-Path $targetRoot ("{0}\alloy-gui.exe" -f $(if ($Release) { "release" } else { "debug" }))
 $psi = New-Object System.Diagnostics.ProcessStartInfo $exe
 $psi.UseShellExecute = $false
 $psi.RedirectStandardOutput = $true
@@ -55,7 +56,7 @@ $psi.WorkingDirectory = Split-Path $exe
 $psi.Environment["ALLOY_GUI_SMOKE"] = "1"
 $modelPath = $null
 if (-not $NoModel) {
-    $modelPath = (Resolve-Path (Join-Path $repo $Model)).Path
+    $modelPath = (Resolve-Path $(if ([IO.Path]::IsPathRooted($Model)) { $Model } else { Join-Path $repo $Model })).Path
     $psi.Environment["ALLOY_GUI_SMOKE_MODEL"] = $modelPath
 }
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -106,6 +107,9 @@ if (Test-Path $cli) {
     if ($cliSat -ne [bool]$r.sat) { Fail "verdict: gui sat=$($r.sat) cli=$($run.commands[0].status)" }
     $agree = "agrees with alloy-rs exec ($($run.commands[0].status))"
 }
-Write-Host ("SMOKE OK in {0:N1}s: {1} -> {2} [{3} instance lines; {4}]; {5}" -f $sw.Elapsed.TotalSeconds, $r.label,
-    $r.rendered_verdict, $r.instance_text_lines, $graph, $agree)
+# 5. the in-process language server (crates/alloy-lsp) answered documentSymbol (null = the model did not parse there,
+#    or that request is not ported yet; its answers are judged by harness/check_lsp.py)
+$lspInfo = if ($null -ne $r.lsp_symbols) { "lsp outline $($r.lsp_symbols) symbols" } else { "lsp outline: none" }
+Write-Host ("SMOKE OK in {0:N1}s: {1} -> {2} [{3} instance lines; {4}; {5}]; {6}" -f $sw.Elapsed.TotalSeconds, $r.label,
+    $r.rendered_verdict, $r.instance_text_lines, $graph, $lspInfo, $agree)
 exit 0

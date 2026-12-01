@@ -58,3 +58,12 @@ footer#status.error { color: var(--err); }
 .graph-canvas { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; overflow: auto; max-height: 70vh; }
 .graph-canvas.fit svg { width: 100%; height: auto; }
 .graph-canvas.error { color: var(--err); background: var(--panel); padding: 8px; }
+
+/* language-server features (src/lsp.ts) */
+#outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 30vh; overflow: auto; }
+#outline li { display: flex; gap: 6px; align-items: baseline; }
+#outline .sym-kind { color: var(--muted); font-size: 11px; min-width: 52px; }
+#outline .sym-name { border: none; background: none; padding: 0; color: var(--accent); font-family: ui-monospace, Consolas, monospace; text-align: left; }
+#outline .sym-name:hover { text-decoration: underline; }
+.lsp-hover pre { margin: 0; padding: 4px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; white-space: pre-wrap; max-width: 60ch; }
+.rename-input { position: fixed; z-index: 10; font: 13px ui-monospace, Consolas, monospace; padding: 2px 4px; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg); color: var(--fg); }

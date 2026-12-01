@@ -64,6 +64,16 @@ export interface VizDto {
   error: ErrorDto | null;
 }
 
+/** One message to the in-process language server (crates/alloy-lsp, a port of the Java Alloy LSP). */
+export interface LspReply {
+  /** the response's result (null for a notification) */
+  result: unknown;
+  /** the response's error, e.g. {code: -32601, message} */
+  error: { code: number; message: string } | null;
+  /** notifications the server sent while handling the message (e.g. textDocument/publishDiagnostics) */
+  notes: { method: string; params: any }[];
+}
+
 export interface Backend {
   readText(path: string): Promise<string>;
   writeText(path: string, text: string): Promise<void>;
@@ -78,6 +88,8 @@ export interface Backend {
   visualize(runId: number, traceState: number, theme: string, project: string[]): Promise<VizDto>;
   /** Calls `allow` when the user closes the window; the window closes only if it resolves to true. */
   onCloseRequested(allow: () => Promise<boolean>): Promise<void>;
+  /** request === false sends a notification; `initialize` starts a fresh server (new workspace root) */
+  lsp(method: string, params: unknown, request: boolean): Promise<LspReply>;
   ready(userAgent: string): Promise<string>;
   smokeModel(): Promise<string | null>;
   smokeReport(report: Record<string, unknown>): Promise<void>;
@@ -108,6 +120,7 @@ export const tauriBackend: Backend = {
       if (!(await allow())) event.preventDefault();
     });
   },
+  lsp: (method, params, request) => invoke<LspReply>("lsp_call", { method, params, request }),
   ready: (userAgent) => invoke<string>("ready", { userAgent }),
   smokeModel: () => invoke<string | null>("smoke_model"),
   smokeReport: (report) => invoke<void>("smoke_report", { report }),

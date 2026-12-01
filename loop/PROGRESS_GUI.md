@@ -304,3 +304,9 @@ Next: G3.7b `numberatoms="no"` and the other syn-b view settings.
 Java `resetTheme` sets `number.put(Int, true)` and `number.put(seq/Int, true)`; Rust started with an empty `number` map, so `numberatoms="no"` on the default node also hid Int atom values (Java prints `-8`). Fixed by seeding both entries. The 16 syn-b cases now pass.
 Score: model 837/849 | graph 837/849 | layout 837/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.7c UTF-16 code-unit string order (`util::java_compare_to`); the 12 unicode cases fail at `model.original_types[].name`.
+
+## 2026-12-01 G3.7c — Java string order (util.rs, viz_cmd.rs non_empty, layout.rs uuid, static_graph.rs attribs)
+`java_compare_to_ignore_case` folds code points (JDK 16+); `non_empty` sorted by UTF-16 units; layout uuid tie order uses `java_compare_to`; `util::JavaStr` for the attribs TreeSet. Unit test for the supplementary-character case.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.7d review nits, then G3.8a display-list types.
+

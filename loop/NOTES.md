@@ -329,3 +329,10 @@
 - G4.1b (`gui_macros.rs`): tuples come from the solved `Instance` (`execute_command` with `want_instance`) + `TraceEnv::from_instance`, the same
   path `verify_instance` uses. Pitfall for tests: `run {} for 2` on `sig A {}` yields zero atoms; use `run { some A }`. Skolem `<types>` (Java
   `type.merge` growth) are NOT computed yet; G4.1d must add them before emitting `<skolem>` elements.
+- (2026-12-01, G3.7c) `String.compareToIgnoreCase` (JDK 16+, `StringUTF16.compareToCI`) compares by CODE POINT:
+  U+1F600 vs U+FF21 gives 0x1F600 - 0xFF41 = 63167 (checked with javac/java). `String.compareTo` is UTF-16 units.
+  `slash_comparator` uses both, so util.rs folds code points for case and compares UTF-16 units otherwise.
+  `Collections.sort` on Strings (VizOracle `non_empty`) is UTF-16 order: use `encode_utf16().cmp`, not Rust `sort()`.
+  `util::JavaStr` = Java `TreeSet<String>` order (StaticGraph attribs). Still Rust order: `Solution.strings`
+  (`BTreeSet<String>` in atoms.rs `string_atoms`/`own_atoms`); no corpus case reaches it yet.
+

@@ -110,7 +110,7 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
       → the graph's scale is `fontSize / 12.0` (StaticGraphMaker.produceGraph). 32 cases fail at `graph.default_scale`.
 - [x] G3.7b (2026-12-01) `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
       resolve; note Java prints Int atoms as their value here). 16 cases fail at `model.atoms[].viz_name`.
-- [ ] G3.7c Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
+- [x] G3.7c (2026-12-01; the 12 unicode cases pass at model/graph/layout) Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
       `Util.slashComparator` (types are mis-ordered at the model level now), `Graph.layout_assignOrder`'s
       `-uuid.toString().compareTo` (layout.rs ~191), `StaticGraphMaker.attribs` `TreeSet<String>` (static_graph.rs ~48).
       Use one helper (`util::java_compare_to`) everywhere. 12 unicode cases.

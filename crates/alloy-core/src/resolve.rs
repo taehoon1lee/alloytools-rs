@@ -94,6 +94,18 @@ pub fn resolve_in_world(modules: &[LoadedModule], root: usize, pos: Loc) -> Opti
     resolve_walk(&lm.module, &globals, &aliases, pos)
 }
 
+/// The opened module whose path word (`util/ordering` in `open util/ordering[S] as o`) is at `pos` in `modules[root]`.
+/// Java: `find` returns the open's name expression, whose `referenced()` is the `ModuleReference` of the resolved file
+/// (`CompModule.Open.setResolvedFilePath`). Implicit opens have no paragraph and never match.
+// Java: CompModule.find over visitExpressionsResilient (opens) + Open.setResolvedFilePath
+pub fn open_target_at(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<usize> {
+    let lm = modules.get(root)?;
+    lm.module.paragraphs.iter().enumerate().find_map(|(i, p)| match p {
+        Paragraph::Open(o) if contains(o.name_span, pos) => lm.opens.iter().find(|ro| ro.paragraph == Some(i)).map(|ro| ro.target),
+        _ => None,
+    })
+}
+
 /// The root-module declaration whose name is at `pos` (a declaration, not a use). Java: `CompModule.find` on a
 /// declaration returns the declaration itself, so its `referenced()` target is the declaration span.
 pub fn decl_name_at(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<Resolved> {

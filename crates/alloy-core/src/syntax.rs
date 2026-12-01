@@ -64,6 +64,8 @@ pub struct Open {
     pub is_private: bool,
     /// Module path as written, e.g. `util/ordering`.
     pub name: String,
+    /// Span of the module path word (Java: the `ExprVar` name of the open, whose `referenced()` is the module file).
+    pub name_span: Span,
     /// Actual module arguments, each a name or expression.
     pub args: Vec<Expr>,
     pub alias: Option<String>,

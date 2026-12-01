@@ -169,3 +169,4 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Pos.equals` (filename + span) for `referenced().pos()` | `crates/alloy-lsp/src/references.rs` `module_key`, `Target`, `occurrences` |
 | `posToLocation` of a library declaration (`file:///D:/$alloy4$/models/...`) | `crates/alloy-lsp/src/references.rs` `pos_uri` |
 | `AlloyTextDocumentService.rename` edits (`refs.distinct()` + label, grouped per file) | `crates/alloy-lsp/src/rename.rs` `changes`, `label_position`; `server.rs` `rename` |
+| `CompModule.find` on an `open` path word -> `Open.setResolvedFilePath` `ModuleReference` (hover `module \$alloy4$\models\...`, definition `Pos(fileName,1,1,1,1)`) | `alloy-core/src/resolve.rs` `open_target_at`; `alloy-lsp/src/hover.rs` `hover`; `alloy-lsp/src/definition.rs` `jar_file_name`, `definition` |

@@ -524,4 +524,4 @@
   it to `file:///D:<lib>/<path>`, so references must emit that form, while definition/rename keep the temp-file uri.
   Dir listing order: sorted case-insensitively (NTFS order), only matters for diagnostics order (judge compares multisets).
   Open: a `module`/`open` path word targets `0:0-0:1` of the other file (syncimpl#55, stable_ringlead#55): Java's Pos quirk.
-
+- (G5.4f-9) `open` path word (`util/ordering`) = Java's `ModuleReference` (CompModule.Open.setResolvedFilePath): hover text `module ` + Java's in-jar file name (`\$alloy4$\models\util\ordering.als`), definition uri of that file at 0:0-0:1. Only library modules are answered: Java gives [] for sibling-file open words (checkFixedSize#34) but hover on syncimpl#7 answers `module <root>\...\sync.als`; the sibling rule is unexplained (the G5.4e-3c regression came from it). Next probe: why Java's find skips the sibling open name.

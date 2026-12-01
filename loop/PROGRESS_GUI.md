@@ -520,3 +520,8 @@ Java `findAllReferencesGlobally` over the directory: each `.als`/Alloy `.md` fil
 Score: references quick 68 -> 71/80, rename quick 69 -> 72/80; full references 657 -> 674/794, rename 676 -> 691/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test -p alloytools-rs-lsp 17 green.
 Next: G5.4g-4 handshake visit order (1 step), then `module`/`open` path-word targets (syncimpl#55 expects sync.als 0:0-0:1), or G5.4h workspace/symbol.
 
+
+## 2026-12-02 G5.4f-9 — hover + definition on library `open` path words (alloy-core resolve.rs open_target_at, alloy-lsp hover.rs, definition.rs)
+Java `ModuleReference`: hover `module \$alloy4$\models\util\ordering.als`, definition the file at 0:0-0:1; `Open.name_span` added to the AST.
+Score: hover quick 380 -> 383/408, definition quick 380 -> 383/408; full hover 4172/4444, definition 4187/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
+Next: sibling-file open words (Java `find` quirk, NOTES LSP G5.4f-9), or G5.4g-4 handshake visit order.

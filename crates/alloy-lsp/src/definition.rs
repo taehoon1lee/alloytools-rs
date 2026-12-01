@@ -1,7 +1,7 @@
 //! Port of `AlloyTextDocumentService.definition` and the word selection it uses
 //! (`getCurrentWordSelectionAsPos`, `getCurrentWordSelection`, `inWord` from OurSyntaxWidget).
 
-use alloy_core::resolve::resolve_in_world;
+use alloy_core::resolve::{open_target_at, resolve_in_world};
 use alloy_core::syntax::Loc;
 use alloy_core::World;
 use serde_json::{json, Value};
@@ -77,6 +77,11 @@ pub fn definition(world: &World, uri: &str, text: &str, line0: i64, char0: i64) 
     let Some(anchor) = selection_anchor(text, line0, char0) else {
         return json!([]);
     };
+    // Java: the open's `ModuleReference` has pos `Pos(fileName, 1, 1, 1, 1)`: the file's uri, range 0:0-0:1.
+    // Only library modules are answered: Java answers [] for a sibling-file path word (checkFixedSize#34), unexplained.
+    if let Some(lm) = open_target_at(&world.modules, 0, anchor).and_then(|t| world.modules.get(t)).filter(|m| m.path.starts_with("models/")) {
+        return json!([{"uri": module_uri(&lm.path, &lm.source), "range": range(Loc { line: 1, col: 1 }, Loc { line: 1, col: 2 })}]);
+    }
     match resolve_in_world(&world.modules, 0, anchor) {
         Some((module, r)) => {
             json!([{"uri": decl_uri(uri, world, module), "range": range(r.decl_span.start, r.decl_span.end)}])
@@ -92,6 +97,12 @@ pub fn decl_uri(root_uri: &str, world: &World, module: usize) -> String {
         Some(lm) if module != 0 => module_uri(&lm.path, &lm.source),
         _ => root_uri.to_string(),
     }
+}
+
+/// Java's file name of a library module (`Util.jarPrefix() + "models" + path`): `\$alloy4$\models\util\ordering.als`.
+pub fn jar_file_name(path: &str) -> String {
+    let rest = path.strip_prefix("models/").unwrap_or(path).replace('/', "\\");
+    format!("\\$alloy4$\\models\\{rest}")
 }
 
 /// File uri of a module loaded for `open`. Embedded library modules (`models/<path>.als`) are written under the

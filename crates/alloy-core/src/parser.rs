@@ -1297,7 +1297,7 @@ impl Parser {
     fn open(&mut self, is_private: bool) -> PResult<Open> {
         let loc = self.loc();
         self.expect(&Tok::Open)?;
-        let name = self.name()?;
+        let (name, name_span) = self.name_span()?;
         let mut args = Vec::new();
         if self.eat(&Tok::LBracket) {
             if !self.eat(&Tok::RBracket) {
@@ -1319,6 +1319,7 @@ impl Parser {
             loc,
             is_private,
             name,
+            name_span,
             args,
             alias,
         })

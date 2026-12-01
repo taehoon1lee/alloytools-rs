@@ -5,7 +5,7 @@
 //! Not ported yet: macro, opened-module fields/funs and ExprBad/ExprConstant answers. Those answer null here.
 
 use alloy_core::jtype::{self, field_join_text};
-use alloy_core::resolve::{assert_decl_of_name, field_decl_of_name, func_decl_of_name, resolve_in_world, sig_decl_of_name, DeclKind};
+use alloy_core::resolve::{assert_decl_of_name, field_decl_of_name, func_decl_of_name, open_target_at, resolve_in_world, sig_decl_of_name, DeclKind};
 use alloy_core::sema::{self, FieldId, FuncId, Model, SigId};
 use alloy_core::syntax::{Loc, SigDecl, SigExtends, Span};
 use alloy_core::World;
@@ -150,6 +150,13 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
         return Value::Null;
     };
     let pos = Loc { line: (line0 + 1) as i32, col: (char0 + 1) as i32 };
+    // Java: `ModuleReference.explain()` = "module " + the file name (library modules: the in-jar name)
+    if let Some(lm) = open_target_at(&world.modules, 0, pos).and_then(|t| world.modules.get(t)) {
+        if lm.path.starts_with("models/") {
+            return md(&format!("module {}", crate::definition::jar_file_name(&lm.path)));
+        }
+        return Value::Null;
+    }
     // Java: `find` resolves names through the opens (as `definition` does); only sigs are explained outside the root
     let Some((module, r)) = resolve_in_world(&world.modules, 0, pos) else {
         return Value::Null;

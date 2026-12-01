@@ -36,3 +36,4 @@ time,rev,scope,cases,model,graph,layout,rust_s,regressions
 2026-12-01T16:51:21,cb2cf21,quick,32,0,0,0,1.62,0
 2026-12-01T16:52:44,cb2cf21,full,789,0,0,0,36.52,0
 2026-12-01T16:53:06,cb2cf21,full,789,0,0,0,39.58,0
+2026-12-01T16:56:15,5a54e6f,full,789,0,0,0,750.65,0

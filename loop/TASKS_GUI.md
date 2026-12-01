@@ -17,7 +17,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       error messages). Unit tests on the files in `harness/viz/inputs` (parse all 215 without error).
 - [x] G1.2a `Util.slashComparator` (+ Java compareTo/compareToIgnoreCase), `AlloyType` (flags, compare, eq by name),
       `AlloyAtom` (compare incl. seq/Int-as-Int rule, no-theme `getVizName`). Theme branch of `getVizName` waits for G1.6.
-- [ ] G1.2b `AlloyElement`/`AlloyNodeElement` (base), `AlloySet`, `AlloyRelation`, `AlloyTuple` (compareTo, toString, names).
+- [x] G1.2b `AlloyElement`/`AlloyNodeElement` (as the `AlloyElement` enum), `AlloySet`, `AlloyRelation`, `AlloyTuple` (compareTo, toString, project).
 - [ ] G1.2c `AlloyModel` (hierarchy, `getSuperType`, sorted type/set/relation sets) and `AlloyInstance` (atom2sets, rel2tuples).
 - [ ] G1.3 Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
       `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,

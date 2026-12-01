@@ -17,3 +17,9 @@ Next: G1.2 data types (AlloyElement/AlloyType/AlloySet/... + Util.slashComparato
 AlloyAtom compareTo incl. seq/Int treated as Int; no-theme getVizName). 11 unit tests. G1.2 was split into a/b/c (too big for one iteration).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; CLI gate ok, viz gate ok).
 Next: G1.2b AlloySet/AlloyRelation/AlloyTuple.
+
+## 2026-12-01 G1.2b — AlloySet, AlloyRelation, AlloyTuple, AlloyElement
+`relation.rs` (AlloySet with name+type identity, AlloyRelation with arity>=2 check, `AlloyElement` enum: sets before relations),
+`tuple.rs` (AlloyTuple: arity-first compare, `<a, b>` toString, project/reverse). 7 new unit tests (18 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate ok).
+Next: G1.2c AlloyModel (hierarchy, getSuperType, sorted sets) and AlloyInstance (atom2sets, rel2tuples).

@@ -4,8 +4,12 @@
 //! the same crate serves the harness, the Tauri backend and a future WASM build.
 
 pub mod element;
+pub mod relation;
+pub mod tuple;
 pub mod util;
 pub mod xml;
 
 pub use element::{AlloyAtom, AlloyType};
+pub use relation::{AlloyElement, AlloyRelation, AlloySet};
+pub use tuple::AlloyTuple;
 pub use xml::{XmlError, XmlNode, XmlResult};

@@ -82,7 +82,8 @@ impl<M: TextMetrics> Graph<M> {
             if se != e {
                 continue;
             }
-            let h = updown as f64 / 2.0 * 0.7;
+            // Java: a.getHeight() / 2D * 0.7D, where getHeight() = updown + updown
+            let h = (updown + updown) as f64 / 2.0 * 0.7;
             let k = 0.55238;
             let wa = side as f64;
             let wb = w - wa;
@@ -211,6 +212,15 @@ impl<M: TextMetrics> Graph<M> {
         }
     }
 
+    /// `Graph.relayout_edges(true)` (Graph.java:846): straighten, reset and bend every edge, then the
+    /// arrowhead and label pass. Used by the first layout (`Graph.layout`).
+    // Java: Graph.relayout_edges(boolean) with straighten = true
+    pub(crate) fn relayout_edges_straight(&mut self) -> Result<(), GraphError> {
+        self.relayout_straighten();
+        self.relayout_edges_collide();
+        self.relayout_arrows_and_labels()
+    }
+
     /// `Graph.relayout_edges(int i)` (Graph.java:942): nodes in layer `i` just moved horizontally, so
     /// re-layout the self loops of layer `i` and the edges between layer `i` and its neighbours.
     // Java: Graph.relayout_edges(int)
@@ -260,7 +270,7 @@ impl<M: TextMetrics> Graph<M> {
     /// (`getWidth()` = 2*side, `getHeight()` = 2*updown, `getReserved()` = 0 without self loops), then
     /// `layout_arrowHead` and `repositionLabel` for every edge.
     // Java: Graph.relayout_edges (arrowhead and label pass)
-    fn relayout_arrows_and_labels(&mut self) -> Result<(), GraphError> {
+    pub(crate) fn relayout_arrows_and_labels(&mut self) -> Result<(), GraphError> {
         let mut sp = AvailableSpace::new();
         for &n in &self.order {
             let node = &self.nodes[n];

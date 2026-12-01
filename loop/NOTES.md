@@ -313,3 +313,8 @@
 - G3.4b-2b (`edgepath.rs`): Java `checkUpperCollision` computes `right` from `a.x() - a.getWidth()/2`, the same expression as `left`, so the `b.x() >= right` test is `>= left`; mirrored on purpose. Upper pass bends with `bendDown`, lower pass with `bendUp`. `getWidth()/2` is exactly `side` and `getHeight()/2` exactly `updown`. Self loops are NOT in `outs`/`ins`, so the collision passes never touch them.
 
 - G3.4b-3c (`edgepath.rs::relayout_edges_layer`): Java `getWidth()`/`getHeight()` are 2*side/2*updown (not the width fields), `getReserved()` is 0 when `selfs` is empty. The arrow+label pass builds an AvailableSpace from node boxes; `relayout_edges(boolean)` still lacks its tail (not wired, no layout output change).
+- Layout (G3.6a): Java `GraphEdge.resetPath` self loop uses `a.getHeight()/2D*0.7` where getHeight = 2*updown, so h = updown*0.7.
+- Layout frame (G3.6b, open): for magic cases with legends, Rust `left`/`bottom`/`total_width` differ by 8-26 px while nodes and edges
+  match. `javap -c -p` of `Graph.recalcBound` equals the source, so the inputs differ (legend widths, legend height counting, or
+  which legends the oracle sees). Do not change the formula before checking the legend inputs.
+

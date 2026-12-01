@@ -263,3 +263,8 @@ Next: G3.5 `Graph.toString()` DOT export (GraphNode/GraphEdge toString, esc), th
 `Graph::to_dot` = `Graph.toString`, `GraphNode`/`GraphEdge.toString` (virtual nodes/edges print nothing, edge target walks `outs[0]` through dummies; empty `outs` is an error), `esc`. Header and string constants checked against the 6.2.0 jar with javap. 4 unit tests.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.6 wire the `layout()` driver (Graph.java:707-769) and emit `layout.dot`, starting with the steps that are still missing.
+
+## 2026-12-01 G3.6a — Graph.layout() driver + layout section (`layout.rs`, `viz_cmd.rs::layout_section`)
+`Graph::layout()` = Graph.java:707-769 (order/layers/dummies/reorder, `layout_positions`, `relayout_edges(true)` via `relayout_edges_straight`, `recalc_bound(true)`); `layout` JSON section (frame, layers, nodes, edges with curves/labelbox, DOT). Fixed self-loop height (`getHeight()/2*0.7`). 2 driver tests.
+Score: model 789/789 | graph 789/789 | layout 425/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.6b frame parity for legend cases (magic left/bottom/total_width; see NOTES "Layout frame").

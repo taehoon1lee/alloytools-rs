@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use crate::graph::{Graph, TextMetrics};
+use crate::graph::{Graph, GraphError, TextMetrics};
 
 /// Java `List.remove(Object)`: removes the first occurrence, if any.
 // Java: ArrayList.remove(Object) / LinkedList.remove(Object)
@@ -35,6 +35,21 @@ impl<M: TextMetrics> Graph<M> {
         self.layout_dummy_nodes_if_needed();
         self.layout_reorder_per_layer();
         layers
+    }
+
+    /// Java `Graph.layout()` (Graph.java:707-769): bounds, order, layers, dummy nodes, per-layer
+    /// order, initial x and y, `relayout_edges(true)`, then `recalcBound(true)` for a fresh frame.
+    /// An empty graph returns at once, as in Java.
+    // Java: Graph.layout
+    pub fn layout(&mut self) -> Result<(), GraphError> {
+        if self.order.is_empty() {
+            return Ok(());
+        }
+        let layers = self.layout_order_and_layers();
+        self.layout_positions(layers);
+        self.relayout_edges_straight()?;
+        self.recalc_bound(true);
+        Ok(())
     }
 
     /// Java `GraphNode.pos()`.
@@ -376,5 +391,27 @@ mod tests {
     fn no_nodes_no_layers() {
         let mut g: Graph<SyntheticMetrics> = Graph::new(1.0, SyntheticMetrics);
         assert_eq!(g.layout_order_and_layers(), 0);
+    }
+
+    /// The driver on one node: x/y are placed at (5 + w/2, 5 + h/2) and the frame starts at top 0.
+    #[test]
+    fn layout_driver_places_single_node_and_frames_it() {
+        let mut g = Graph::new(1.0, SyntheticMetrics);
+        let a = g.add_node("A", &["A"]);
+        g.layout().expect("layout of one node");
+        let n = &g.nodes[a];
+        assert_eq!(n.x, 5 + n.bounds.width / 2);
+        assert_eq!(n.y, 5 + n.bounds.height / 2);
+        assert_eq!(g.frame.top, 0);
+        assert_eq!(g.frame.bottom, n.y + n.bounds.height / 2 + 5);
+    }
+
+    /// `Graph.layout()` returns at once for a graph without nodes (no frame is computed).
+    #[test]
+    fn layout_driver_empty_graph_is_a_no_op() {
+        let mut g = Graph::new(1.0, SyntheticMetrics);
+        g.layout().expect("empty layout");
+        assert!(g.layers.is_empty());
+        assert_eq!(g.frame.total_height, 0);
     }
 }

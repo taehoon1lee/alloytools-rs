@@ -137,8 +137,81 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     gtheme.apply_default_var();
     let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&gtheme, &pinst, 1.0);
     maker.produce();
-    out.sections.insert("graph".into(), graph_section(&maker.into_graph()));
+    let mut graph = maker.into_graph();
+    out.sections.insert("graph".into(), graph_section(&graph));
+    // Java: GraphViewer's constructor calls graph.layout(); the `layout` section is what it computes.
+    if let Err(e) = graph.layout() {
+        out.error = Some(("Exception".into(), "layout".into(), e.to_string()));
+        return out;
+    }
+    match layout_section(&graph) {
+        Ok(v) => {
+            out.sections.insert("layout".into(), v);
+        }
+        Err(msg) => out.error = Some(("Exception".into(), "layout".into(), msg)),
+    }
     out
+}
+
+/// The `layout` section of SCHEMA_VIZ.md: `Graph.layout()` coordinates, layers, edge curves, label
+/// boxes and `Graph.toString()` (the DOT export).
+fn layout_section(g: &alloy_viz::graph::Graph<alloy_viz::graph::SyntheticMetrics>) -> Result<Value, String> {
+    let nodes: Vec<Value> = g
+        .order
+        .iter()
+        .map(|&id| {
+            let n = &g.nodes[id];
+            let b = &n.bounds;
+            json!({
+                "id": id,
+                "dummy": n.shape.is_none(),
+                "x": n.x,
+                "y": n.y,
+                "width": b.width,
+                "height": b.height,
+                "side": b.side,
+                "updown": b.updown,
+                "reserved": b.reserved,
+                "yshift": b.y_shift,
+                "layer": n.layer,
+                "pos": n.pos,
+            })
+        })
+        .collect();
+    let edges: Vec<Value> = g
+        .edges
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let path: Vec<Value> = match &e.path {
+                Some(c) => c
+                    .list
+                    .iter()
+                    .map(|seg| {
+                        let c = seg.get();
+                        json!([c.x1, c.y1, c.ctrlx1, c.ctrly1, c.ctrlx2, c.ctrly2, c.x2, c.y2])
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            // Java: GraphEdge.labelbox is never null (an empty Box when there is no label)
+            let lb = e.labelbox;
+            json!({"id": i, "a": e.a, "b": e.b, "ahead": e.ahead, "bhead": e.bhead, "path": path, "labelbox": [lb.x, lb.y, lb.width, lb.height]})
+        })
+        .collect();
+    let dot = g.to_dot().map_err(|e| e.to_string())?;
+    let f = &g.frame;
+    Ok(json!({
+        "left": f.left,
+        "top": f.top,
+        "bottom": f.bottom,
+        "total_width": f.total_width,
+        "total_height": f.total_height,
+        "layers": g.layers,
+        "nodes": nodes,
+        "edges": edges,
+        "dot": dot,
+    }))
 }
 
 /// The `graph` section of SCHEMA_VIZ.md (after `StaticGraphMaker`, before layout).

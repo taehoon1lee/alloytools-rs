@@ -133,3 +133,8 @@ Next: G2.3 `StaticGraphMaker` (nodes first: `createNode` labels/attributes, then
 G2.3 (StaticGraphMaker, 471 Java lines) needs VizState graph fields and magic colours first; split into G2.3-pre, G2.3a–d in TASKS_GUI.md, Java facts recorded in NOTES.md.
 Score: model 789/789 | graph 0/789 | layout 0/789 (no code change, gates unaffected).
 Next: G2.3-pre (VizState graph fields with reset defaults in `theme.rs`).
+
+## 2026-12-01 G2.3-pre — VizState graph node maps (`theme.rs`)
+Added `MMap<T>` (Java `VizState.MMap`: get/put/resolve over set -> type -> super types -> null key) and the node maps nodeColor/nodeStyle/shape/nodeVisible/hideUnconnected/showAsLabel/showAsAttr with the resetTheme defaults (meta overrides included); per-atom `node_color_for`/`node_style_for`/`shape_for`/`node_visible_for`. 2 new unit tests (73 in alloy-viz).
+Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3a `static_graph.rs` shell (`produceGraph`, `atomname`, `createNode` for the default theme).

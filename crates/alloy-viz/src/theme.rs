@@ -8,9 +8,12 @@
 
 use std::collections::HashMap;
 
+use crate::dot::{DotColor, DotShape, DotStyle};
 use crate::element::{AlloyAtom, AlloyType};
+use crate::instance::AlloyInstance;
 use crate::model::AlloyModel;
 use crate::projection::{can_project, project_model};
+use crate::relation::{AlloyElement, AlloySet};
 use crate::xml::XmlNode;
 
 /// The theme state read by the `model` section. Keys are type names (types are equal by name).
@@ -35,8 +38,85 @@ pub struct VizTheme {
     number: HashMap<String, bool>,
     /// Java `number`'s null key (the default for every type).
     number_default: bool,
-    /// Java `nodeVisible` restricted to types (sets are graph level). A missing entry is Java's `null`.
-    node_visible: HashMap<String, bool>,
+    /// Java `MMap<DotColor> nodeColor` (types, sets and the null key).
+    pub node_color_map: MMap<DotColor>,
+    /// Java `MMap<DotStyle> nodeStyle`.
+    pub node_style_map: MMap<DotStyle>,
+    /// Java `MMap<DotShape> shape`.
+    pub shape_map: MMap<DotShape>,
+    /// Java `MMap<Boolean> nodeVisible` (types and sets; a type entry is Java's `null` when absent).
+    pub node_visible_map: MMap<bool>,
+    /// Java `MMap<Boolean> hideUnconnected`.
+    pub hide_unconnected_map: MMap<bool>,
+    /// Java `MMap<Boolean> showAsLabel`.
+    pub show_as_label_map: MMap<bool>,
+    /// Java `MMap<Boolean> showAsAttr`.
+    pub show_as_attr_map: MMap<bool>,
+}
+
+/// Java `VizState.MMap<T>`: a map from elements (and the null key, the default for everything) to a
+/// value, where a missing or `null` entry means "inherit". Only lookups are done, never iteration.
+// Java: VizState.MMap
+#[derive(Clone, Debug)]
+pub struct MMap<T> {
+    map: HashMap<Option<AlloyElement>, T>,
+}
+
+impl<T> MMap<T> {
+    // Java: new MMap() (the map starts empty)
+    fn new() -> Self {
+        MMap { map: HashMap::new() }
+    }
+
+    /// Java `MMap.get(obj)`: the value stored for exactly `obj` (`None` = Java `null`).
+    // Java: VizState.MMap.get
+    pub fn get(&self, obj: Option<&AlloyElement>) -> Option<&T> {
+        self.map.get(&obj.cloned())
+    }
+
+    /// Java `MMap.put(obj, value)`: `None` stores Java `null` ("inherit"), `put(null, null)` is a no-op.
+    // Java: VizState.MMap.put
+    pub fn put(&mut self, obj: Option<AlloyElement>, value: Option<T>) {
+        match (obj, value) {
+            (None, None) => {}
+            (key, Some(v)) => {
+                self.map.insert(key, v);
+            }
+            (key, None) => {
+                self.map.remove(&key);
+            }
+        }
+    }
+
+    /// Java `MMap.resolve(obj)`: walks from `obj` up through its parents (`parent`, over the projected
+    /// `model`) and returns the first value found; the null key ends the walk. Java loops forever when
+    /// the null key is absent; here that case returns `None` instead.
+    // Java: VizState.MMap.resolve
+    pub fn resolve(&self, obj: &AlloyElement, model: &AlloyModel) -> Option<&T> {
+        let mut x: Option<AlloyElement> = Some(obj.clone());
+        loop {
+            if let Some(v) = self.map.get(&x) {
+                return Some(v);
+            }
+            let cur = x.as_ref()?;
+            x = parent(cur, model);
+        }
+    }
+}
+
+/// Java `VizState.parent`: a set's type, a type's super type, nothing for relations.
+// Java: VizState.parent
+fn parent(x: &AlloyElement, model: &AlloyModel) -> Option<AlloyElement> {
+    match x {
+        AlloyElement::Set(s) => Some(AlloyElement::Type(s.ty().clone())),
+        AlloyElement::Type(t) => model.get_super_type(t).map(AlloyElement::Type),
+        AlloyElement::Relation(_) => None,
+    }
+}
+
+/// The map key for a type (Java: the `AlloyType` itself is an `AlloyElement`).
+fn type_key(ty: &AlloyType) -> AlloyElement {
+    AlloyElement::Type(ty.clone())
 }
 
 impl VizTheme {
@@ -48,6 +128,32 @@ impl VizTheme {
         for name in ["Int", "seq/Int", "set"] {
             label.insert(name.to_string(), String::new());
         }
+        // Java: resetTheme's node maps (null keys first, then the Int / seq/Int and meta-model defaults)
+        let mut node_color_map = MMap::new();
+        node_color_map.put(None, Some(DotColor::White));
+        let mut node_style_map = MMap::new();
+        node_style_map.put(None, Some(DotStyle::Solid));
+        let mut shape_map = MMap::new();
+        shape_map.put(None, Some(DotShape::Ellipse));
+        let mut node_visible_map = MMap::new();
+        node_visible_map.put(None, Some(true));
+        let mut hide_unconnected_map = MMap::new();
+        hide_unconnected_map.put(None, Some(false));
+        let mut show_as_attr_map = MMap::new();
+        show_as_attr_map.put(None, Some(false));
+        let mut show_as_label_map = MMap::new();
+        show_as_label_map.put(None, Some(true));
+        // Java: "nice defaults" for the Int and seq/Int types
+        hide_unconnected_map.put(Some(type_key(&AlloyType::int())), Some(true));
+        hide_unconnected_map.put(Some(type_key(&AlloyType::seq_int())), Some(true));
+        // Java: meta-model defaults (unconditional in resetTheme, so they override the null keys above)
+        let set_ty = AlloyType::set();
+        let var = AlloySet::meta("var");
+        shape_map.put(None, Some(DotShape::Box));
+        node_color_map.put(None, Some(DotColor::Yellow));
+        node_style_map.put(Some(AlloyElement::Set(var.clone())), Some(DotStyle::Dashed));
+        shape_map.put(Some(type_key(&set_ty)), Some(DotShape::Ellipse));
+        node_color_map.put(Some(type_key(&set_ty)), Some(DotColor::Blue));
         VizTheme {
             use_original_names: false,
             hide_private: true,
@@ -58,7 +164,13 @@ impl VizTheme {
             label,
             number: HashMap::new(),
             number_default: true,
-            node_visible: HashMap::new(),
+            node_color_map,
+            node_style_map,
+            shape_map,
+            node_visible_map,
+            hide_unconnected_map,
+            show_as_label_map,
+            show_as_attr_map,
         }
     }
 
@@ -117,20 +229,74 @@ impl VizTheme {
     /// Java `nodeVisible.get(type)`: `None` for Java `null` (absent or explicitly null).
     // Java: VizState.nodeVisible (types)
     pub fn node_visible(&self, ty: &AlloyType) -> Option<bool> {
-        self.node_visible.get(ty.name()).copied()
+        self.node_visible_map.get(Some(&type_key(ty))).copied()
     }
 
-    /// Java `nodeVisible.put(type, v)`; `None` removes the entry (Java `put(t, null)`).
+    /// Java `nodeVisible.put(type, v)`; `None` stores Java `null` (inherit).
     // Java: VizState.nodeVisible (types)
     pub fn set_node_visible(&mut self, ty: &AlloyType, v: Option<bool>) {
-        match v {
-            Some(b) => {
-                self.node_visible.insert(ty.name().to_string(), b);
-            }
-            None => {
-                self.node_visible.remove(ty.name());
+        self.node_visible_map.put(Some(type_key(ty)), v);
+    }
+
+    /// Java `VizState.nodeColor(AlloyAtom, AlloyInstance)`: the first set of the atom that has a colour
+    /// (skolem sets skipped under `hideSkolem`), else the colour resolved for the atom's type.
+    // Java: VizState.nodeColor
+    pub fn node_color_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotColor {
+        for s in inst.atom2sets(atom) {
+            if let Some(v) = self.node_color_map.get(Some(&AlloyElement::Set(s.clone()))) {
+                if !(self.hide_skolem && s.is_skolem) {
+                    return *v;
+                }
             }
         }
+        // The null key is always set by `reset`, so the fallback is never used.
+        self.node_color_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotColor::White)
+    }
+
+    /// Java `VizState.nodeStyle(AlloyAtom, AlloyInstance)`; same walk as `node_color_for`.
+    // Java: VizState.nodeStyle
+    pub fn node_style_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotStyle {
+        for s in inst.atom2sets(atom) {
+            if let Some(v) = self.node_style_map.get(Some(&AlloyElement::Set(s.clone()))) {
+                if !(self.hide_skolem && s.is_skolem) {
+                    return *v;
+                }
+            }
+        }
+        self.node_style_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotStyle::Solid)
+    }
+
+    /// Java `VizState.shape(AlloyAtom, AlloyInstance)`; same walk as `node_color_for`.
+    // Java: VizState.shape
+    pub fn shape_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotShape {
+        for s in inst.atom2sets(atom) {
+            if let Some(v) = self.shape_map.get(Some(&AlloyElement::Set(s.clone()))) {
+                if !(self.hide_skolem && s.is_skolem) {
+                    return *v;
+                }
+            }
+        }
+        self.shape_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotShape::Ellipse)
+    }
+
+    /// Java `VizState.nodeVisible(AlloyAtom, AlloyInstance)`: an atom in one or more (non-skolem-hidden)
+    /// sets is visible if one of those sets resolves to visible; an atom in no set uses its type.
+    // Java: VizState.nodeVisible(AlloyAtom, AlloyInstance)
+    pub fn node_visible_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> bool {
+        let mut any = false;
+        for s in inst.atom2sets(atom) {
+            if !(self.hide_skolem && s.is_skolem) {
+                any = true;
+                let set_elem = AlloyElement::Set(s.clone());
+                if self.node_visible_map.resolve(&set_elem, &self.current).copied().unwrap_or(true) {
+                    return true;
+                }
+            }
+        }
+        if any {
+            return false;
+        }
+        self.node_visible_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(true)
     }
 
     /// Java `label.put(type, v)` on the type label map.
@@ -373,5 +539,43 @@ mod tests {
         let t = VizTheme::from_xml(&m, &root);
         let key = m.type_by_name("Key").unwrap().clone();
         assert_eq!(t.viz_name(&AlloyAtom::with_original_name(key, 1, "Key$1"), true), "Key$1");
+    }
+
+    #[test]
+    fn node_map_defaults_follow_reset_theme() {
+        let m = model();
+        let t = VizTheme::reset(&m);
+        let key = m.type_by_name("Key").unwrap().clone();
+        let key_e = AlloyElement::Type(key.clone());
+        // Java resetTheme: the meta-model shape null key (BOX) overrides ELLIPSE; colour null key YELLOW
+        assert_eq!(t.shape_map.resolve(&key_e, t.current_model()), Some(&DotShape::Box));
+        assert_eq!(t.node_color_map.resolve(&key_e, t.current_model()), Some(&DotColor::Yellow));
+        assert_eq!(t.node_style_map.resolve(&key_e, t.current_model()), Some(&DotStyle::Solid));
+        assert_eq!(t.node_visible_map.resolve(&key_e, t.current_model()), Some(&true));
+        assert_eq!(t.show_as_label_map.resolve(&key_e, t.current_model()), Some(&true));
+        assert_eq!(t.show_as_attr_map.resolve(&key_e, t.current_model()), Some(&false));
+        // Int and seq/Int hide unconnected atoms; user types do not
+        assert_eq!(t.hide_unconnected_map.get(Some(&type_key(&AlloyType::int()))), Some(&true));
+        assert_eq!(t.hide_unconnected_map.resolve(&key_e, t.current_model()), Some(&false));
+        // the meta set `set` is blue, and the meta set `var` dashed
+        let set_e = AlloyElement::Type(AlloyType::set());
+        assert_eq!(t.node_color_map.get(Some(&set_e)), Some(&DotColor::Blue));
+        assert_eq!(t.node_style_map.get(Some(&AlloyElement::Set(AlloySet::meta("var")))), Some(&DotStyle::Dashed));
+    }
+
+    #[test]
+    fn mmap_put_none_inherits_and_null_null_is_noop() {
+        let m = model();
+        let mut t = VizTheme::reset(&m);
+        let key = m.type_by_name("Key").unwrap().clone();
+        t.set_node_visible(&key, Some(false));
+        assert_eq!(t.node_visible(&key), Some(false));
+        // Java put(key, null) stores "inherit": get is null, resolve falls back to the null key
+        t.set_node_visible(&key, None);
+        assert_eq!(t.node_visible(&key), None);
+        assert_eq!(t.node_visible_map.resolve(&type_key(&key), &m), Some(&true));
+        // Java put(null, null) is a no-op: the null key survives
+        t.node_visible_map.put(None, None);
+        assert_eq!(t.node_visible_map.get(None), Some(&true));
     }
 }

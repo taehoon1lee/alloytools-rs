@@ -59,7 +59,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G2.2 (2026-12-01, `graph.rs`: arena `Graph<M>`/`GraphNode`/`GraphEdge`, `TextMetrics`+`SyntheticMetrics`, legends, edge labelbox; layout fields and `reverse` left for G3) Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
       (index-based arena; keep Java's list order and identity semantics).
 - [ ] G2.3 (split 2026-12-01, too big for one iteration) `VIZ/StaticGraphMaker.java` (471) = subtasks below.
-  - [ ] G2.3-pre `VizState` graph fields (G1.6b-a): `nodeColor`/`nodeStyle`/`shape`/`nodeVisible`/`hideUnconnected`/
+  - [x] G2.3-pre (2026-12-01) `VizState` graph node fields (G1.6b-a): `nodeColor`/`nodeStyle`/`shape`/`nodeVisible`/`hideUnconnected`/
         `showAsLabel`/`showAsAttr`/`label` as `MMap`s with the `VizState.reset` defaults (null key: WHITE, SOLID, ELLIPSE,
         visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
   - [ ] G2.3a `static_graph.rs`: `produceGraph` shell (empty-graph messages, `wrap`, `findNonIntAtoms`), `atomname`,

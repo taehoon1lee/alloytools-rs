@@ -157,6 +157,13 @@
   is skipped (`parseAlloyType` uses the projected model). Java `parseView` deprojects on every `<projection>` element.
   Java hang (not mirrored): `<defaultnode numberatoms="inherit">` stores a null null-key and `resolve` loops forever; Rust keeps the value.
 
+- G2.3-pre (`theme.rs`): `resetTheme` ends with UNCONDITIONAL meta defaults that override the earlier null keys: effective null
+  defaults are shape BOX (not ELLIPSE) and nodeColor YELLOW (not WHITE); `set` type = BLUE/ELLIPSE; `AlloySet.VAR` dashed.
+  `applyDefaultVar()` is called only from the copy constructor `VizState(old)`, not on a fresh state (not ported yet).
+  Java `MMap.resolve` walks set -> its type -> super types -> null key; relations stop at the null key (`parent` = null).
+  Edge maps (`edgeColor`/`edgeStyle`/`edgeVisible`/`weight`/`layoutBack`/...) are still missing: G2.3b.
+  DotColor/DotShape/DotStyle variants are CamelCase in Rust (`Yellow`, `Box`, `Dashed`).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

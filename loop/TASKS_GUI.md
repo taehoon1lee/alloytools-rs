@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 219/789 (default 219/225), graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a + G1.4b-1/2/3a/3b/3c done)
+## STATUS (2026-12-01) — model 224/789 (default 224/225), graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a + G1.4b-1/2/3a/3b/3c/4a/4b done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -49,7 +49,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       (read side) → `thm` variant model level.
 - [ ] G1.7 `VIZ/MagicLayout.java`, `VIZ/MagicColor.java`, `VIZ/MagicUtil.java` → `magic` variant model level.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
-- [ ] G1.4b-4b open model failures (2026-12-01 iter 3: rule evidence in NOTES, not ported yet) (4 handshake, 1 life tuple order, 1 rfc7617 atom_count): the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
+- [x] G1.4b-4b (2026-12-01) tuple renumbering = `A4Solution.rename` run by the reader (`rename.rs`, `isOrder` chains). Fixed handshake/life/ringElection2/philosophers. Remaining: G1.4b-4c rfc7617 `atom_count` (type 38: Java 6, Rust 0). Former text: the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
 - [ ] G1.8 Make every case pass the `model` level (work the failure buckets).
 
 ## G2 — Graph (level `graph`)

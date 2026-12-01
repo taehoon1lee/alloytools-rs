@@ -221,16 +221,11 @@
 
 - G1.4b-4a (2026-12-01): a skolem/field column typed `univ` (or builtin `Int`/`seq/Int`) matches the universe: the XML never lists
   Int atoms under those builtin sigs, so `sets.rs::eval` checks the atom table (and every sig's atoms for `univ`). Closure relations (8) and queens (4) fixed.
-- OPEN TUPLE RENUMBERING (G1.4b-4b, evidence only, no code): the 6.2.0 oracle shows tuple atoms with other names than the XML labels in some
-  models. handshake#2: Java spouse/shaken tuples = XML tuples with `Person$k` replaced by `Person<rank of "Person$k" among the sig's sorted labels>`
-  (14/14 and 84/84 match). life#1 (Point$0..$11) matches the same rule. BUT ringElection2#3 (Time$0..$11, `ord`) and philosophers#1 (Table, ord)
-  match the XML numbers, and sig atom sets (1-column) match the XML numbers too. A rule applied to every `$` sig regressed those 4 gate cases
-  (reverted). Next: find what makes Java's Kodkod universe order differ (A4SolutionReader.java ~l.384-420: `atoms` is a TreeSet<String>;
-  check how `factory.tuple` and the bounds are indexed, and whether the ordering module or the arity-3 tuples change it).
-- G1.4b-4b evidence (2026-12-01, iteration 3, no code): reader path has NO atom2name renaming (A4Solution.atom2name is empty
-  there, so Tuple atoms are the XML label strings). The rename is only visible in the oracle output. handshake#2 spouse, all 12
-  XML tuples: Java prints `Person<rank of label among sorted Person labels>` for BOTH columns (XML (Person$10,Person$6) -> (Person2,Person8)).
-  The atoms list keeps XML numbers (Person10 stays Person10), so only tuple-side AlloyAtom objects get the rank index.
-  Counter-case: ringElection2#3 (Time$0..$11 with `ord`) and philosophers#1 keep XML numbers in tuples. Unknown what
-  distinguishes them (ordering-module sigs? `util/ordering` pins, or sigs whose atom list is a single `<atom>` per state?).
-  Next step: dump the oracle tuple output for ringElection2#3 and compare with the handshake rule before porting anything.
+- TUPLE RENUMBERING (G1.4b-4b, resolved 2026-12-01 by `rename.rs`): the XML reader calls `sol.solve()` per `<instance>`,
+  and `A4Solution.solve` -> `rename` renames EVERY primitive sig's atoms to `<SigName>$<i>` (children first). `i` = position in
+  trace order of the sig's atoms, sorted (Kodkod universe order), so `Person$10` becomes `Person$2`. Exception: if a `next`/`prev`
+  field (label ignoreCase) chains the sig's atoms (`isOrder`), the chain order is used (ringElection2, philosophers keep XML numbers).
+  The rename is visible in the oracle output only because the atom index is parsed from the new label. Sets/atoms use the same names.
+  Old wrong guess (don't redo): "sig atom lists keep XML numbers" -- they do not; the golden atom list is a bijection, so it can't tell.
+- G1.4b-4b (`rename.rs`): unit-tested rank rule + `isOrder`; `build_states` applies the rename to a copy of the raw solution first.
+  Not yet: universe atoms that no sig claims get `unusedN` names in Java (never seen in the corpus tuples); String/Int atoms untouched.

@@ -41,8 +41,10 @@ pub struct StateSolution {
 }
 
 /// Builds one `StateSolution` per `<instance>` of a validated `RawSolution`.
+// Java: A4SolutionReader calls sol.solve(...) per <instance>, which renames the atoms (rename.rs) before the objects are read.
 pub fn build_states(raw: &RawSolution) -> Result<Vec<StateSolution>, SolutionError> {
-    raw.states.iter().map(build_state).collect()
+    let renamed = crate::rename::apply_renames(raw);
+    renamed.states.iter().map(build_state).collect()
 }
 
 fn io_err(msg: String) -> SolutionError {

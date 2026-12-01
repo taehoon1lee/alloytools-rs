@@ -10,6 +10,7 @@ pub mod instance_reader;
 pub mod meta_reader;
 pub mod model;
 pub mod raw;
+pub mod rename;
 pub mod sets;
 pub mod static_reader;
 pub mod relation;

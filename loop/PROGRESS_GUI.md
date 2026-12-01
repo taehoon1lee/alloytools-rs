@@ -92,3 +92,8 @@ Next: G1.4b-4b tuple numbering of `Name$k` atoms (handshake, life, 1 rfc7617 ato
 Stuck: handshake#2 Java tuple names = rank of label among sorted sig labels, but ringElection2#3/philosophers#1 keep XML numbers; no rule found yet.
 Score: model 219/789 (default 219/225) | graph 0/789 | layout 0/789 (unchanged, no code changed).
 Next: diff oracle tuples for ringElection2#3 vs handshake#2 to find what makes the difference, then port.
+
+## 2026-12-01 G1.4b-4b — tuple renumbering solved (`rename.rs`)
+Reader's `sol.solve()` runs `A4Solution.rename`: each primitive sig's atoms become `Sig$i` (i = sorted rank, or `next`/`prev` chain order). Applied to a copy of the raw solution in `build_states`. 2 new unit tests (56 in alloy-viz).
+Score: model 224/789 (default 224/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-4c rfc7617 `atom_count` (type 38, Java 6 vs Rust 0), then G1.5 projection.

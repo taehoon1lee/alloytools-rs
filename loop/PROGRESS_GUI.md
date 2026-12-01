@@ -401,3 +401,9 @@ Next: G5.4c-2 codeLens + documentLink + ListAlloyCommands (commands category); t
 `commands.rs` = `getCommands` over root commands + the implicit `Default` command of a command-less module (`addDefaultCommand`); `codeLens`/`documentLink`/`alloy/commandsListResult` wired in `server.rs`. `symbols::range` now `pub(crate)`. 3 unit tests (`lenses_links_and_list_match_java_shapes`, gson/uri helpers).
 Score: commands 525/597 -> 576/597 (symbols 129/199 unchanged, quick 15/20 unchanged; lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green.
 Next: G5.4c-0 leftovers (resolution mode 2 in alloy-core for `integer`/`basic-auth`; `Univ` implicit sig in symbols), then G5.4d diagnostics.
+
+## 2026-12-02 G5.4c-0 — module cache, parse-error diagnostics, Univ symbol (alloy-lsp server.rs, symbols.rs)
+`Server::comp_module(uri)` ports `getCompModuleForFileUri`: one cached module (failed parse cached without moving `cache_uri`), `publishDiagnostics` on any parse error (range = error token, severity 1), empty publish after a fixed syntax error, cache reset on didChange/didSave-with-text. `Univ` symbol for modules with no sig declarations (Java quirk, `unknown_pos_uri`).
+Score: symbols 129/199 -> 139/199; diagnostics notes-length failures 144 -> 74 in quick (messages now the only diff for syntax errors); commands 576/597; LSP gate exit 0 (lsp_best.json updated); CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green, no new warnings.
+Next: G5.4k CUP expected-token text is the blocker for diagnostics (0/1933); otherwise G5.4e definition/hover (`find(pos)` needs expression spans).
+

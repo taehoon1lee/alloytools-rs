@@ -204,7 +204,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       alloy-core. The CLI gate must stay green (Pos equality must not change error output).
 - [x] G5.4c-1 (2026-12-02, ticked 2026-12-02) `documentSymbol` (root module only): `symbols.rs` = `moduleSymbols` (commands, sigs, fields, funcs, asserts, macros); parser: `Command.start` (label), `Command.end` without `expect`, `SigDecl.end` after the appended fact. symbols 0 -> 129/199 full run. Left: `Univ`/`Default` implicit sigs, `integer` (Java null: resolution-mode-2 error), opened modules, cache + diagnostics side effects.
 - [x] G5.4c-2 (2026-12-02) `codeLens` + `documentLink` + `ListAlloyCommands` in `alloy-lsp/src/commands.rs` (args [uri, i, line, char], Gson HTML-safe target, implicit `Default` command). commands 525 -> 576/597. Left: 18 steps where Java rejects a model under resolution mode 2 (`models/ietf-rfcs/rfc7617-BasicAuth/basic-auth`, `models/utilities/types/integer`), and the `latestFileUrisWithSyntaxError` clear (G5.4d).
-- [ ] G5.4c-0 original spec: `getCompModuleForFileUri` cache + diagnostics on error + `documentSymbol` + `codeLens` + `documentLink` + `ListAlloyCommands`.
+- [x] G5.4c-0 (2026-12-02) module cache + diagnostics: `Server::comp_module` (Java `getCompModuleForFileUri`: one cached module, failed parse cached without moving the uri, publish on error, empty publish after a fixed syntax error, cache dropped by didChange/didSave with text) and `symbols.rs` `Univ` for sig-less modules. symbols 129 -> 139/199. Left: resolution mode 2 (`integer`, `basic-auth`), `Default`/`Univ` range quirks of opened modules, exact CUP text (G5.4k). Original spec: `getCompModuleForFileUri` cache + diagnostics on error + `documentSymbol` + `codeLens` + `documentLink` + `ListAlloyCommands`.
       Port the cache (`cachedCompModuleForFileUri[_Uri]`, kept even when a parse fails), the diagnostics it
       publishes on an error and the clear-after-syntax-error (`latestFileUrisWithSyntaxError`), `moduleSymbols`
       (order: commands, sigs, fields, funcs, assertions, macros; `SymbolKind` per sig/func kind; `Util.tailThis`),
@@ -213,7 +213,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       NOTE: the LSP parses with resolution mode 2 (`parseEverything_fromFile(null, map, path, 2)`, CompModule
       `resolution == 2` branches); add that mode to alloy-core if a session needs it (7 models are rejected by
       Java's LSP, e.g. `models/utilities/types/sequniv`: "This name is ambiguous ...").
-- [ ] G5.4d diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
+- [ ] G5.4d (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
       the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
       is masked in this category (`diag_exact` is the stretch goal, G5.4k).
 - [ ] G5.4e definition: `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that

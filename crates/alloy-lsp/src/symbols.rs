@@ -42,6 +42,17 @@ fn symbol(name: String, kind: u8, uri: &str, range: Value, container: Option<Str
     Value::Object(m)
 }
 
+/// The location uri of a `Pos.UNKNOWN` (empty file name): Java resolves it against the server's working
+/// directory, with a trailing slash.
+fn unknown_pos_uri() -> String {
+    let cwd = std::env::current_dir().map(|d| crate::uri::path_to_uri(&d.display().to_string())).unwrap_or_default();
+    if cwd.ends_with('/') {
+        cwd
+    } else {
+        format!("{cwd}/")
+    }
+}
+
 /// `moduleSymbols(module)` for the root module of `world`; `uri` is the file the module was parsed from.
 pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
     let Some(root) = world.modules.first() else {
@@ -72,7 +83,7 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
     if ci == 0 {
         if let Some(l) = labels.first() {
             let sp = crate::commands::unknown_pos();
-            out.push(symbol(tail_this(&l.label), KIND_EVENT, uri, range(sp.start, sp.end), None));
+            out.push(symbol(tail_this(&l.label), KIND_EVENT, &unknown_pos_uri(), range(sp.start, sp.end), None));
         }
     }
 
@@ -90,6 +101,12 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
             let start = s.name_spans.get(i).map(|sp| sp.start).unwrap_or(s.loc);
             out.push(symbol(tail_this(name), kind, uri, range(start, s.end), None));
         }
+    }
+
+    // Java observed (6.2.0 jar): a module with no sig declarations lists `Univ` as a class at Pos.UNKNOWN
+    // (0:0-0:1, file = the module's directory) between the commands and the fields.
+    if sigs.is_empty() {
+        out.push(symbol("Univ".into(), KIND_CLASS, &unknown_pos_uri(), range(Loc { line: 1, col: 1 }, Loc { line: 1, col: 2 }), None));
     }
 
     // fields: per sig, in declaration order; container = the sig's name

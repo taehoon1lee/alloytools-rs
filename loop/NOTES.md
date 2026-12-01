@@ -403,3 +403,11 @@
   (appendixA/tree, closure, spanning...) and `Default`/`$$Default` for some models (addressBook2, barbers); not ported.
 - `models/utilities/types/integer` documentSymbol is null in Java (its parse fails under resolution mode 2: diagnostics
   at 96:43); the Rust parse succeeds -> needs mode 2 (see the resolution note above).
+- Diagnostics (G5.4c-0): Java publishes parse errors from whichever request first calls getCompModuleForFileUri (not from didOpen).
+  The syntax message is CUP's "There are N possible tokens ..." list; the harness masks it for every category except
+  diag_exact, but a Rust message still has to start with that text, so syntax-error steps fail until the CUP tables exist (G5.4k).
+  Do not fabricate the masked text. Ranges: the Rust parser has no error end, so the end is the lexer token at the start.
+- Univ quirk: a module with NO sig declarations lists a `Univ` class symbol (0:0-0:1, location = server cwd + "/") right after the
+  commands (jar behavior; the CompModule source in reference/ does not show why). Pos.UNKNOWN symbols (Default, Univ) use that uri.
+- Remaining symbols diffs: sig range ends off by one (addressBook2 sig `Addr` end char 27 vs 28), sig order (abstractMemory `Addr` vs `Memory`).
+

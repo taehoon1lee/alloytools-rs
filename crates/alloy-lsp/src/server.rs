@@ -6,9 +6,13 @@
 //! lsp4j's -32601 for unknown methods). Every Alloy-specific request still answers like a Java handler
 //! that found nothing; each is a `TODO(G5.4x)` pointing at the task that ports it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
+use std::rc::Rc;
 
+use alloy_core::error::{AlloyError, ErrorKind, Pos};
+use alloy_core::syntax::Loc;
+use alloy_core::World;
 use serde_json::{json, Value};
 
 use crate::rpc::{read_message, Out, METHOD_NOT_FOUND};
@@ -21,6 +25,12 @@ pub struct Server {
     pub directory: Option<String>,
     /// `fileContents`: uri -> text of every open document (didOpen/didChange/didSave; didClose removes).
     pub file_contents: HashMap<String, String>,
+    /// `cachedCompModuleForFileUri_Uri`: the uri `cache` was last set for (kept when a parse fails).
+    cache_uri: Option<String>,
+    /// `cachedCompModuleForFileUri`: the module or the error of the last parse (Java `Either`).
+    cache: Option<Result<Rc<World>, AlloyError>>,
+    /// `latestFileUrisWithSyntaxError`: uris whose last parse failed with a syntax error.
+    syntax_error_uris: HashSet<String>,
     shutdown: bool,
 }
 
@@ -32,7 +42,15 @@ pub enum Flow {
 
 impl Server {
     pub fn new(out: Out) -> Self {
-        Server { out, directory: None, file_contents: HashMap::new(), shutdown: false }
+        Server {
+            out,
+            directory: None,
+            file_contents: HashMap::new(),
+            cache_uri: None,
+            cache: None,
+            syntax_error_uris: HashSet::new(),
+            shutdown: false,
+        }
     }
 
     /// Handles one incoming message: a request gets exactly one response (after any notifications it
@@ -104,10 +122,15 @@ impl Server {
                 if let (Some(u), Some(t)) = (uri, params.pointer("/contentChanges/0/text").and_then(Value::as_str)) {
                     self.file_contents.insert(u, t.to_string());
                 }
+                self.cache_uri = None;
+                self.cache = None;
             }
             "textDocument/didSave" => {
+                // Java: only a save that carries the text drops the cached module
                 if let (Some(u), Some(t)) = (uri, params.get("text").and_then(Value::as_str)) {
                     self.file_contents.insert(u, t.to_string());
+                    self.cache_uri = None;
+                    self.cache = None;
                 }
             }
             "textDocument/didClose" => {
@@ -120,38 +143,70 @@ impl Server {
         Flow::Continue
     }
 
-    /// `getCompModuleForFileUri` (without its cache and diagnostics yet): parse the open text, or the file on
-    /// disk when the editor does not have it open; `None` where Java's call throws.
-    fn parse_uri(&self, uri: &str) -> Option<alloy_core::World> {
+    /// Java: `AlloyTextDocumentService.getCompModuleForFileUri(uri)`. `None` where Java's call throws (a parse
+    /// error, or a cached error for this uri, or a uri/file that cannot be read): handlers then answer like Java's
+    /// catch blocks. Keeps Java's one-module cache: a failed parse is cached without moving `cache_uri`, so a later
+    /// request for the previous uri rethrows the stored error without publishing again.
+    fn comp_module(&mut self, uri: &str) -> Option<Rc<World>> {
+        if self.cache_uri.as_deref() == Some(uri) {
+            return match &self.cache {
+                Some(Ok(w)) => Some(Rc::clone(w)),
+                _ => None,
+            };
+        }
         let path = uri_to_path(uri)?;
         let text = match self.file_contents.get(uri) {
             Some(t) => t.clone(),
             None => std::fs::read_to_string(&path).ok()?,
         };
-        alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text).ok()
+        match alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text) {
+            Ok(world) => {
+                if self.syntax_error_uris.remove(uri) {
+                    // Java: publish an empty list once the syntax error is fixed
+                    self.out.notify(
+                        "textDocument/publishDiagnostics",
+                        json!({"uri": uri, "diagnostics": []}),
+                    );
+                }
+                let world = Rc::new(world);
+                self.cache_uri = Some(uri.to_string());
+                self.cache = Some(Ok(Rc::clone(&world)));
+                Some(world)
+            }
+            Err(err) => {
+                // Java: publishDiagnostics(toPublishDiagnosticsParams(err)); syntax errors are remembered
+                let diag = diagnostic(&err, &text);
+                self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": [diag]}));
+                if err.kind == ErrorKind::Syntax {
+                    self.syntax_error_uris.insert(uri.to_string());
+                }
+                self.cache = Some(Err(err));
+                None
+            }
+        }
     }
 
     /// Java: `AlloyTextDocumentService.documentSymbol`.
-    fn document_symbol(&self, params: &Value) -> Value {
+    fn document_symbol(&mut self, params: &Value) -> Value {
         let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) else {
             return Value::Null;
         };
-        match self.parse_uri(uri) {
+        match self.comp_module(uri) {
             Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri)),
             None => Value::Null,
         }
     }
 
     /// Java: `getCommands(uri)`; a failed parse gives no commands (Java's catch).
-    fn commands_of(&self, uri: &str) -> Vec<crate::commands::FileCommand> {
-        match self.parse_uri(uri) {
+    fn commands_of(&mut self, uri: &str) -> Vec<crate::commands::FileCommand> {
+        match self.comp_module(uri) {
             Some(world) => crate::commands::get_commands(&world, uri),
             None => Vec::new(),
         }
     }
 
     /// Java: `AlloyTextDocumentService.codeLens`.
-    fn code_lens(&self, params: &Value) -> Value {
+    fn code_lens(&mut self, params: &Value) -> Value {
         match params.pointer("/textDocument/uri").and_then(Value::as_str) {
             Some(uri) => crate::commands::code_lenses(&self.commands_of(uri)),
             None => json!([]),
@@ -159,7 +214,7 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.documentLink`.
-    fn document_link(&self, params: &Value) -> Value {
+    fn document_link(&mut self, params: &Value) -> Value {
         match params.pointer("/textDocument/uri").and_then(Value::as_str) {
             Some(uri) => crate::commands::document_links(&self.commands_of(uri)),
             None => json!([]),
@@ -167,7 +222,7 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.ListAlloyCommands(JsonPrimitive documentUri)`.
-    fn list_alloy_commands(&self, params: &Value) -> Value {
+    fn list_alloy_commands(&mut self, params: &Value) -> Value {
         let uri = params.as_str().unwrap_or("");
         let cmds = self.commands_of(uri);
         self.out.notify("alloy/commandsListResult", crate::commands::commands_list_result(&cmds));
@@ -253,4 +308,27 @@ mod tests {
         assert!(written.contains("\"renameProvider\":true"));
         assert!(written.contains("Unsupported request method: alloy/nothing"));
     }
+}
+
+/// `AlloyLanguageServerUtil.createRangeFromPos` + `Lsp4jUtil.newDiagnostic` for a parse error (severity 1).
+/// Java's range end is the parser's `Pos` end (x2); the Rust parser keeps only the start, so the end is the end
+/// of the lexical token at the start (one character when the position is not a token start).
+fn diagnostic(err: &AlloyError, text: &str) -> Value {
+    let pos: Pos = err.pos.clone().unwrap_or(Pos { file: String::new(), line: 1, col: 1 });
+    let start = Loc { line: pos.line, col: pos.col };
+    let end = token_end(&pos.file, text, start).unwrap_or(Loc { line: start.line, col: start.col + 1 });
+    json!({
+        "range": crate::symbols::range(start, end),
+        "severity": 1,
+        "message": err.msg,
+    })
+}
+
+/// The exclusive end (1-based) of the lexical token that starts at `start`, if one does.
+fn token_end(file: &str, text: &str, start: Loc) -> Option<Loc> {
+    let tokens = alloy_core::lexer::lex(file, text).ok()?;
+    tokens
+        .iter()
+        .find(|t| t.line == start.line && t.col == start.col)
+        .map(|t| Loc { line: t.end_line, col: t.end_col })
 }

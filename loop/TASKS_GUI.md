@@ -133,8 +133,7 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
       f32 like Java), `setColor`, `setFont(bold)`, `drawString`, `drawCircle`/`fillCircle` (arcs), `drawLine`,
       `draw(Shape, fill)`, `draw(Curve)`, `drawSmoothly(Curve)`; Java2D path semantics: `Polygon` int coordinates,
       `GeneralPath` float coordinates, `CubicCurve2D` segments; device coordinates = scale × (translate + point).
-- [ ] G3.8b `GraphNode.draw` (GraphNode.java:472): shape outlines/fills per `DotShape` (poly/poly2/poly3, circles,
-      Mdiamond/Msquare/Mcircle lines), styles, labels with `ad` line spacing, font colour rule.
+- [x] G3.8b (2026-12-01, `node_draw.rs`, 6 unit tests) `GraphNode.draw` (GraphNode.java:472) = `Graph::draw_node`: circle family, poly/poly2/poly3 outline, M-decorations, labels with `ad` spacing and the white-text rule. Not yet in the draw section (G3.8d).
 - [ ] G3.8c `GraphEdge.draw` (GraphEdge.java:459): path through virtual nodes, arrowheads, label box, highlight off.
 - [ ] G3.8d `Graph.draw` (Graph.java:1029) order of painting + legends (`drawLegends`, RoundRectangle2D frame); wire
       the `draw` section into `viz_cmd.rs`. Goal: draw 849/849.

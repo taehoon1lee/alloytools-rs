@@ -336,3 +336,4 @@
   `util::JavaStr` = Java `TreeSet<String>` order (StaticGraph attribs). Still Rust order: `Solution.strings`
   (`BTreeSet<String>` in atoms.rs `string_atoms`/`own_atoms`); no corpus case reaches it yet.
 
+- G3.8b (`node_draw.rs`): Java `GraphNode.draw` keeps `poly` as Polygon (ints) or GeneralPath (float); `Outline::Path` is converted to `Shape::General` with f32-rounded coords. Label x = `-width/2` plus `(width - w)/2` where `w = (int) metricWidth + 1`; the text colour rule tests the node colour's packed RGB against 0, red and blue.

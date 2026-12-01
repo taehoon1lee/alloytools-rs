@@ -325,3 +325,8 @@ Next: G3.8a display-list types + Artist port (draw level, `crates/alloy-viz/src/
 `draw.rs`: `Artist` records `PaintOp{color, op}` in device coords (`s*x + m02`, translate updates m02 like AffineTransform); `set(DotStyle)` = Java BasicStroke rules; `draw_shape`/`draw_curve`/`draw_smoothly` port drawSmoothly; empty strings paint nothing. 6 unit tests.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
 Next: G3.8b `GraphNode.draw` (GraphNode.java:472) shapes/labels.
+
+## 2026-12-01 G3.8b — GraphNode.draw (node_draw.rs)
+`Graph::draw_node` (Java `GraphNode.draw`): circle family (radius, M-circle lines, double ring), poly/poly2/poly3 fill + outline, M-diamond/M-square lines, labels with `ad` line spacing and the black/white text rule; calls `calc_node_bounds` when `updown < 0`. 6 unit tests (integer label offset, highlight colour, dummy node silent).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.8c `GraphEdge.draw` (GraphEdge.java:459).

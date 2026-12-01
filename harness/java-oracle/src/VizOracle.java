@@ -68,6 +68,11 @@ import edu.mit.csail.sdg.parser.CompModule;
 import edu.mit.csail.sdg.parser.CompUtil;
 import edu.mit.csail.sdg.translator.A4Options;
 import edu.mit.csail.sdg.translator.A4Solution;
+import edu.mit.csail.sdg.translator.A4SolutionReader;
+import edu.mit.csail.sdg.translator.A4Tuple;
+import edu.mit.csail.sdg.translator.A4TupleSet;
+import edu.mit.csail.sdg.ast.Func;
+import edu.mit.csail.sdg.alloy4.XMLNode;
 import edu.mit.csail.sdg.translator.TranslateAlloyToKodkod;
 import kodkod.engine.satlab.SATFactory;
 
@@ -1247,6 +1252,99 @@ public class VizOracle {
         return sb.toString();
     }
 
+
+    /**
+     * GUI XML macros (TASKS_GUI G4.1): SimpleGUI writes every zero-argument, relation-valued user function as a
+     * {@code $name} skolem with ID {@code m<K>} in each instance block, and adds unroll blocks for past-time operators
+     * (A4SolutionWriter.writeInstance). Reads alloy-rs's XML with Java's A4SolutionReader and checks, per instance
+     * block, the macro skolems' labels, IDs, private flags and values (Java evaluates each function on the read
+     * instance), and the number of instance blocks. Returns {ok, problems[]}.
+     */
+    static String checkGuiMacros(String als, String xml) {
+        Map<String,Object> d = obj();
+        List<Object> problems = new ArrayList<>();
+        try {
+            CompModule world = CompUtil.parseEverything_fromFile(A4Reporter.NOP, null, als);
+            XMLNode root = new XMLNode(new File(xml));
+            A4Solution sol = A4SolutionReader.read(world.getAllReachableSigs(), root);
+            List<Func> macros = new ArrayList<>();
+            int unrolls = 0;
+            for (Func f : world.getAllReachableUserDefinedFunc())
+                if (f.count() == 0 && f.call().type().hasTuple()) {
+                    macros.add(f);
+                    int dpt = f.getBody().pastDepth();
+                    if (dpt > 0)
+                        unrolls = Math.max(unrolls, dpt);
+                }
+            List<XMLNode> blocks = new ArrayList<>();
+            for (XMLNode sub : root)
+                if (sub.is("instance"))
+                    blocks.add(sub);
+            // the writer's own header values (the read-back solution counts the unroll blocks as trace states)
+            int trace = blocks.isEmpty() ? 1 : Integer.parseInt(blocks.get(0).getAttribute("tracelength"));
+            int loop = trace - (blocks.isEmpty() ? 1 : Integer.parseInt(blocks.get(0).getAttribute("looplength")));
+            int expectedBlocks = trace + unrolls * (trace - loop);
+            if (blocks.size() != expectedBlocks)
+                problems.add("instance blocks: java expects " + expectedBlocks + " (trace " + trace + ", loop " + loop + ", unrolls " + unrolls + "), rust wrote " + blocks.size());
+            for (int state = 0; state < blocks.size() && problems.size() < 20; state++) {
+                List<XMLNode> got = new ArrayList<>();
+                for (XMLNode sub : blocks.get(state))
+                    if (sub.is("skolem") && sub.getAttribute("ID").startsWith("m"))
+                        got.add(sub);
+                if (got.size() != macros.size()) {
+                    problems.add("state " + state + ": java expects " + macros.size() + " macro skolems, rust wrote " + got.size());
+                    continue;
+                }
+                for (int k = 0; k < macros.size(); k++) {
+                    Func f = macros.get(k);
+                    XMLNode g = got.get(k);
+                    String label = f.label;
+                    while (label.length() > 0 && label.charAt(0) == '$')
+                        label = label.substring(1);
+                    label = "$" + label;
+                    String where = "state " + state + " " + label;
+                    if (!label.equals(g.getAttribute("label")))
+                        problems.add(where + ": label rust=" + g.getAttribute("label"));
+                    if (!("m" + k).equals(g.getAttribute("ID")))
+                        problems.add(where + ": ID rust=" + g.getAttribute("ID") + " java=m" + k);
+                    boolean priv = f.isPrivate != null;
+                    if (priv != "yes".equals(g.getAttribute("private")))
+                        problems.add(where + ": private java=" + priv);
+                    java.util.TreeSet<String> want = new java.util.TreeSet<>(), have = new java.util.TreeSet<>();
+                    Object v = sol.eval(f.call(), state);
+                    if (v instanceof A4TupleSet)
+                        for (A4Tuple t : (A4TupleSet) v) {
+                            StringBuilder sb = new StringBuilder();
+                            for (int i = 0; i < t.arity(); i++)
+                                sb.append(i == 0 ? "" : "->").append(t.atom(i));
+                            want.add(sb.toString());
+                        }
+                    for (XMLNode t : g)
+                        if (t.is("tuple")) {
+                            StringBuilder sb = new StringBuilder();
+                            int i = 0;
+                            for (XMLNode a : t)
+                                if (a.is("atom"))
+                                    sb.append(i++ == 0 ? "" : "->").append(a.getAttribute("label"));
+                            have.add(sb.toString());
+                        }
+                    if (!want.equals(have))
+                        problems.add(where + ": value java=" + want + " rust=" + have);
+                }
+            }
+            d.put("ok", problems.isEmpty());
+        } catch (VirtualMachineError ex) {
+            throw ex;
+        } catch (Throwable ex) {
+            d.put("ok", false);
+            problems.add("exception: " + ex);
+        }
+        d.put("problems", problems);
+        StringBuilder sb = new StringBuilder();
+        json(sb, d);
+        return sb.toString();
+    }
+
     // ------------------------------------------------------------------ main
 
     public static void main(String[] args) throws Exception {
@@ -1261,6 +1359,16 @@ public class VizOracle {
                     continue;
                 String[] p = line.split("\t", -1);
                 out.println(vizCase(p[0], p[1], Integer.parseInt(p[2]), p[3], p.length > 4 ? p[4] : "-"));
+            }
+            return;
+        }
+        if (args.length >= 1 && args[0].equals("--check-gui-macros")) {
+            BufferedReader br = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+            for (String line; (line = br.readLine()) != null;) {
+                if (line.trim().isEmpty())
+                    continue;
+                String[] p = line.split("	", -1);
+                out.println(checkGuiMacros(p[0], p[1]));
             }
             return;
         }

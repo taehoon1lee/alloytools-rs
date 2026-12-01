@@ -12,6 +12,7 @@
        then runs the full gates (CLI, then GUI/visualizer):
          python harness/check.py --gate --update-best
          python harness/check_viz.py --gate --update-best --no-build
+         python harness/check_xml.py --gate --update-best --no-build
        - pass  -> baselines (harness/results/best.json, viz_best.json) updated and committed
        - fail  -> the iteration's commits are saved on branch rejected/iter-NNN-*, HEAD is reset to the
                   pre-iteration commit, and loop/LAST_REJECTED.md explains why (next iteration reads it)
@@ -60,12 +61,12 @@ $Protected = @(
     "harness/check.py", "harness/corpus.py", "harness/gen_golden.py", "harness/setup.py",
     "harness/corpus.json", "harness/quick.txt", "harness/SCHEMA.md",
     "harness/golden_viz", "harness/viz", "harness/viz_common.py", "harness/check_viz.py", "harness/gen_golden_viz.py",
-    "harness/SCHEMA_VIZ.md", "harness/test_viz_harness.py",
+    "harness/SCHEMA_VIZ.md", "harness/test_viz_harness.py", "harness/check_xml.py",
     "loop/PROMPT.md", "loop/PROMPT_PERF.md", "loop/PROMPT_GUI.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
 )
 
 # Baselines only grow through the driver's own `--update-best`: any edit by the agent is undone before the gates.
-$Baselines = @("harness/results/best.json", "harness/results/viz_best.json")
+$Baselines = @("harness/results/best.json", "harness/results/viz_best.json", "harness/results/xml_best.json")
 # Rust code must never read the answers or run the Java oracle (comments naming oracle classes are fine; reading the
 # Java-made inputs under harness/viz/inputs in tests is fine too).
 $AuditPattern = 'harness/golden|golden_viz|golden_count|cases\.json|java-oracle|Command::new\(.java'
@@ -121,6 +122,12 @@ if (-not (Test-Path "harness\results\best.json") -and -not $NoGate) {
     & python harness/check.py --update-best | Select-Object -First 12
     Invoke-Git add -A | Out-Null
     Invoke-Git commit -qm "loop: initial baseline" | Out-Null
+}
+if (-not (Test-Path "harness\results\xml_best.json") -and -not $NoGate) {
+    Write-Log "creating initial GUI XML baseline"
+    & python harness/check_xml.py --update-best | Select-Object -First 12
+    Invoke-Git add -A | Out-Null
+    Invoke-Git commit -qm "loop: initial GUI XML baseline" | Out-Null
 }
 if (-not (Test-Path "harness\results\viz_best.json") -and -not $NoGate) {
     Write-Log "creating initial GUI baseline"
@@ -194,13 +201,18 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
                 $vizGate = & python harness/check_viz.py --gate --update-best --no-build 2>&1 | ForEach-Object { "$_" }
                 $vizRc = $LASTEXITCODE
                 $gate = @($gate) + @("", "--- GUI gate (harness/check_viz.py) ---") + @($vizGate)
+                if ($vizRc -eq 0) {
+                    $xmlGate = & python harness/check_xml.py --gate --update-best --no-build 2>&1 | ForEach-Object { "$_" }
+                    $vizRc = $LASTEXITCODE
+                    $gate = @($gate) + @("", "--- GUI XML gate (harness/check_xml.py) ---") + @($xmlGate)
+                }
             }
         }
         if ($gateRc -ne 0 -or $build -or $vizRc -ne 0) {
             $branch = "rejected/iter-$tag-$stamp"
             Invoke-Git branch -f $branch HEAD | Out-Null
             Invoke-Git reset -q --hard $before | Out-Null
-            $why = if ($audit) { "crates/ reference harness answers or the Java oracle" } elseif ($build) { "cargo build failed" } elseif ($gateRc -ne 0) { "regression vs harness/results/best.json" } else { "GUI regression vs harness/results/viz_best.json (or check_viz.py failed)" }
+            $why = if ($audit) { "crates/ reference harness answers or the Java oracle" } elseif ($build) { "cargo build failed" } elseif ($gateRc -ne 0) { "regression vs harness/results/best.json" } else { "GUI regression vs harness/results/viz_best.json or xml_best.json (or check_viz.py / check_xml.py failed)" }
             $body = @("# Last iteration was REJECTED and reverted by the driver",
                 "Iteration $i ($stamp). Its commits are kept on branch ``$branch`` (inspect with ``git log $branch`` / ``git diff $before $branch``).",
                 "Reason: $why", "", "Gate output (head):", '```') + ($gate | Select-Object -First 80) + @('```',

@@ -139,7 +139,11 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
       order (outs, then selfs), then node bodies, then the legend box (GRAY RoundRectangle2D, bold entries). Highlight branch not ported
       (no selection in the viewer yet). `viz_cmd::run_case` emits the `draw` section. Draw 849/849.
 
-## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
+## G4 — Instance XML parity for the GUI
+Judge (added 2026-12-01): `python harness/check_xml.py` — for every SAT command, Java reads `alloy-rs exec --xml F
+--gui-macros` and checks the `$name` macro skolems (labels incl. the module alias, e.g. `$timeOrder/first`; IDs
+`m<K>`; private flags; values per instance block, evaluated by Java) and the number of instance blocks. Java's own
+GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened modules lack their `alias/` prefix). (layer A, `crates/alloy-translate/src/xml.rs`)
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.

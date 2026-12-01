@@ -90,9 +90,12 @@ fn commands(world: &alloy_core::World) -> Vec<CommandDto> {
         .collect()
 }
 
-/// Parses and type-checks the editor text of `path` (opened modules are read from disk).
+/// Parses and type-checks the editor text of `path` (opened modules are read from disk). Like Java (and the
+/// CLI's `load_type_error`), a load-time type error rejects the whole file: no commands are offered.
 pub fn analyze(path: &Path, text: &str) -> Analysis {
-    match alloy_core::parse_everything_from_text(path, text) {
+    let checked = alloy_core::parse_everything_from_text(path, text)
+        .and_then(|world| alloy_translate::check_types(&world).map(|()| world));
+    match checked {
         Ok(world) => Analysis { commands: commands(&world), error: None },
         Err(e) => Analysis { commands: Vec::new(), error: Some((&e).into()) },
     }
@@ -174,6 +177,22 @@ mod tests {
         assert_eq!(e.kind, "syntax_error");
         assert!(e.line >= 2, "{e:?}");
         assert!(a.commands.is_empty());
+    }
+
+    #[test]
+    fn analyze_reports_load_time_type_errors_like_the_cli() {
+        // a file-level type error (golden status type_error): no commands, error kind type_error
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/models/utilities/types/sequniv.als");
+        if let Ok(text) = std::fs::read_to_string(&p) {
+            let a = on_analyzer_stack(move || analyze(&p, &text)).unwrap();
+            assert_eq!(a.error.as_ref().map(|e| e.kind.as_str()), Some("type_error"), "{a:?}");
+            assert!(a.commands.is_empty());
+        }
+        // and a type error the parser accepts: an undefined name in a fact
+        let p = model("software-abstractions-book/chapter2/addressBook2a.als");
+        let text = format!("{}\nfact {{ no undefinedName }}\n", std::fs::read_to_string(&p).unwrap());
+        let a = on_analyzer_stack(move || analyze(&p, &text)).unwrap();
+        assert_eq!(a.error.map(|e| e.kind), Some("type_error".to_string()));
     }
 
     #[test]

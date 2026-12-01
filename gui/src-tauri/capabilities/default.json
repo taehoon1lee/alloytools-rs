@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: core APIs and the open/save file dialogs (app commands are allowed by default)",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default"]
+  "permissions": ["core:default", "core:window:allow-destroy", "dialog:default"]
 }

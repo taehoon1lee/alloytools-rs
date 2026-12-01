@@ -62,7 +62,7 @@ $out = $p.StandardOutput.ReadToEndAsync()
 $err = $p.StandardError.ReadToEndAsync()
 if (-not $p.WaitForExit($TimeoutSec * 1000)) {
     $p.Kill($true)
-    Fail "no exit within $TimeoutSec s (window up but the UI never reported?)"
+    Fail "no exit within $TimeoutSec s (the UI never reported, or the close guard kept the window open)"
 }
 $p.WaitForExit()
 $lines = $out.Result -split "`r?`n"

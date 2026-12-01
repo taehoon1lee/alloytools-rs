@@ -100,7 +100,8 @@ fn parse_args(argv: &[String]) -> Result<Option<Args>, String> {
 #[derive(Debug, Clone, PartialEq)]
 enum Tok {
     Word(String),
-    Num(u32),
+    /// value, `L` suffix (32-bit in raw data)
+    Num(u32, bool),
     Str(String),
     Open,
     Close,
@@ -178,7 +179,7 @@ fn lex(src: &str) -> Result<Vec<Tok>, String> {
                     i += 1;
                 }
                 let t: String = c[start..i].iter().collect();
-                out.push(Tok::Num(parse_num(&t)?));
+                out.push(Tok::Num(parse_num(&t)?, t.ends_with(['L', 'l'])));
             }
             _ if ch.is_alphanumeric() || ch == '_' => {
                 let start = i;
@@ -291,7 +292,7 @@ impl Parser<'_> {
     }
     fn num(&mut self) -> Result<u32, String> {
         match self.next() {
-            Some(Tok::Num(n)) => Ok(n),
+            Some(Tok::Num(n, _)) => Ok(n),
             other => Err(format!("expected a number, found {other:?}")),
         }
     }
@@ -338,7 +339,7 @@ impl Parser<'_> {
                 }
             }
             let name = match t {
-                Tok::Num(n) => Id::Ord(u16::try_from(n).map_err(|_| format!("resource id {n} too large"))?),
+                Tok::Num(n, _) => Id::Ord(u16::try_from(n).map_err(|_| format!("resource id {n} too large"))?),
                 Tok::Word(w) => Id::name(&w),
                 Tok::Str(s) => Id::name(&s),
                 other => return Err(format!("expected a resource name, found {other:?}")),
@@ -357,8 +358,8 @@ impl Parser<'_> {
                 }
                 Tok::Word(w) if w.eq_ignore_ascii_case("RT_MANIFEST") => self.user(Id::Ord(RT_MANIFEST), name)?,
                 Tok::Word(w) if w.eq_ignore_ascii_case("RCDATA") => self.user(Id::Ord(RT_RCDATA), name)?,
-                Tok::Num(n) => self.user(Id::Ord(u16::try_from(n).map_err(|_| format!("type {n} too large"))?), name)?,
-                Tok::Word(w) if w.chars().all(|c| c.is_ascii_uppercase() || c == '_') && is_unsupported_keyword(&w) => {
+                Tok::Num(n, _) => self.user(Id::Ord(u16::try_from(n).map_err(|_| format!("type {n} too large"))?), name)?,
+                Tok::Word(w) if is_unsupported_keyword(&w.to_ascii_uppercase()) => {
                     return Err(format!("unsupported resource statement {w}"))
                 }
                 Tok::Word(w) => self.user(Id::name(&w), name)?,
@@ -394,7 +395,8 @@ impl Parser<'_> {
                         Some(Tok::Comma) => {}
                         // raw-data strings are not NUL-terminated (rc.exe semantics)
                         Some(Tok::Str(s)) => data.extend_from_slice(s.as_bytes()),
-                        Some(Tok::Num(n)) => data.extend_from_slice(&(n as u16).to_le_bytes()),
+                        Some(Tok::Num(n, true)) => data.extend_from_slice(&n.to_le_bytes()),
+                        Some(Tok::Num(n, false)) => data.extend_from_slice(&(n as u16).to_le_bytes()),
                         other => return Err(format!("unexpected {other:?} in raw data block")),
                     }
                 }
@@ -512,7 +514,7 @@ impl Parser<'_> {
                                 is_text = Some(true);
                                 text.push_str(&s);
                             }
-                            Some(Tok::Num(n)) if is_text != Some(true) => {
+                            Some(Tok::Num(n, _)) if is_text != Some(true) => {
                                 is_text = Some(false);
                                 words.extend_from_slice(&(n as u16).to_le_bytes());
                             }
@@ -832,7 +834,7 @@ VALUE "Translation", 0x0, 0x04b0
     #[test]
     fn strings_unescape_like_rc() {
         assert_eq!(lex(r#""a""b" "C:\\x\\y""#).unwrap(), vec![Tok::Str("a\"b".into()), Tok::Str("C:\\x\\y".into())]);
-        assert_eq!(lex("0x3f 12L BEGIN END").unwrap(), vec![Tok::Num(0x3f), Tok::Num(12), Tok::Open, Tok::Close]);
+        assert_eq!(lex("0x3f 12L BEGIN END").unwrap(), vec![Tok::Num(0x3f, false), Tok::Num(12, true), Tok::Open, Tok::Close]);
         assert!(lex("#include <windows.h>").is_err());
     }
 
@@ -906,7 +908,11 @@ VALUE "Translation", 0x0, 0x04b0
         let type_dir = (rd32(&sec, 16 + 4) & 0x7fff_ffff) as usize;
         assert_eq!((rd16(&sec, type_dir + 12), rd16(&sec, type_dir + 14)), (1, 1));
         assert!(rd32(&sec, type_dir + 16) & 0x8000_0000 != 0); // the named entry comes first
-        let p = Parser { toks: lex("1 DIALOG { }").unwrap(), pos: 0, base: Path::new("."), include: &[], lang: 0, next_icon: 1, out: vec![] };
-        assert!(p.run().is_err());
+        for bad in ["1 DIALOG { }", "1 dialog { }", "1 StringTable { }"] {
+            let p = Parser { toks: lex(bad).unwrap(), pos: 0, base: Path::new("."), include: &[], lang: 0, next_icon: 1, out: vec![] };
+            assert!(p.run().is_err(), "{bad}");
+        }
+        let res = parse("1 RCDATA { 0x12345678L, 7 }");
+        assert_eq!(res[0].data, vec![0x78, 0x56, 0x34, 0x12, 7, 0]);
     }
 }

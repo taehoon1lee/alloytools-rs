@@ -9,16 +9,24 @@ mod backend;
 
 use backend::{Analysis, ErrorDto, RunDto};
 use std::path::PathBuf;
+use tauri::Manager;
 
 fn smoke() -> bool {
     std::env::var_os("ALLOY_GUI_SMOKE").is_some()
 }
 
+/// Smoke mode: close the window the way a user does, so the UI's close guard (`onCloseRequested`, which needs
+/// the `core:window:allow-destroy` permission) is exercised too; if it blocks, smoke.ps1 times out.
 fn exit_soon(app: &tauri::AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(300));
-        handle.exit(0);
+        match handle.get_webview_window("main") {
+            Some(w) => {
+                let _ = w.close();
+            }
+            None => handle.exit(0),
+        }
     });
 }
 

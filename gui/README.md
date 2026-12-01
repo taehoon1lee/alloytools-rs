@@ -20,8 +20,10 @@ gui/
 
 What the app does today (G5.2): open/save `.als` files, Alloy syntax highlighting, live analysis (command list
 or the first syntax/type error, with the cursor moved to it), Execute per command on the **editor text**
-(unsaved changes included, like Java's `text.takeSnapshot()`), Java's verdict sentence, and the instance as
-text per state (temporal traces get a state selector). Not yet: the graph visualizer (needs `crates/alloy-viz`,
+(unsaved changes included, like Java's `text.takeSnapshot()`; the text is re-analyzed first and the command is
+matched by label), Java's verdict sentence, the instance as text per state (temporal traces get a state
+selector), and a prompt before unsaved changes are discarded by Open or by closing the window. The webview runs
+under a strict CSP without the global `__TAURI__` object. Not yet: the graph visualizer (needs `crates/alloy-viz`,
 TASKS_GUI G1–G3), Next instance (`Solution::next` is not ported), Stop/timeout of a running command, several
 tabs, themes.
 
@@ -34,7 +36,8 @@ pwsh -File gui/smoke.ps1 -Model reference/models/logic/syllogism/syllogism.als
 . gui/env.ps1; cd gui/src-tauri; cargo test                     # backend unit tests
 ```
 Smoke mode (`ALLOY_GUI_SMOKE=1`, `ALLOY_GUI_SMOKE_MODEL=<file>`): the UI opens the model, analyzes it and executes
-command 0 through the same functions a click runs, reports, and the app exits. `smoke.ps1` passes when the report
+command 0 through the same functions a click runs, reports, and the window is closed like a user would (so the
+close guard and its `core:window:allow-destroy` permission are exercised). `smoke.ps1` passes when the report
 is complete and agrees with `target/release/alloy-rs exec` on command count, label and SAT/UNSAT.
 Requirements: rustup `stable-x86_64-pc-windows-gnu` (+ the `llvm-tools` component, installed by env.ps1 on first
 use), the WebView2 runtime (part of Windows 11), Node.js + npm (front-end build only).

@@ -325,3 +325,7 @@
   (needs `lib::Instance` = per-state maps, which `exact/instance.rs` already renders) + `eval::eval_expr(model, env, RExpr, st)`;
   `temporal::past_depth(model, expr)`. `sema::Func` has `label`, `nparams`, `is_private`, `module`, `ret`, `body`.
   `tools/xml_check` has no gui-macros mode yet (G4.1d).
+
+- G4.1b (`gui_macros.rs`): tuples come from the solved `Instance` (`execute_command` with `want_instance`) + `TraceEnv::from_instance`, the same
+  path `verify_instance` uses. Pitfall for tests: `run {} for 2` on `sig A {}` yields zero atoms; use `run { some A }`. Skolem `<types>` (Java
+  `type.merge` growth) are NOT computed yet; G4.1d must add them before emitting `<skolem>` elements.

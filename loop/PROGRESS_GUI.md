@@ -283,3 +283,8 @@ Next: G4.1a `gui_macro_funcs` candidate list with unit tests.
 `gui_macro_funcs(modules, model)` = `writeInstance` filter over `getAllReachableUserDefinedFunc` (`getHelper` order: root, then opens depth-first, each module once; `util/integer` skipped). Keeps `nparams==0` and return type `hasTuple()` (new `jtype::func_return_types`); label `$` + stripped name; `is_private`. 3 unit tests.
 Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no XML output change yet).
 Next: G4.1b per-state tuples for each candidate (`TraceEnv::from_instance` + `eval_expr`, Java `writeExpr`).
+
+## 2026-12-01 G4.1b — per-state tuples (`alloy-translate/src/gui_macros.rs`)
+`gui_macro_tuples(model, env, cands)` evaluates each candidate as `RExpr::Call(f, [])` per state via `eval_expr` on a `TraceEnv`; rows become atom names (Int results = unary Int atom). 2 unit tests (`execute_command` on `run { some A }`, and an `Int` function).
+Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate exit 0; CLI gate no regressions; cargo test green; no XML output change yet).
+Next: G4.1c `pastDepth` unrolls and the instance count, then G4.1d (`<types>` for skolems + `--gui-macros`).

@@ -1,11 +1,62 @@
 //! Port of the function selection behind the GUI's `$name` skolems: `A4SolutionWriter.writeInstance` (the
 //! `extraSkolems` loops) fed with `CompModule.getAllReachableUserDefinedFunc()` (`SimpleReporter.writeXML`).
 //!
-//! G4.1a: candidate list only. Tuples per state (G4.1b) and `pastDepth` unrolls (G4.1c) come later.
+//! G4.1a: candidate list. G4.1b: per-state tuples (`gui_macro_tuples`). `pastDepth` unrolls (G4.1c) and the
+//! XML emission with `<types>` (G4.1d) come later.
 
+use crate::eval::{eval_expr, AtomIdx, TraceEnv, Value};
+use alloy_core::error::{AlloyError, ErrorKind};
 use alloy_core::jtype;
 use alloy_core::loader::LoadedModule;
-use alloy_core::sema::{FuncId, Model};
+use alloy_core::sema::{FuncId, Model, RExpr};
+
+/// G4.1b: tuples of each candidate at each trace state, as atom names (the rows `writeExpr` prints).
+/// `out[c][st]` is the tuple list of `cands[c]` at state `st`.
+/// Java: `A4Solution.eval(ExprCall, st)`; an `Int` result is a unary tuple of the Int atom.
+pub fn gui_macro_tuples(
+    model: &Model,
+    env: &TraceEnv,
+    cands: &[GuiMacroFunc],
+) -> Result<Vec<Vec<Vec<Vec<String>>>>, AlloyError> {
+    let mut out = Vec::with_capacity(cands.len());
+    for c in cands {
+        let mut per_state = Vec::with_capacity(env.states.len());
+        for st in 0..env.states.len() {
+            let v = eval_expr(model, env, &RExpr::Call(c.func, Vec::new()), st)
+                .map_err(|e| AlloyError::new(ErrorKind::Other, None, e.message))?;
+            per_state.push(value_tuples(env, &v, &c.label)?);
+        }
+        out.push(per_state);
+    }
+    Ok(out)
+}
+
+fn value_tuples(env: &TraceEnv, v: &Value, label: &str) -> Result<Vec<Vec<String>>, AlloyError> {
+    let atoms = &env.universe.atoms;
+    let name = |a: AtomIdx| -> Result<String, AlloyError> {
+        atoms.get(a.0 as usize).cloned().ok_or_else(|| {
+            AlloyError::new(ErrorKind::Other, None, format!("{label}: atom index {} out of range", a.0))
+        })
+    };
+    match v {
+        Value::Rel(r) => r
+            .tuples
+            .iter()
+            .map(|t| t.iter().map(|&a| name(a)).collect::<Result<Vec<_>, _>>())
+            .collect(),
+        Value::Int(i) => {
+            let a = env.universe.int_atom.get(i).copied().ok_or_else(|| {
+                AlloyError::new(ErrorKind::Other, None, format!("{label}: no atom for integer {i}"))
+            })?;
+            Ok(vec![vec![name(a)?]])
+        }
+        Value::Bool(_) => Err(AlloyError::new(
+            ErrorKind::Other,
+            None,
+            format!("{label}: boolean value has no tuples"),
+        )),
+    }
+}
 
 /// One zero-argument, relation-valued user function that the GUI writes as a `$label` skolem.
 #[derive(Debug, Clone, PartialEq)]
@@ -113,5 +164,51 @@ mod tests {
         let (mods, model) = load(&[("m.als", "pred p {}\nfun n : Int { 1 }\n")]);
         let got: Vec<String> = gui_macro_funcs(&mods, &model).into_iter().map(|g| g.label).collect();
         assert_eq!(got, vec!["$n".to_string()]);
+    }
+
+    /// Solves command 0 and builds the trace environment the way `verify_instance` does.
+    fn solve_env(src: &str) -> (Model, TraceEnv, alloy_core::World) {
+        let (_mods, _model) = load(&[("m.als", src)]);
+        let dir = std::env::temp_dir().join(format!("alloy_rs_gui_tuples_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("t{}.als", src.len()));
+        std::fs::write(&path, src).unwrap();
+        let world = parse_everything_from_file(&path).unwrap();
+        let model = alloy_core::sema::build(&world.modules).unwrap();
+        let opt = crate::Options { want_instance: true, ..Default::default() };
+        let sol = crate::execute_command(&world, 0, &opt).unwrap();
+        assert!(sol.sat);
+        let inst = sol.instance.expect("instance");
+        let env = TraceEnv::from_instance(&model, 0, &inst, &opt).unwrap();
+        (model, env, world)
+    }
+
+    #[test]
+    fn tuples_of_relation_function_match_its_sig_atoms() {
+        let src = "sig A {}
+fun f : set A { A }
+run { some A } for 2
+";
+        let (model, env, world) = solve_env(src);
+        let cands = gui_macro_funcs(&world.modules, &model);
+        let got = gui_macro_tuples(&model, &env, &cands).unwrap();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].len(), 1);
+        let mut names: Vec<String> = got[0][0].iter().map(|t| t[0].clone()).collect();
+        names.sort();
+        assert_eq!(names.len(), 2);
+        assert!(names.iter().all(|n| n.starts_with("A$")), "{names:?}");
+    }
+
+    #[test]
+    fn int_function_gives_unary_int_atom_tuples() {
+        let src = "fun n : Int { 1 }
+run {} for 2
+";
+        let (model, env, world) = solve_env(src);
+        let cands = gui_macro_funcs(&world.modules, &model);
+        let got = gui_macro_tuples(&model, &env, &cands).unwrap();
+        let one = env.universe.atoms[env.universe.int_atom[&1].0 as usize].clone();
+        assert_eq!(got[0][0], vec![vec![one]]);
     }
 }

@@ -111,7 +111,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
         skip `util/integer`, per-module `funcs` in LinkedHashMap insertion order) filtered by `count()==0` and return
         type `hasTuple()`; label: strip leading `$`, prefix `$`; `private` flag from `isPrivate`. Unit tests only.
         Needs: module order (`alloy_core::World.modules`, `Func.module`), `hasTuple` on the return type.
-  - [ ] G4.1b Per-state tuples: for each candidate and state `st`, `TraceEnv::from_instance` + `eval::eval_expr(model, env,
+  - [x] G4.1b (2026-12-01, `gui_macros.rs::gui_macro_tuples`, 2 unit tests via `execute_command` + `TraceEnv`) Per-state tuples: for each candidate and state `st`, `TraceEnv::from_instance` + `eval::eval_expr(model, env,
         RExpr::Call(fid, []), st)` (Java `writeExpr`: grow the `<types>` by `type.merge` while `expr.minus(sum)` is non-empty;
         ExprCall stops the loop at once). Emit `<skolem label="$f" ID="mK">` after the normal skolems, within each `<instance>`.
   - [ ] G4.1c `pastDepth` unrolls: `unrolls = max(pastDepth(body))`, instance count

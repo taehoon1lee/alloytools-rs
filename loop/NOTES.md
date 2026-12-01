@@ -473,3 +473,8 @@
   Next step (concrete): write a scratch Java class under `tmp/` (NOT in harness/), compile against
   `reference/bin/org.alloytools.alloy.dist.jar`, call `CompUtil.parseEverything_fromFile` on checkFixedSize.als and print
   `root.find(new Pos(file, 3, col, 3, col))` (+ its class, pos, referenced()) for cols 20 and 45 of line 3; then decide the rule.
+- (G5.4f-2) `Sig.explain()` field lines: `Util.tailThis(type.join(f.type).toString())`, where `type` is the sig's own
+  type. The field's label is printed as the bare name (`address`), not `this/...`. `Type.toString()` folds first
+  (`Type.fold`: tuples whose column is the full set of direct subsigs of an abstract parent merge into the parent),
+  so `{Addr, Name}` for `address: set Addr+Name`. `sema::build` is re-run inside hover for sigs with fields, because
+  `comp_module` drops the sema model; if hover gets slow, keep the model in the cached `World`.

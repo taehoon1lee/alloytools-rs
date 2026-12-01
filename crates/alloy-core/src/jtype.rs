@@ -685,3 +685,106 @@ This cannot be a correct call to {name}."
     }
     result
 }
+
+impl Hier<'_> {
+    /// Java `Type.fold()` helper `fold(entries, a, i)`: when `a[i]`'s abstract parent has no children left
+    /// outside `entries`, drop the sibling tuples and return `a` with `a[i]` replaced by the parent.
+    // Java: Type.fold (private static fold(ArrayList, List, int))
+    fn fold_at(&self, entries: &mut Vec<Vec<SigId>>, a: &[SigId], i: usize) -> Option<Vec<SigId>> {
+        let parent = self.parent(a[i])?;
+        if parent == SIG_UNIV {
+            return None;
+        }
+        let mut subs: Vec<SigId> = (0..self.model.sigs.len() as SigId).filter(|&s| self.parent(s) == Some(parent)).collect();
+        let mut to_delete: Vec<Vec<SigId>> = Vec::new();
+        for b in entries.iter().rev() {
+            if b.len() != a.len() {
+                continue;
+            }
+            for j in 0.. {
+                if j >= b.len() {
+                    to_delete.push(b.clone());
+                    if let Some(p) = subs.iter().position(|&s| s == b[i]) {
+                        subs.remove(p);
+                    }
+                    break;
+                }
+                if i == j && self.parent(b[j]) != Some(parent) {
+                    break;
+                }
+                if i != j && b[j] != a[j] {
+                    break;
+                }
+            }
+        }
+        if let Some(p) = subs.iter().position(|&s| s == a[i]) {
+            subs.remove(p);
+        }
+        if !subs.is_empty() {
+            return None;
+        }
+        entries.retain(|e| !to_delete.contains(e));
+        if let Some(p) = entries.iter().position(|e| e.as_slice() == a) {
+            entries.remove(p);
+        }
+        let mut folded = a.to_vec();
+        folded[i] = parent;
+        Some(folded)
+    }
+
+    /// `Type.fold()`: merge every product tuple whose column is the full set of direct subsigs of an abstract sig.
+    // Java: Type.fold
+    pub fn fold(&self, entries: &[Vec<SigId>]) -> Vec<Vec<SigId>> {
+        let mut e: Vec<Vec<SigId>> = Vec::new();
+        for xx in entries {
+            let mut x = xx.clone();
+            loop {
+                let n = x.len();
+                let mut changed = false;
+                let mut i = 0;
+                while i < n {
+                    let bt = x[i];
+                    let abstract_parent = match self.parent(bt) {
+                        Some(p) if p != SIG_UNIV && self.model.sigs[p as usize].is_abstract => true,
+                        _ => false,
+                    };
+                    if abstract_parent {
+                        if let Some(folded) = self.fold_at(&mut e, &x, i) {
+                            x = folded;
+                            changed = true;
+                            continue; // Java: i-- then i++ re-examines the same column
+                        }
+                    }
+                    i += 1;
+                }
+                if !changed {
+                    break;
+                }
+            }
+            e.push(x);
+        }
+        e
+    }
+
+    /// `Type.toString()` (labels keep their `this/` prefix; callers strip it like `Util.tailThis`).
+    // Java: Type.toString
+    pub fn type_to_string(&self, t: &JType) -> String {
+        let parts: Vec<String> = self
+            .fold(&t.entries)
+            .iter()
+            .map(|r| r.iter().map(|&s| self.model.sigs[s as usize].label.as_str()).collect::<Vec<_>>().join("->"))
+            .collect();
+        format!("{{{}}}", parts.join(", "))
+    }
+}
+
+/// Java `Sig.explain` line for one field: `Util.tailThis(type.join(f.type).toString())`, where `type` is the
+/// sig's own type. `None` when the model does not know the field.
+// Java: Sig.explain (realFields loop)
+pub fn field_join_text(model: &Model, sig: SigId, field: FieldId) -> Option<String> {
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    let ft = t.field(field)?;
+    let h = Hier { model };
+    let joined = h.join(&h.make(sig), &ft);
+    Some(h.type_to_string(&joined).replace("this/", ""))
+}

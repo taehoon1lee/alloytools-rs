@@ -468,3 +468,10 @@ Score unchanged: definition quick 380/408 (lsp_best.json untouched). Next: find 
 Read Java `CompModule.visitExpressionsResilient`/`find`, `CompUtil.parseRecursively` (setResolvedFilePath) and `addOpen` alias keying; ruled out sig-visit exception and duplicate aliases as causes (details in loop/NOTES.md LSP).
 Score unchanged: definition quick 380/408, full 4151/4444. lsp_best.json untouched.
 Next: scratch Java probe of `CompModule.find` on checkFixedSize line 3 (tmp/, not harness), then the naive rule or G5.4e-4.
+
+## 2026-12-02 G5.4f-2 — hover for sigs with fields (alloy-lsp hover.rs, alloy-core jtype.rs)
+`Sig.explain` now prints ` {
+ name : type,
+}` per field; the type is `Type.join(sig type, field type)` printed with `Type.fold` + `toString`, `this/` stripped (`jtype.rs` `field_join_text`, `Hier::fold`). The model is rebuilt by `sema::build` only for sigs that have fields.
+Score: hover quick 150 -> 191/408; full 1713 -> 2129/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: G5.4f-3 fields / funs / asserts hover (`Field.explain`, `Func.explain`), then G5.4g references.

@@ -114,7 +114,9 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | Java | Rust |
 |---|---|
 | `AlloyTextDocumentService.hover` (sig references) | `crates/alloy-lsp/src/hover.rs` `hover` (G5.4f-1) |
-| `Sig.explain()` (field-less sigs) | `crates/alloy-lsp/src/hover.rs` `sig_explain` |
+| `Sig.explain()` (sigs, incl. realFields loop) | `crates/alloy-lsp/src/hover.rs` `sig_explain` |
+| `Type.join(f.type)` + `Type.toString()` of a field line | `crates/alloy-core/src/jtype.rs` `field_join_text` |
+| `Type.fold()` / `fold(entries, a, i)` | `crates/alloy-core/src/jtype.rs` `Hier::fold`, `Hier::fold_at` |
 | `Expr.referenced()` for a sig name | `crates/alloy-core/src/resolve.rs` `resolve_at` + `sig_decl_of_name` |
 
 ## LSP (definition)

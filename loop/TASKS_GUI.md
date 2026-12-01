@@ -250,7 +250,10 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
   - [~] DEFERRED by the environment builder (2026-12-02; ~40 steps, two iterations without progress): do it after G5.4i. G5.4e-3c (2026-12-02 attempt reverted: naive rule regresses checkFixedSize#34; re-read 2026-12-02 narrowed the Java facts; next = scratch Java probe of `find()` in NOTES LSP) `open util/ordering` path words (e.g. `util` in `open util/ordering[Process] as po`, quick `models/algorithms/election/stable_ringlead` #31) answer `<lib>/util/ordering.als` 0:0-0:1 in Java (module `Pos` quirk); reproduce from Java source before implementing.
   - [~] DEFERRED (2026-12-02, resolution mode 2; do it after G5.4i). G5.4e-4 definition answers in `models/ietf-rfcs/rfc7617-BasicAuth/basic-auth` and `models/utilities/types/integer` (~73 `$.notes` steps: Java rejects them under resolution mode 2), and 24 steps where only the diagnostic `range.end` differs (`natural`).
   - [x] G5.4f-1 (2026-12-02) hover for sig references without fields: `alloy-lsp/src/hover.rs` (`Sig.explain()`: abstract/lone/one/some + `sig <name>`), `alloy-core/src/resolve.rs` `sig_decl_of_name`. hover 1345 -> 1713/4444 full. Left: sigs with fields (type printing), fields, funs/preds, asserts, macros, ExprBad/ExprConstant.
-- [ ] G5.4f hover (split; G5.4f-1 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
+  - [x] G5.4f-2 (2026-12-02) hover for sigs with fields: `alloy-lsp/src/hover.rs` `sig_explain` (` {
+ <field> : <type>,
+}` realFields loop) + `alloy-core/src/jtype.rs` `field_join_text` (`Type.join` of the sig type with the field type, `Type.fold` port, `Type.toString`). hover 1713 -> 2129/4444 full. Left: fields, funs/preds, asserts, macros, ExprBad/ExprConstant.
+- [ ] G5.4f hover (split; G5.4f-1 and G5.4f-2 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...
 ```".

@@ -60,7 +60,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `CORE/translator/A4SolutionReader.java` (object side: parseSig atom closure, field/skolem columns + tuple sets) | 525 | `crates/alloy-viz/src/solution.rs` | ported (G1.3b): `build_states` → per-state sigs (index-based parents, closure atoms), fields, skolems |
 | `CORE/translator/A4Solution.java` (`rename`, `isOrder`: atom names `Sig$i` run by the reader's `solve`) | — | `crates/alloy-viz/src/rename.rs` | ported (G1.4b-4b): sig atoms renamed children-first, chain order from `next`/`prev` fields; no `unused` atoms yet |
 | `CORE/translator/A4SolutionReader.java` (XML side) | 525 | `crates/alloy-viz/src/raw.rs` | partial (G1.3a): header, sigs/fields/skolems/tuples per state, Java validation; object side (G1.3b) in `solution.rs` |
-| `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | — | projection over top-level types |
+| `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | `alloy-viz/src/projection.rs` | projection over top-level types (model + instance) |
 | `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |
 | `VIZ/StaticThemeReaderWriter.java` | 628 | — | `.thm` files |
 | `VIZ/Magic{Layout,Color,Util}.java` | 696 | — | "Magic Layout" button |

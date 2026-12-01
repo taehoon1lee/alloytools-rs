@@ -93,12 +93,28 @@ fn run_case(a: &VizArgs) -> CaseOutput {
             return out;
         }
     };
-    // Only the default theme without a projection is ported so far (theme maps: G1.6, projection: G1.5).
-    if a.theme != "default" || !a.project.is_empty() {
+    // Only the default theme is ported so far (theme maps: G1.6).
+    if a.theme != "default" {
         out.error = Some(("unsupported".into(), "model".into(), "visualizer (alloy4viz/alloy4graph) not ported yet".into()));
         return out;
     }
-    out.sections.insert("model".into(), model_section(&inst));
+    // Java: VizOracle.vizCase: an unknown projection type is an IllegalArgumentException (stage model).
+    let mut wanted: Vec<alloy_viz::AlloyType> = Vec::new();
+    for name in &a.project {
+        match inst.model.type_by_name(name) {
+            Some(t) => wanted.push(t.clone()),
+            None => {
+                out.error =
+                    Some(("IllegalArgumentException".into(), "model".into(), format!("projection type not in the model: {name}")));
+                return out;
+            }
+        }
+    }
+    // Java: VizState.project per type (non-top-level / var types silently ignored), then makeProjection.
+    let projected = alloy_viz::projection::project_types(&inst, &wanted);
+    let proj = alloy_viz::projection::make_projection(&inst, &projected);
+    let pinst = alloy_viz::projection::project_instance(&inst, &proj);
+    out.sections.insert("model".into(), model_section(&inst, &projected, &proj, &pinst));
     out
 }
 
@@ -119,16 +135,21 @@ fn load_instance(
     alloy_viz::instance_reader::read_instance(&raw, &states, state, raw.header.is_meta)
 }
 
-/// Java `VizState` without a theme/projection: the `model` section of the SCHEMA_VIZ.md.
-fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
+/// Java `VizState` with the default theme: the `model` section of SCHEMA_VIZ.md. `original_types`
+/// describe the unprojected instance; every other list describes the projected instance `pinst`.
+fn model_section(
+    inst: &alloy_viz::instance::AlloyInstance,
+    projected: &[alloy_viz::AlloyType],
+    proj: &alloy_viz::projection::AlloyProjection,
+    pinst: &alloy_viz::instance::AlloyInstance,
+) -> Value {
+    use alloy_viz::model::AlloyModel;
     use alloy_viz::{AlloyAtom, AlloyElement, AlloyType};
-    let m = &inst.model;
-    let univ = AlloyType::univ();
-    let super_name = |t: &AlloyType| m.get_super_type(t).map(|s| s.name().to_string());
-    let base = |t: &AlloyType| {
+    let m = &pinst.model;
+    let base = |md: &AlloyModel, t: &AlloyType| {
         json!({
             "name": t.name(),
-            "super": super_name(t),
+            "super": md.get_super_type(t).map(|s| s.name().to_string()),
             "is_one": t.is_one,
             "is_abstract": t.is_abstract,
             "is_builtin": t.is_builtin,
@@ -139,19 +160,19 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
         })
     };
     let atom_str = |a: &AlloyAtom| Value::String(a.viz_name_no_theme(true));
-    // Java: VizState.canProject = isTopLevel && !isVar; isTopLevel = AlloyType.UNIV.equals(getSuperType(t)).
-    let original_types: Vec<Value> = m
+    // Java: VizState.canProject on the unprojected model (projection menu).
+    let original_types: Vec<Value> = inst
+        .model
         .types()
         .iter()
         .map(|t| {
-            let mut o = base(t).as_object().cloned().unwrap_or_default();
-            let top = m.get_super_type(t).as_ref() == Some(&univ);
-            o.insert("can_project".into(), json!(top && !t.is_var));
+            let mut o = base(&inst.model, t).as_object().cloned().unwrap_or_default();
+            o.insert("can_project".into(), json!(alloy_viz::projection::can_project(&inst.model, t)));
             o.insert("atom_count".into(), json!(inst.type2atoms(t).len()));
             Value::Object(o)
         })
         .collect();
-    let types: Vec<Value> = m.types().iter().map(base).collect();
+    let types: Vec<Value> = m.types().iter().map(|t| base(m, t)).collect();
     let set_key = |s: &alloy_viz::AlloySet| format!("{}:{}", s.name(), s.ty().name());
     let rel_key = |r: &alloy_viz::AlloyRelation| {
         let cols: Vec<&str> = r.types().iter().map(|t| t.name()).collect();
@@ -167,7 +188,7 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
                 "is_meta": s.is_meta,
                 "is_var": s.is_var,
                 "is_skolem": s.is_skolem,
-                "atoms": inst.set2atoms(s).iter().map(atom_str).collect::<Vec<Value>>(),
+                "atoms": pinst.set2atoms(s).iter().map(atom_str).collect::<Vec<Value>>(),
             })
         })
         .collect();
@@ -175,7 +196,7 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
         .relations()
         .iter()
         .map(|r| {
-            let tuples: Vec<Value> = inst
+            let tuples: Vec<Value> = pinst
                 .relation2tuples(r)
                 .iter()
                 .map(|t| Value::Array(t.atoms().iter().map(atom_str).collect()))
@@ -200,7 +221,7 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
         })
         .collect();
     non_empty.sort();
-    let atoms: Vec<Value> = inst
+    let atoms: Vec<Value> = pinst
         .all_atoms()
         .iter()
         .map(|a| {
@@ -208,7 +229,7 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
                 "atom": a.viz_name_no_theme(true),
                 "type": a.ty().name(),
                 "viz_name": a.viz_name_default_theme(true),
-                "sets": inst.atom2sets(a).iter().map(set_key).collect::<Vec<String>>(),
+                "sets": pinst.atom2sets(a).iter().map(set_key).collect::<Vec<String>>(),
             })
         })
         .collect();
@@ -218,8 +239,8 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
         "tracelen": inst.tracelen,
         "looplen": inst.looplen,
         "original_types": original_types,
-        "projected_types": [],
-        "projection": [],
+        "projected_types": projected.iter().map(|t| Value::String(t.name().to_string())).collect::<Vec<Value>>(),
+        "projection": proj.projected_types().map(|t| json!({"type": t.name(), "atom": proj.projected_atom(t).map(atom_str)})).collect::<Vec<Value>>(),
         "types": types,
         "sets": sets,
         "relations": relations,

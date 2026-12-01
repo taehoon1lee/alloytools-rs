@@ -102,3 +102,9 @@ Next: G1.4b-4c rfc7617 `atom_count` (type 38, Java 6 vs Rust 0), then G1.5 proje
 Java `Sig.STRING` is a toplevel whose atoms are `A4Solution.strings` (its XML `<sig>` atoms are solution-wide); `StateSolution.strings` carries them. Mask columns of type `String` match those atoms; String atoms print their original name (theme branch of `getVizName`).
 Score: model 225/789 (default 225/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.1 graph enums (`DotColor`/`DotShape`/`DotStyle`) or G1.5 projection — pick the first `[ ]` in TASKS_GUI.md.
+
+## 2026-12-01 G1.5 — projection (`projection.rs`, re-applied)
+Iteration 6's G1.5 commit (on `rejected/iter-006-20261201-180852`) was rejected for a CLI-gate `PermissionError` (CreateProcess denied), not a regression; re-applied its crates code unchanged, and both gates pass now.
+`StaticProjector` (projection over top-level types, model + instance) feeds the `proj` variant; `LAST_REJECTED.md` removed.
+Score: model 438/789 (proj 213/213, default 225/225, magic 0/225, thm 0/126) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.6 `VizState` theme maps (thm variant) or G1.7 magic layout; then G2.1 graph enums.

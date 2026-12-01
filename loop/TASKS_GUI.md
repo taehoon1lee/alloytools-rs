@@ -43,7 +43,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       trace state), `setOrRel()` (one AlloySet/AlloyRelation per folded column list, nonempty across states), the
       Int/seq atoms loop (l.401), metamodel mode. Wire `viz_cmd.rs::run_case` to emit `model` for `default`
       (`VizState` defaults from `VizState.resetTheme`, `applyDefaultVar`). Goal: `--variant default` model ≥ 200/225.
-- [ ] G1.5 `VIZ/AlloyProjection.java`, `VIZ/StaticProjector.java`, `VizState.project/canProject`,
+- [x] G1.5 (2026-12-01, re-applied from rejected iter 6) `VIZ/AlloyProjection.java`, `VIZ/StaticProjector.java`, `VizState.project/canProject`,
       projection map = first sorted atom → `proj` variant model level.
 - [ ] G1.6 `VizState` theme maps (`MMap`/`MInt`/`MString` with parent-type resolution) + `VIZ/StaticThemeReaderWriter.java`
       (read side) → `thm` variant model level.

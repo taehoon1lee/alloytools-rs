@@ -234,3 +234,6 @@
   Old wrong guess (don't redo): "sig atom lists keep XML numbers" -- they do not; the golden atom list is a bijection, so it can't tell.
 - G1.4b-4b (`rename.rs`): unit-tested rank rule + `isOrder`; `build_states` applies the rename to a copy of the raw solution first.
   Not yet: universe atoms that no sig claims get `unusedN` names in Java (never seen in the corpus tuples); String/Int atoms untouched.
+- REJECTED ITERATION 6 (2026-12-01, lesson): the CLI gate crashed with `PermissionError [WinError 5]` from `subprocess.Popen` on
+  `alloy-rs.exe` and the driver counted that as a regression. It was not a code regression: the same code passes both gates on re-run.
+  If a gate traceback shows WinError 5 / CreateProcess, re-run the gate once before reverting. Do not change `harness/`.

@@ -151,8 +151,7 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
   - [x] G4.1b (2026-12-01, `gui_macros.rs::gui_macro_tuples`, 2 unit tests via `execute_command` + `TraceEnv`) Per-state tuples: for each candidate and state `st`, `TraceEnv::from_instance` + `eval::eval_expr(model, env,
         RExpr::Call(fid, []), st)` (Java `writeExpr`: grow the `<types>` by `type.merge` while `expr.minus(sum)` is non-empty;
         ExprCall stops the loop at once). Emit `<skolem label="$f" ID="mK">` after the normal skolems, within each `<instance>`.
-  - [ ] G4.1c `pastDepth` unrolls: `unrolls = max(pastDepth(body))`, instance count
-        `traceLength + unrolls*(traceLength-loopState)` (A4SolutionWriter.writeInstance:343), same `state` index rule.
+  - [x] G4.1c (2026-12-01, `gui_macros.rs`: `java_past_depth`, `gui_unrolls`, `gui_state_count`; `eval/expr.rs::eval_expr_unrolled`, 4 new unit tests) `unrolls = max(pastDepth(body))` over the candidates, instance count `traceLength + unrolls*(traceLength-loopState)`, and `gui_macro_tuples` now evaluates every written state (t ≥ k via the lasso horizon). Java's visitor quirks are copied (ITE then-branch skipped, Call args ignored). Not yet written to XML (G4.1d).
   - [ ] G4.1d `--gui-macros` flag in `alloy-rs exec --xml` (default output unchanged) + Java oracle mode in
         `tools/xml_check/XmlCheck.java` that calls `writeInstance` with `getAllReachableUserDefinedFunc()`, so
         `run_all.py --gui` can diff it (`harness/` is off limits).

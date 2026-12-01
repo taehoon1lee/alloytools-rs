@@ -1,34 +1,116 @@
 //! Port of the function selection behind the GUI's `$name` skolems: `A4SolutionWriter.writeInstance` (the
 //! `extraSkolems` loops) fed with `CompModule.getAllReachableUserDefinedFunc()` (`SimpleReporter.writeXML`).
 //!
-//! G4.1a: candidate list. G4.1b: per-state tuples (`gui_macro_tuples`). `pastDepth` unrolls (G4.1c) and the
-//! XML emission with `<types>` (G4.1d) come later.
+//! G4.1a: candidate list. G4.1b: per-state tuples (`gui_macro_tuples`). G4.1c: `pastDepth` unrolls
+//! (`gui_unrolls`, `gui_state_count`). The XML emission with `<types>` (G4.1d) comes later.
 
-use crate::eval::{eval_expr, AtomIdx, TraceEnv, Value};
+use crate::eval::{eval_expr_unrolled, AtomIdx, TraceEnv, Value};
 use alloy_core::error::{AlloyError, ErrorKind};
 use alloy_core::jtype;
 use alloy_core::loader::LoadedModule;
 use alloy_core::sema::{FuncId, Model, RExpr};
+use alloy_core::syntax::{BinOp, UnOp};
 
-/// G4.1b: tuples of each candidate at each trace state, as atom names (the rows `writeExpr` prints).
-/// `out[c][st]` is the tuple list of `cands[c]` at state `st`.
+/// G4.1b: tuples of each candidate at each written state, as atom names (the rows `writeExpr` prints).
+/// `out[c][st]` is the tuple list of `cands[c]` at state `st`, for `st` in `0..gui_state_count(..)`.
 /// Java: `A4Solution.eval(ExprCall, st)`; an `Int` result is a unary tuple of the Int atom.
 pub fn gui_macro_tuples(
     model: &Model,
     env: &TraceEnv,
     cands: &[GuiMacroFunc],
 ) -> Result<Vec<Vec<Vec<Vec<String>>>>, AlloyError> {
+    let k = env.states.len();
+    let count = gui_state_count(k, env.loop_state, gui_unrolls(model, cands));
     let mut out = Vec::with_capacity(cands.len());
     for c in cands {
-        let mut per_state = Vec::with_capacity(env.states.len());
-        for st in 0..env.states.len() {
-            let v = eval_expr(model, env, &RExpr::Call(c.func, Vec::new()), st)
+        let mut per_state = Vec::with_capacity(count);
+        for st in 0..count {
+            let v = eval_expr_unrolled(model, env, &RExpr::Call(c.func, Vec::new()), st)
                 .map_err(|e| AlloyError::new(ErrorKind::Other, None, e.message))?;
             per_state.push(value_tuples(env, &v, &c.label)?);
         }
         out.push(per_state);
     }
     Ok(out)
+}
+
+/// G4.1c: `unrolls` of `A4SolutionWriter.writeInstance`: the largest `pastDepth` of the candidates' bodies
+/// (only values `> 0` count; a body whose `pastDepth` is -1 is ignored).
+/// Java: `for (Func f : extraSkolems) if (f.count()==0 && hasTuple) { dpt = f.getBody().pastDepth(); if (dpt>0) unrolls = max }`.
+pub fn gui_unrolls(model: &Model, cands: &[GuiMacroFunc]) -> usize {
+    cands
+        .iter()
+        .filter_map(|c| model.funcs.get(c.func as usize))
+        .filter_map(|f| java_past_depth(model, &f.body))
+        .filter(|&d| d > 0)
+        .max()
+        .unwrap_or(0)
+}
+
+/// G4.1c: number of instances the GUI writes: `traceLength + unrolls*(traceLength-loopState)`
+/// (`A4SolutionWriter.writeInstance`). `k` = states of the trace, `loop_state` = `None` when not temporal
+/// (then the loop is the last state, so the extra term is 0).
+pub fn gui_state_count(k: usize, loop_state: Option<usize>, unrolls: usize) -> usize {
+    let l = loop_state.unwrap_or(k).min(k);
+    k + unrolls * (k - l)
+}
+
+/// G4.1c: Java `Expr.pastDepth()` (Expr.java:526, visitor at :410), NOT the translator's height of
+/// [`crate::eval::past_depth`]: the visitor is copied as written, including its quirks.
+/// `ExprITE` reads `right` twice (the then-branch is never counted); `ExprCall` visits only the function body
+/// (arguments ignored); `ExprLet` visits only the body (bindings ignored). `None` = Java's `-1`: an `ExprChoice`
+/// makes `accept` throw an `Err`, which leaves `d = -1` for the whole expression.
+/// A recursive call would overflow the Java stack (an error there); here a cycle is reported as `None` as well.
+pub fn java_past_depth(model: &Model, e: &RExpr) -> Option<usize> {
+    let mut visiting = Vec::new();
+    past_rec(model, e, &mut visiting)
+}
+
+fn past_rec(model: &Model, e: &RExpr, visiting: &mut Vec<FuncId>) -> Option<usize> {
+    Some(match e {
+        RExpr::Sig(_) | RExpr::Field(_) | RExpr::Local(_) | RExpr::Const(_) | RExpr::Num(_) | RExpr::Str(_) => 0,
+        RExpr::Un(op, x) => {
+            let add = usize::from(matches!(op, UnOp::Before | UnOp::Historically | UnOp::Once));
+            past_rec(model, x, visiting)? + add
+        }
+        RExpr::Bin(op, a, b) => {
+            let add = usize::from(matches!(op, BinOp::Since | BinOp::Triggered));
+            past_rec(model, a, visiting)?.max(past_rec(model, b, visiting)?) + add
+        }
+        RExpr::Quant(_, ds, body) | RExpr::Compr(ds, body) => {
+            let mut d = 0;
+            for dd in ds {
+                d = d.max(past_rec(model, &dd.bound, visiting)?);
+            }
+            d.max(past_rec(model, body, visiting)?)
+        }
+        // Java ExprITE.visit: d1 = right, d2 = right, d3 = cond (so `left`, the then-branch, is skipped).
+        RExpr::Ite(cond, _then, els) => {
+            let d_else = past_rec(model, els, visiting)?;
+            d_else.max(past_rec(model, cond, visiting)?)
+        }
+        RExpr::Let(_, body) => past_rec(model, body, visiting)?,
+        RExpr::Call(fid, _args) => {
+            if visiting.contains(fid) {
+                return None;
+            }
+            let Some(f) = model.funcs.get(*fid as usize) else {
+                return Some(0);
+            };
+            visiting.push(*fid);
+            let d = past_rec(model, &f.body, visiting);
+            visiting.pop();
+            d?
+        }
+        RExpr::Block(xs) | RExpr::Disj(xs) | RExpr::TotalOrder(xs) => {
+            let mut d = 0;
+            for x in xs {
+                d = d.max(past_rec(model, x, visiting)?);
+            }
+            d
+        }
+        RExpr::Choice(_) => return None,
+    })
 }
 
 fn value_tuples(env: &TraceEnv, v: &Value, label: &str) -> Result<Vec<Vec<String>>, AlloyError> {
@@ -122,6 +204,7 @@ pub fn gui_macro_funcs(modules: &[LoadedModule], model: &Model) -> Vec<GuiMacroF
 mod tests {
     use super::*;
     use alloy_core::parse_everything_from_file;
+    use alloy_core::sema::Model as M;
     use std::path::PathBuf;
 
     fn load(files: &[(&str, &str)]) -> (Vec<LoadedModule>, Model) {
@@ -210,5 +293,44 @@ run {} for 2
         let got = gui_macro_tuples(&model, &env, &cands).unwrap();
         let one = env.universe.atoms[env.universe.int_atom[&1].0 as usize].clone();
         assert_eq!(got[0][0], vec![vec![one]]);
+    }
+
+    #[test]
+    fn java_past_depth_counts_quirks() {
+        let m = M::default();
+        let once = RExpr::Un(UnOp::Once, Box::new(RExpr::Local(0)));
+        let before = RExpr::Un(UnOp::Before, Box::new(RExpr::Local(0)));
+        // ITE: the then-branch (`before`) is not counted, the condition (`once`) is.
+        let ite = RExpr::Ite(Box::new(once.clone()), Box::new(before), Box::new(RExpr::Num(1)));
+        assert_eq!(java_past_depth(&m, &ite), Some(1));
+        // Since adds one above the deeper side.
+        let since = RExpr::Bin(BinOp::Since, Box::new(once.clone()), Box::new(RExpr::Num(1)));
+        assert_eq!(java_past_depth(&m, &since), Some(2));
+        // Let counts its body only.
+        let let_ = RExpr::Let(vec![(0, once.clone())], Box::new(RExpr::Num(1)));
+        assert_eq!(java_past_depth(&m, &let_), Some(0));
+        // A choice makes the whole result -1.
+        assert_eq!(java_past_depth(&m, &RExpr::Choice(vec![once])), None);
+    }
+
+    #[test]
+    fn state_count_follows_writer_formula() {
+        assert_eq!(gui_state_count(3, Some(1), 0), 3);
+        assert_eq!(gui_state_count(3, Some(1), 2), 3 + 2 * (3 - 1));
+        assert_eq!(gui_state_count(1, None, 0), 1);
+    }
+
+    #[test]
+    fn temporal_candidate_gets_unrolled_states() {
+        let src = "var sig A {}
+fun g : set A { { a : A | once (some A) } }
+run { some A } for 3
+";
+        let (model, env, world) = solve_env(src);
+        let cands = gui_macro_funcs(&world.modules, &model);
+        assert_eq!(gui_unrolls(&model, &cands), 1);
+        let got = gui_macro_tuples(&model, &env, &cands).unwrap();
+        assert_eq!(got[0].len(), gui_state_count(env.states.len(), env.loop_state, 1));
+        assert!(got[0].len() > env.states.len());
     }
 }

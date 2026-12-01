@@ -47,6 +47,33 @@ pub fn eval_expr(
     Ok(r.val)
 }
 
+/// G4.1c: like [`eval_expr`], but accepts every state of the unrolled time horizon (`n_max` states, the
+/// lasso `s_0..s_{k-1}` extended by the past depth), because `A4SolutionWriter.writeInstance` writes
+/// `traceLength + unrolls*(traceLength-loopState)` instances and evaluates each one. Java: `A4Solution.eval(expr, state)`.
+pub fn eval_expr_unrolled(
+    model: &Model,
+    env: &TraceEnv,
+    expr: &RExpr,
+    state: usize,
+) -> Result<Value, EvalError> {
+    let h = past_depth(model, expr);
+    let horizon = TimeHorizon::new(env.states.len(), env.loop_state, h);
+    if state >= horizon.n_max {
+        return Err(EvalError::new(format!(
+            "state index {state} out of bounds ({})",
+            horizon.n_max
+        )));
+    }
+    let mut ctx = EvalCtx::new(model, env, horizon);
+    let r = ctx.eval_val(expr, state, false)?;
+    if env.no_overflow && r.of {
+        if let Value::Bool(_) = r.val {
+            return Ok(Value::Bool(false));
+        }
+    }
+    Ok(r.val)
+}
+
 pub(crate) fn eval_bool_formula(
     model: &Model,
     env: &TraceEnv,

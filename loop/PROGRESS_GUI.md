@@ -340,3 +340,8 @@ Next: G3.8d `Graph.draw` (Graph.java:1029): painting order, highlight label eras
 `Graph::draw(art, s, show_legends)` = Java `Graph.draw` with `highlight == null`: edges per node in `nodelist` order (`order`, not the id order; the first mismatch was this), node bodies, then the legend box. `viz_cmd` emits `draw` = `{scale, ops}` with the oracle's op names, `#rrggbb` colours and BasicStroke fields. 2 unit tests.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
 Next: G4.1 (gui-macros XML option in alloy-translate), or a G5 task from TASKS_GUI.md.
+
+## 2026-12-01 G4.1c — pastDepth unrolls + writer state count (gui_macros.rs)
+`java_past_depth` = Java `Expr.pastDepth` visitor as written (ITE then-branch skipped, Call args ignored, Let bindings ignored, Choice → -1); `gui_unrolls` = max over candidates (> 0); `gui_state_count` = `k + u*(k-loop)`; `eval_expr_unrolled` accepts states up to the lasso `n_max`. `gui_macro_tuples` iterates the full count. 4 new unit tests, cargo test green, 0 warnings.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best unchanged).
+Next: G4.1d `--gui-macros` in `alloy-rs exec --xml` + XmlCheck oracle mode (writes the `$f` skolems per state).

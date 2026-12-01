@@ -16,7 +16,7 @@ pub(crate) mod expr;
 pub(crate) mod temporal;
 pub(crate) mod verify;
 
-pub use expr::eval_expr;
+pub use expr::{eval_expr, eval_expr_unrolled};
 pub use temporal::{expr_is_temporal, past_depth};
 pub use verify::verify_instance;
 

@@ -24,6 +24,7 @@ pub mod static_reader;
 pub mod theme;
 pub mod projection;
 pub mod relation;
+pub mod relayout;
 pub mod solution;
 pub mod tuple;
 pub mod types;

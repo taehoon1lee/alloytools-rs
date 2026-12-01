@@ -223,3 +223,8 @@ Next: G3.4b `AvailableSpace` + `relayout_edges` (Graph.java:846, :942).
 Port of `alloy4graph/AvailableSpace.java`: `ok` (inclusive-edge overlap tests both ways), `add` (drops empty boxes), `clear`. 3 unit tests. No output change yet.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.4b-2 `relayout_edges(boolean)` (Graph.java:846-940); task split in TASKS_GUI.md.
+
+## 2026-12-01 G3.4b-2a — straighten branch of relayout_edges (`relayout.rs`)
+`free` (Line2D/Rectangle2D intersectsLine port), virtual-node and chain straightening, per-layer x sort (stable) and bunching (`relayout_straighten`). Not wired into `layout()`; `#![allow(dead_code)]` until G3.4b-2b. 3 unit tests (incl. hand-traced bunching: a → -12, b stays 3).
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4b-2b edge reset + checkUpper/LowerCollision (Graph.java:606-688, 919-940).

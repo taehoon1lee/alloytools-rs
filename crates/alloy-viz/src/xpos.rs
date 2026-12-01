@@ -54,7 +54,7 @@ impl Block {
 impl<M: TextMetrics> Graph<M> {
     /// Java `GraphNode.getWidth()` (`side + side`, bounds must be computed).
     // Java: GraphNode.getWidth
-    fn node_width(&self, n: usize) -> i32 {
+    pub(crate) fn node_width(&self, n: usize) -> i32 {
         self.nodes[n].bounds.side + self.nodes[n].bounds.side
     }
 
@@ -66,7 +66,7 @@ impl<M: TextMetrics> Graph<M> {
 
     /// Java `GraphNode.getReserved()`: 0 without self loops.
     // Java: GraphNode.getReserved
-    fn node_reserved(&self, n: usize) -> i32 {
+    pub(crate) fn node_reserved(&self, n: usize) -> i32 {
         if self.nodes[n].selfs.is_empty() {
             0
         } else {

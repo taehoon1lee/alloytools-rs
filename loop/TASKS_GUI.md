@@ -217,6 +217,17 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 - [ ] G5.4d (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
       the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
       is masked in this category (`diag_exact` is the stretch goal, G5.4k).
+      NOTE (environment builder, 2026-12-02): diagnostics is NOT blocked on G5.4k. The `diagnostics` category
+      masks everything after the first line of Java's syntax message: Java writes
+      `"There are " + N + " possible tokens that can appear here:\n" + tok1 + " " + tok2 + " " ...` and the
+      harness compares it as `There are # possible tokens that can appear here:\n#`. So a Rust syntax error must
+      use that format with the tokens ITS parser expected at the error token (honest list, any order; empty list
+      -> Java's message is "" ), e.g. "There are 2 possible tokens that can appear here:\nNAME this ". Today Rust
+      writes "Syntax error: expected a name, found LBrace" -> 1131 of the 1933 failing steps. Other buckets in
+      the last full run (harness/results/lsp_latest.json): 390 steps where Java publishes and Rust does not, 198
+      documentSymbol steps where Java answers null (the model is broken for Java) but Rust parses it, ~200 codeLens
+      steps where Java answers [] (broken model) and Rust lists commands. Split: G5.4d-2 message format,
+      G5.4d-3 missing publishes / models Rust accepts but Java rejects.
 - [ ] G5.4e definition (split; G5.4e-0 done 2026-12-02): `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
       contains the position, preferring expressions with `referenced() != null`), `Expr.referenced()` for
       sig/field/func/var/macro references, `getCurrentWordSelectionAsPos`, target = `referenced().pos()`; library

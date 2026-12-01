@@ -194,7 +194,8 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),
       `check_lsp.py` + gate in the driver, `crates/alloy-lsp` skeleton (framing, `initialize`, document sync,
       shutdown/exit, -32601 for unknown methods, Java URI<->path in `uri.rs`).
-- [ ] G5.4b Spans. Java `Pos` has an end (x2, y2) built by `Pos.merge` in the `Alloy.cup` actions; Rust `Pos`/`Loc`
+- [x] G5.4b (2026-12-02) Spans. DONE: `Token.end_line/end_col`, `Span{start,end}`, `SigDecl/Decl/Func/Assert/Macro/Command` gained `name_spans`/`name_span`/`keyword_span` + `end` (parser.rs `prev_end`/`name_span`); 2 unit tests `spans_*` (addressBook1 ranges). The judged LSP categories do not move yet (no documentSymbol handler). Original spec:
+      Spans. Java `Pos` has an end (x2, y2) built by `Pos.merge` in the `Alloy.cup` actions; Rust `Pos`/`Loc`
       only keep the start. Add the end to the parser's positions for what `moduleSymbols`/`getCommands` read:
       `Sig.pos` (name .. closing brace), `Field.pos` (name .. type), `Func.pos` (`pred`/`fun` .. `}`),
       `Assert.pos`, `Macro.pos`, `Command.pos` and `Command.commandKeyword.pos`, plus the label positions

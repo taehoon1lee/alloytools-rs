@@ -49,6 +49,8 @@ impl Parser {
             tok: Tok::Eof,
             line,
             col,
+            end_line: line,
+            end_col: col,
         });
         Parser {
             file: file.to_string(),
@@ -77,6 +79,28 @@ impl Parser {
             line: t.line,
             col: t.col,
         }
+    }
+
+    /// Position just after the last consumed token (Java `Pos.merge` of the production's tokens).
+    fn prev_end(&self) -> Loc {
+        let t = &self.toks[self.pos.saturating_sub(1).min(self.toks.len() - 1)];
+        Loc {
+            line: t.end_line,
+            col: t.end_col,
+        }
+    }
+
+    /// Parses a name and returns it with its source span (Java `Pos` of the name token(s)).
+    fn name_span(&mut self) -> PResult<(String, Span)> {
+        let start = self.loc();
+        let n = self.name()?;
+        Ok((
+            n,
+            Span {
+                start,
+                end: self.prev_end(),
+            },
+        ))
     }
 
     fn bump(&mut self) {
@@ -787,9 +811,13 @@ impl Parser {
         let var = self.eat(&Tok::Var);
         let is_private = self.eat(&Tok::Private);
         let mut disjoint = self.eat(&Tok::Disj);
-        let mut names = vec![self.name()?];
+        let (n0, s0) = self.name_span()?;
+        let mut names = vec![n0];
+        let mut name_spans = vec![s0];
         while self.eat(&Tok::Comma) {
-            names.push(self.name()?);
+            let (n, sp) = self.name_span()?;
+            names.push(n);
+            name_spans.push(sp);
         }
         if self.eat(&Tok::Equals) {
             // Java `Declb ::= Names EQUALS Expr`: a defined field `f = e` (no `var`, no `disj`).
@@ -801,8 +829,11 @@ impl Parser {
             }
             let e = self.expr()?;
             let expr = un(loc, UnOp::ExactlyOf, e);
+            let end = self.prev_end();
             return Ok(Decl {
                 loc,
+                name_spans,
+                end,
                 is_private,
                 disjoint: false,
                 var: false,
@@ -813,8 +844,11 @@ impl Parser {
         self.expect(&Tok::Colon)?;
         disjoint |= self.eat(&Tok::Disj);
         let expr = self.expr()?;
+        let end = self.prev_end();
         Ok(Decl {
             loc,
+            name_spans,
+            end,
             is_private,
             disjoint,
             var,
@@ -914,7 +948,7 @@ impl Parser {
     fn macro_decl(&mut self, is_private: bool) -> PResult<Macro> {
         let loc = self.loc();
         self.expect(&Tok::Let)?;
-        let name = self.name()?;
+        let (name, name_span) = self.name_span()?;
         let params = if self.eat(&Tok::LParen) {
             let v = self.name_list(&Tok::RParen)?;
             self.expect(&Tok::RParen)?;
@@ -932,8 +966,11 @@ impl Parser {
             let bl = self.loc();
             Expr::new(bl, ExprKind::Block(self.super_block()?))
         };
+        let end = self.prev_end();
         Ok(Macro {
             loc,
+            name_span,
+            end,
             is_private,
             name,
             params,
@@ -959,6 +996,10 @@ impl Parser {
         let loc = self.loc();
         let check = *self.peek() == Tok::Check;
         self.bump();
+        let keyword_span = Span {
+            start: loc,
+            end: self.prev_end(),
+        };
         let mut label = label;
         let target = if *self.peek() == Tok::LBrace {
             CommandTarget::Block(self.super_block()?)
@@ -990,8 +1031,11 @@ impl Parser {
                 "follow-up commands (`cmd => cmd`) are not parsed yet",
             ));
         }
+        let end = self.prev_end();
         Ok(Command {
             loc,
+            keyword_span,
+            end,
             label,
             check,
             target,
@@ -1267,9 +1311,21 @@ impl Parser {
     fn assert(&mut self) -> PResult<Assert> {
         let loc = self.loc();
         self.expect(&Tok::Assert)?;
+        let name_start = self.loc();
         let name = self.para_name()?;
+        let name_span = name.as_ref().map(|_| Span {
+            start: name_start,
+            end: self.prev_end(),
+        });
         let body = self.super_block()?;
-        Ok(Assert { loc, name, body })
+        let end = self.prev_end();
+        Ok(Assert {
+            loc,
+            name_span,
+            end,
+            name,
+            body,
+        })
     }
 
     /// Optional name of a fact/assert: an identifier path or a string literal.
@@ -1290,7 +1346,12 @@ impl Parser {
     fn func(&mut self, is_private: bool, is_fun: bool) -> PResult<Func> {
         let loc = self.loc();
         self.bump(); // `pred` or `fun`
+        let name_start = self.loc();
         let name = self.func_name()?;
+        let name_span = Span {
+            start: name_start,
+            end: self.prev_end(),
+        };
         let params = if self.eat(&Tok::LParen) {
             let d = self.decl_list(&Tok::RParen)?;
             self.expect(&Tok::RParen)?;
@@ -1310,8 +1371,11 @@ impl Parser {
         };
         let body_loc = self.loc();
         let body = Expr::new(body_loc, ExprKind::Block(self.super_block()?));
+        let end = self.prev_end();
         Ok(Func {
             loc,
+            name_span,
+            end,
             is_private,
             name,
             params,
@@ -1360,9 +1424,13 @@ impl Parser {
             self.bump();
         }
         self.expect(&Tok::Sig)?;
-        let mut names = vec![self.name()?];
+        let (n0, s0) = self.name_span()?;
+        let mut names = vec![n0];
+        let mut name_spans = vec![s0];
         while self.eat(&Tok::Comma) {
-            names.push(self.name()?);
+            let (n, sp) = self.name_span()?;
+            names.push(n);
+            name_spans.push(sp);
         }
         let extends = match self.peek() {
             Tok::Extends => {
@@ -1382,6 +1450,7 @@ impl Parser {
         self.expect(&Tok::LBrace)?;
         let fields = self.decl_list(&Tok::RBrace)?;
         self.expect(&Tok::RBrace)?;
+        let end = self.prev_end();
         let appended_fact = if *self.peek() == Tok::LBrace {
             Some(self.super_block()?)
         } else {
@@ -1389,6 +1458,8 @@ impl Parser {
         };
         Ok(SigDecl {
             loc,
+            name_spans,
+            end,
             quals,
             names,
             extends,
@@ -1927,5 +1998,87 @@ mod tests {
         assert!(parse_expression("t.als", "a +").is_err());
         assert!(parse_expression("t.als", "(a").is_err());
         assert!(parse_expression("t.als", "a b )").is_err());
+    }
+
+    /// Java `Sig.pos` / `Command.pos` / `labelPos` ranges as the LSP's `documentSymbol` reports them
+    /// (addressBook1: `abstract sig Name {` .. `}` on the next lines, `run show for 3`).
+    #[test]
+    fn spans_end_after_the_last_token() {
+        let src = "abstract sig Name {
+	address: set Addr+Name
+	}
+
+sig Alias, Group extends Name { }
+
+run show for 3
+";
+        let m = module(src);
+        let sigs: Vec<&SigDecl> = m
+            .paragraphs
+            .iter()
+            .filter_map(|p| match p {
+                Paragraph::Sig(s) => Some(s),
+                _ => None,
+            })
+            .collect();
+        // `Name`: name starts at line 1 col 14, the closing brace of the field block ends at 3:3 (exclusive).
+        let name = sigs[0];
+        assert_eq!(name.name_spans[0].start, Loc { line: 1, col: 14 });
+        assert_eq!(name.name_spans[0].end, Loc { line: 1, col: 18 });
+        assert_eq!(name.end, Loc { line: 3, col: 3 });
+        // `Alias, Group`: each name has its own span, both share the body end.
+        let alias = sigs[1];
+        assert_eq!(alias.name_spans[0].start, Loc { line: 5, col: 5 });
+        assert_eq!(alias.name_spans[1].start, Loc { line: 5, col: 12 });
+        assert_eq!(alias.end, Loc { line: 5, col: 34 });
+        // `Addr+Name` field: the field `address` spans from its name to the end of its type.
+        assert_eq!(name.fields[0].name_spans[0].start, Loc { line: 2, col: 2 });
+        assert_eq!(name.fields[0].end, Loc { line: 2, col: 24 });
+        // `run show for 3`: whole command from the keyword, keyword alone for `commandKeyword`.
+        match m.paragraphs.last() {
+            Some(Paragraph::Command(c)) => {
+                assert_eq!(c.keyword_span.start, Loc { line: 7, col: 1 });
+                assert_eq!(c.keyword_span.end, Loc { line: 7, col: 4 });
+                assert_eq!(c.end, Loc { line: 7, col: 15 });
+            }
+            other => panic!("not a command: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn spans_of_funcs_asserts_and_macros() {
+        let m = module("pred p { }
+assert a { }
+let m = 1
+fun f: univ { univ }
+");
+        let ps = &m.paragraphs;
+        match &ps[0] {
+            Paragraph::Pred(f) => {
+                assert_eq!(f.name_span.start, Loc { line: 1, col: 6 });
+                assert_eq!(f.name_span.end, Loc { line: 1, col: 7 });
+                assert_eq!(f.end, Loc { line: 1, col: 11 });
+            }
+            other => panic!("{other:?}"),
+        }
+        match &ps[1] {
+            Paragraph::Assert(a) => {
+                assert_eq!(a.name_span.map(|s| s.start), Some(Loc { line: 2, col: 8 }));
+                assert_eq!(a.end, Loc { line: 2, col: 13 });
+            }
+            other => panic!("{other:?}"),
+        }
+        match &ps[2] {
+            Paragraph::Macro(mc) => {
+                assert_eq!(mc.name_span.start, Loc { line: 3, col: 5 });
+                assert_eq!(mc.end, Loc { line: 3, col: 10 });
+            }
+            other => panic!("{other:?}"),
+        }
+        match &ps[3] {
+            Paragraph::Pred(_) => panic!("fun parsed as pred"),
+            Paragraph::Fun(f) => assert_eq!(f.end, Loc { line: 4, col: 21 }),
+            other => panic!("{other:?}"),
+        }
     }
 }

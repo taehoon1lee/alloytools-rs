@@ -105,12 +105,15 @@ pub enum Tok {
     Eof,
 }
 
-/// One token with the position of its first character.
+/// One token with the position of its first character and the (exclusive) position just after its
+/// last character, like Java's `Pos.x2`/`Pos.y2`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
     pub tok: Tok,
     pub line: i32,
     pub col: i32,
+    pub end_line: i32,
+    pub end_col: i32,
 }
 
 /// Punctuation/operator spellings (Alloy.lex rules whose text is not a word).
@@ -244,8 +247,9 @@ fn is_ascii_name_start(c: char) -> bool {
 pub fn lex(file: &str, src: &str) -> Result<Vec<Token>, AlloyError> {
     let chars: Vec<char> = src.chars().collect();
     let mut lx = Lexer { file, cs: &chars, i: 0, line: 1, col: 1 };
-    let mut out = Vec::new();
+    let mut out: Vec<Token> = Vec::new();
     while lx.i < chars.len() {
+        let before = out.len();
         let c = chars[lx.i];
         if matches!(c, ' ' | '\t' | '\u{0C}' | '\r' | '\n') {
             lx.advance(1);
@@ -266,12 +270,19 @@ pub fn lex(file: &str, src: &str) -> Result<Vec<Token>, AlloyError> {
         } else if let Some((len, tok)) = lx.symbol() {
             let (line, col) = (lx.line, lx.col);
             lx.advance(len);
-            out.push(Token { tok, line, col });
+            out.push(Token { tok, line, col, end_line: line, end_col: col });
         } else {
             return Err(lx.err(&format!(
                 "Syntax error at the {c} character. HEX: \\u{:x})",
                 c as u32
             )));
+        }
+        // The token just emitted ends where the lexer stands now (after its last character).
+        if out.len() > before {
+            if let Some(t) = out.last_mut() {
+                t.end_line = lx.line;
+                t.end_col = lx.col;
+            }
         }
     }
     Ok(out)
@@ -365,7 +376,7 @@ impl<'a> Lexer<'a> {
         }
         let text: String = self.cs[start..self.i].iter().collect();
         let tok = keyword(&text).unwrap_or(Tok::Id(text));
-        Token { tok, line, col }
+        Token { tok, line, col, end_line: line, end_col: col }
     }
 
     /// String literal (`"..."` with escapes `\n`, `\"`, `\\`).
@@ -420,7 +431,7 @@ impl<'a> Lexer<'a> {
         }
         let inner: String = value.chars().skip(1).take(value.chars().count() - 2).collect();
         self.advance(end - start);
-        Ok(Token { tok: Tok::Str(inner), line, col })
+        Ok(Token { tok: Tok::Str(inner), line, col, end_line: line, end_col: col })
     }
 
     /// Numbers: decimal, `0x` hex, `0b` binary, and the "name cannot start with a number" error.
@@ -484,7 +495,7 @@ impl<'a> Lexer<'a> {
             _ => parse_radix(&text, 10, &pos)?,
         };
         self.advance(len);
-        Ok(Token { tok: Tok::Num(value), line, col })
+        Ok(Token { tok: Tok::Num(value), line, col, end_line: line, end_col: col })
     }
 
     fn pos_at(&self, line: i32, col: i32) -> Pos {

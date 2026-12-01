@@ -202,6 +202,10 @@
 - Execution: `Symmetry=OFF` for `expect 1` commands (A4Solution), messageType is the enum ordinal
   (RunStarted 0, RunInProgress 1, RunResult 2, RunCompleted 3, Warning 4).
 
+- Spans (G5.4b): Java `Pos` x2 is exclusive; a symbol range `run show for 3` is 0..14 (keyword to last token).
+  `Sig.pos` starts at the NAME, not at `abstract`/`sig`; a multi-name sig gives each name its own start.
+  Keep Rust `loc` (start of the decl's first token) unchanged: CLI error positions depend on it.
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

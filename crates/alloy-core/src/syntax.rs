@@ -12,6 +12,13 @@ pub struct Loc {
     pub col: i32,
 }
 
+/// Source range: `start` is inclusive, `end` exclusive (Java `Pos` x/y .. x2/y2; LSP ranges end here too).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Span {
+    pub start: Loc,
+    pub end: Loc,
+}
+
 /// One `.als` file: optional `module` header followed by paragraphs in source order.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Module {
@@ -84,6 +91,10 @@ pub enum SigExtends {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SigDecl {
     pub loc: Loc,
+    /// Java `Sig.labelPos` of each name in `names` (same order).
+    pub name_spans: Vec<Span>,
+    /// End of the closing `}` of the field block (Java `Sig.pos` = name .. closing brace).
+    pub end: Loc,
     pub quals: SigQuals,
     /// `sig A, B` declares several sigs sharing one body.
     pub names: Vec<String>,
@@ -107,6 +118,10 @@ pub struct EnumDecl {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decl {
     pub loc: Loc,
+    /// Span of each name in `names` (Java `Field.labelPos`), same order.
+    pub name_spans: Vec<Span>,
+    /// End of the bounding expression (Java `Field.pos` = name .. type).
+    pub end: Loc,
     pub is_private: bool,
     pub disjoint: bool,
     pub var: bool,
@@ -127,6 +142,10 @@ pub struct Fact {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Func {
     pub loc: Loc,
+    /// Java `Func.labelPos` (the name as written, `Sig.name` included).
+    pub name_span: Span,
+    /// End of the body (Java `Func.pos` = `pred`/`fun` .. `}`).
+    pub end: Loc,
     pub is_private: bool,
     /// Qualified name, e.g. `this/A.f` for sig-local functions (kept as written).
     pub name: String,
@@ -138,6 +157,10 @@ pub struct Func {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Assert {
     pub loc: Loc,
+    /// `None` for an anonymous assert.
+    pub name_span: Option<Span>,
+    /// End of the body (Java `Assert.pos`).
+    pub end: Loc,
     pub name: Option<String>,
     pub body: Vec<Expr>,
 }
@@ -146,6 +169,9 @@ pub struct Assert {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Macro {
     pub loc: Loc,
+    pub name_span: Span,
+    /// End of the body (Java `Macro.pos`).
+    pub end: Loc,
     pub is_private: bool,
     pub name: String,
     pub params: Vec<String>,
@@ -196,6 +222,10 @@ pub struct Steps {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Command {
     pub loc: Loc,
+    /// Java `Command.commandKeyword.pos`: the `run` / `check` keyword.
+    pub keyword_span: Span,
+    /// End of the whole command (Java `Command.pos`, keyword .. last token).
+    pub end: Loc,
     /// Label: `L: run ...` (the `ID : RUN` rewrite of `CompFilter`) or `run L foo` / `run L { }`.
     pub label: Option<String>,
     pub check: bool,
@@ -372,6 +402,8 @@ mod tests {
         );
         let decl = Decl {
             loc: l,
+            name_spans: Vec::new(),
+            end: l,
             is_private: false,
             disjoint: false,
             var: false,

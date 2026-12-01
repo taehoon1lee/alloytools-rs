@@ -386,3 +386,8 @@ Next: none in G4; pick next GUI milestone from TASKS_GUI (G5 Tauri app work is i
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 215/215; cargo test green, 0 new warnings).
 Gate pitfall: the graph section must be serialized before layout (dummy nodes); fixed by cloning the pre-layout graph.
 Next: G5.2b and G5.3 are environment-builder tasks; loop candidates left are G5.4 (LSP port) and G5.5 (viz perf level).
+
+## 2026-12-02 G5.4b — spans: end positions and name spans in the parser (lexer.rs, syntax.rs, parser.rs)
+`Token.end_line/end_col` (exclusive, set after each lexed token); `Span{start,end}`; `SigDecl`/`Decl` get `name_spans` + `end`, `Func`/`Macro` `name_span` + `end`, `Assert` `name_span` (opt) + `end`, `Command` `keyword_span` + `end`. Rust `loc` unchanged (CLI error positions). 2 unit tests `spans_*` check addressBook1-style ranges.
+Score: lsp init 199/199 | symbols 0/199 | commands 0/597 | diagnostics 0/1933 | hover 1345/4444 (lsp gate exit 0, no regressions; numbers unchanged, no update-best needed). CLI gate exit 0; viz gate exit 0; XML gate exit 0; cargo test green.
+Next: G5.4c `getCompModuleForFileUri` + documentSymbol + codeLens + commands (needs resolution mode 2 in alloy-core first if a session needs it).

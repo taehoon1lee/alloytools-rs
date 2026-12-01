@@ -74,6 +74,17 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `GR/Artist.java` (graphics mode) | 329 | `crates/alloy-viz/src/node_draw.rs` = `GraphNode.draw` (G3.8b); `crates/alloy-viz/src/edge_draw.rs` = `GraphEdge.draw`/`drawLabel`/`drawArrowhead` (G3.8c); `crates/alloy-viz/src/draw.rs` | display-list types + `Artist` (G3.8a): translate, set(DotStyle), colour, font, string, circles, line, shape, curve, smooth; `crates/alloy-viz/src/graph_draw.rs` = `Graph.draw` (G3.8d, unhighlighted call only) | display-list types + `Artist` (G3.8a) |
 | `alloy4whole/SimpleGUI.java` (`doRun`, `text.takeSnapshot()`), `SimpleReporter.java` (verdict text) | ~3500 | `gui/src-tauri/src/backend.rs`, `gui/src/present.ts`, `alloy_core::parse_everything_from_text` | Tauri app (G5.2) |
 
+## LSP → `crates/alloy-lsp` + `crates/alloy-core` (judge `harness/check_lsp.py`)
+| Java (`org.alloytools.alloy.core` / `lsp`) | Rust |
+|---|---|
+| `alloy4.Pos` x/y/x2/y2 (1-based, end exclusive) | `alloy-core/src/lexer.rs` `Token.end_line/end_col` (set after each token), `syntax.rs` `Span{start,end}` |
+| `Sig.pos` (name .. closing brace), `Sig.labelPos` | `SigDecl.name_spans`, `SigDecl.end` (`parser.rs` `sig`) |
+| `Field.pos` (name .. type), `Field.labelPos` | `Decl.name_spans`, `Decl.end` (`parser.rs` `decl`) |
+| `Func.pos` (`pred`/`fun` .. `}`), `Func.labelPos` | `Func.name_span`, `Func.end` (`parser.rs` `func`) |
+| `Assert.pos` / `labelPos`, `Macro.pos` / `namePos` | `Assert.name_span/end`, `Macro.name_span/end` (`parser.rs` `assert`, `macro_decl`) |
+| `Command.pos`, `Command.commandKeyword.pos` | `Command.end`, `Command.keyword_span` (`parser.rs` `command`) |
+| LSP server (`AlloyTextDocumentService`) | `alloy-lsp/src/server.rs` (framing `rpc.rs`, URIs `uri.rs`) |
+
 ## Where things actually live now (2026-11-24)
 | Java | Rust |
 |---|---|

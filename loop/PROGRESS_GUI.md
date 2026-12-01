@@ -345,3 +345,8 @@ Next: G4.1 (gui-macros XML option in alloy-translate), or a G5 task from TASKS_G
 `java_past_depth` = Java `Expr.pastDepth` visitor as written (ITE then-branch skipped, Call args ignored, Let bindings ignored, Choice → -1); `gui_unrolls` = max over candidates (> 0); `gui_state_count` = `k + u*(k-loop)`; `eval_expr_unrolled` accepts states up to the lasso `n_max`. `gui_macro_tuples` iterates the full count. 4 new unit tests, cargo test green, 0 warnings.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best unchanged).
 Next: G4.1d `--gui-macros` in `alloy-rs exec --xml` + XmlCheck oracle mode (writes the `$f` skolems per state).
+
+## 2026-12-01 G4.1d-a — `--gui-macros` XML skolems (xml.rs, gui_macros.rs, lib.rs, CLI)
+`Options::gui_macros` + CLI `--gui-macros`: `execute_command` adds `XmlData::gui_funcs` (`gui_macros::gui_xml_funcs`), written after the ordinary skolems as `<skolem label="$f" ID="m<K>" [private="yes"]>` with the folded static return type (ExprCall never grows it). Default output unchanged. Unsupported when `pastDepth` unrolls add instances (G4.1d-b). 1 new unit test (9 gui_macros tests green).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 1 pre-existing warning in alloy-viz/relayout.rs).
+Next: G4.1d-b extra instances for unrolls (states >= trace length through the lasso, sig/field tuples included).

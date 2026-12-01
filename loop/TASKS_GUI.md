@@ -152,9 +152,13 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
         RExpr::Call(fid, []), st)` (Java `writeExpr`: grow the `<types>` by `type.merge` while `expr.minus(sum)` is non-empty;
         ExprCall stops the loop at once). Emit `<skolem label="$f" ID="mK">` after the normal skolems, within each `<instance>`.
   - [x] G4.1c (2026-12-01, `gui_macros.rs`: `java_past_depth`, `gui_unrolls`, `gui_state_count`; `eval/expr.rs::eval_expr_unrolled`, 4 new unit tests) `unrolls = max(pastDepth(body))` over the candidates, instance count `traceLength + unrolls*(traceLength-loopState)`, and `gui_macro_tuples` now evaluates every written state (t ≥ k via the lasso horizon). Java's visitor quirks are copied (ITE then-branch skipped, Call args ignored). Not yet written to XML (G4.1d).
-  - [ ] G4.1d `--gui-macros` flag in `alloy-rs exec --xml` (default output unchanged) + Java oracle mode in
-        `tools/xml_check/XmlCheck.java` that calls `writeInstance` with `getAllReachableUserDefinedFunc()`, so
-        `run_all.py --gui` can diff it (`harness/` is off limits).
+  - [x] G4.1d-a (2026-12-01, `xml.rs::write_gui_skolem`, `gui_macros.rs::gui_xml_funcs`, `Options::gui_macros`, CLI `--gui-macros`; 1 unit test)
+        `$name` skolems with `ID="m<K>"` (+ `private="yes"`) after the ordinary skolems of each instance; types = folded static return type.
+        Errors (`Unsupported`) when `pastDepth` unrolls would write extra instances (count != trace length).
+  - [ ] G4.1d-b extra instances for `pastDepth` unrolls: `gui_state_count` > k, so states k.. must be evaluated with the lasso
+        (sig/field tuples too, not only the `$f` tuples) and written as extra `<instance>`s, like `A4SolutionWriter.writeInstance`.
+  - [ ] G4.1d-c Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with
+        `getAllReachableUserDefinedFunc()`, plus `run_all.py --gui` to diff `--gui-macros` output (`harness/` is off limits).
 
 ## G5 — Tauri app (front end decided 2026-12-01; G5.2–G5.3 are environment-builder tasks, not for the loop)
 - [x] G5.1 Feasibility spike (2026-12-01): Tauri 2.13 skeleton `gui/` builds (debug + release) and passes

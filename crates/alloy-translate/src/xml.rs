@@ -31,6 +31,22 @@ pub struct XmlData {
     pub states: Vec<XmlState>,
     /// Loaded module path -> source text for `<source>` elements.
     pub sources: BTreeMap<String, String>,
+    /// G4.1d: the GUI's `$name` skolems (`--gui-macros`), written after the ordinary skolems of each instance.
+    /// Empty unless the solution was built with `Options::gui_macros`.
+    pub gui_funcs: Vec<XmlGuiFunc>,
+}
+
+/// G4.1d: one zero-argument user function written as a `$name` skolem (`A4SolutionWriter.writeInstance`).
+#[derive(Debug, Clone)]
+pub struct XmlGuiFunc {
+    /// `$` + the function label with leading `$` characters removed (Java `label`).
+    pub label: String,
+    /// Java `f.isPrivate != null`: written as `private="yes"`.
+    pub is_private: bool,
+    /// Folded return type (`Type.fold()`); ExprCall never grows its type (Java `writeExpr`).
+    pub types: Vec<Vec<SigId>>,
+    /// Tuple list per written instance (state).
+    pub tuples: Vec<Vec<Vec<String>>>,
 }
 
 #[derive(Debug, Clone)]
@@ -176,6 +192,9 @@ fn render_xml(data: &XmlData, metamodel: bool) -> String {
         if !metamodel {
             for (ki, sk) in data.skolems.iter().enumerate() {
                 write_skolem(data, ki, sk, st, &mut ids, &mut out);
+            }
+            for (m, g) in data.gui_funcs.iter().enumerate() {
+                write_gui_skolem(g, m, st, &mut ids, &mut out);
             }
         }
         out.push_str("\n</instance>\n");
@@ -349,6 +368,24 @@ fn write_skolem(
     out.push_str("</skolem>\n");
 }
 
+/// G4.1d: `writeSkolem`-like output of one GUI function (`ID="m<m>"`, IDs independent of the sig map).
+/// Java: `A4SolutionWriter` extraSkolems loop; the `<types>` come from the static return type (`writeExpr`).
+fn write_gui_skolem(g: &XmlGuiFunc, m: usize, st: usize, ids: &mut XmlIds, out: &mut String) {
+    let Some(tuples) = g.tuples.get(st) else {
+        return;
+    };
+    out.push_str("\n<skolem label=\"");
+    encode_xml(out, &g.label);
+    let _ = write!(out, "\" ID=\"m{m}\"");
+    if g.is_private {
+        out.push_str(" private=\"yes\"");
+    }
+    out.push_str(">\n");
+    write_tuples(tuples, out);
+    write_types(&g.types, ids, out);
+    out.push_str("</skolem>\n");
+}
+
 fn write_tuples(tuples: &[Vec<String>], out: &mut String) {
     for tup in tuples {
         out.push_str("   <tuple>");
@@ -433,6 +470,7 @@ fn build_metamodel_data(model: &Model, filename: &str) -> XmlData {
         skolems: Vec::new(),
         states: Vec::new(),
         sources: BTreeMap::new(),
+        gui_funcs: Vec::new(),
     }
 }
 

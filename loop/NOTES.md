@@ -180,6 +180,11 @@
   but all ELLIPSE/EGG coordinates are ints, so f64 is exact. `Polygon.contains` returns false for `npoints <= 2`.
   Not yet verified against the Java oracle directly: the arrowhead step (G3.4b-3b-2) is the first place it matters.
 
+- G4.1d-a (`xml.rs::write_gui_skolem`): Java `writeExpr` never grows the type for an `ExprCall`, so the `<types>` of a
+  `$name` skolem are the static return type. Its tuples are the full evaluated set even if they fall outside that type
+  (`fun g : A -> A { iden }` prints the Int atoms `-8`, `-7`, ...). The `m<K>` IDs are independent of the sig ID map.
+  Windows: `python3` is a Store stub that prints nothing and exits; use `python`.
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

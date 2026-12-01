@@ -638,6 +638,7 @@ impl<'a> Cx<'a> {
             fields,
             skolems: xml_skolems,
             states: xml_states,
+            gui_funcs: Vec::new(),
             sources,
         })
     }

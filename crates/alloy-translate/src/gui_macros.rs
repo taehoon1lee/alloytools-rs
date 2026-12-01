@@ -8,8 +8,52 @@ use crate::eval::{eval_expr_unrolled, AtomIdx, TraceEnv, Value};
 use alloy_core::error::{AlloyError, ErrorKind};
 use alloy_core::jtype;
 use alloy_core::loader::LoadedModule;
-use alloy_core::sema::{FuncId, Model, RExpr};
+use crate::exact::Hier;
+use crate::xml::XmlGuiFunc;
+use alloy_core::sema::{FuncId, Model, RExpr, SigId, SIG_NONE};
 use alloy_core::syntax::{BinOp, UnOp};
+
+/// G4.1d: the `$name` skolems of `A4SolutionWriter.writeInstance` for one trace, ready for `XmlData::gui_funcs`.
+/// Java: the `extraSkolems` loop with `f.call()` (static type, no growth) and `getAllReachableUserDefinedFunc`.
+/// Errors when the GUI would write extra instances (`pastDepth` unrolls): not ported yet (G4.1d-b).
+pub fn gui_xml_funcs(
+    modules: &[LoadedModule],
+    model: &Model,
+    env: &TraceEnv,
+) -> Result<Vec<XmlGuiFunc>, AlloyError> {
+    let cands = gui_macro_funcs(modules, model);
+    let unrolls = gui_unrolls(model, &cands);
+    let k = env.states.len();
+    if gui_state_count(k, env.loop_state, unrolls) != k {
+        return Err(AlloyError::unsupported(
+            "--gui-macros: pastDepth unrolls write extra instances (not ported yet, G4.1d-b)",
+        ));
+    }
+    let tuples = gui_macro_tuples(model, env, &cands)?;
+    let rets = jtype::func_return_types(model);
+    let mut out = Vec::with_capacity(cands.len());
+    for (c, per_state) in cands.iter().zip(tuples) {
+        let Some(jt) = rets.get(c.func as usize).and_then(|t| t.as_ref()) else {
+            continue;
+        };
+        let jt = crate::exact::JType { entries: jt.entries.clone() };
+        let types: Vec<Vec<SigId>> = Hier { model }
+            .fold(&jt)
+            .into_iter()
+            .filter(|r| !r.is_empty() && !r.contains(&SIG_NONE))
+            .collect();
+        if types.is_empty() {
+            continue;
+        }
+        out.push(XmlGuiFunc {
+            label: c.label.clone(),
+            is_private: c.is_private,
+            types,
+            tuples: per_state,
+        });
+    }
+    Ok(out)
+}
 
 /// G4.1b: tuples of each candidate at each written state, as atom names (the rows `writeExpr` prints).
 /// `out[c][st]` is the tuple list of `cands[c]` at state `st`, for `st` in `0..gui_state_count(..)`.
@@ -281,6 +325,35 @@ run { some A } for 2
         names.sort();
         assert_eq!(names.len(), 2);
         assert!(names.iter().all(|n| n.starts_with("A$")), "{names:?}");
+    }
+
+    #[test]
+    fn gui_macros_xml_writes_m_ids_private_flag_and_static_types() {
+        let src = "sig A {}
+fun f : set A { A }
+private fun g : A -> A { iden }
+run { some A } for 2
+";
+        let dir = std::env::temp_dir().join(format!("alloy_rs_gui_xml_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("gui_xml.als");
+        std::fs::write(&path, src).unwrap();
+        let world = parse_everything_from_file(&path).unwrap();
+        let opt = crate::Options { want_xml: true, gui_macros: true, ..Default::default() };
+        let sol = crate::execute_command(&world, 0, &opt).unwrap();
+        let xml = sol.to_xml().unwrap();
+        assert!(xml.contains("<skolem label=\"$f\" ID=\"m0\">"), "{xml}");
+        assert!(xml.contains("<skolem label=\"$g\" ID=\"m1\" private=\"yes\">"), "{xml}");
+        // `$f : set A`: one type row whose sig is the same ID as the `A` sig in the XML.
+        let a_id = xml.split("<sig label=\"this/A\" ID=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+        let f_part = xml.split("label=\"$f\"").nth(1).unwrap().split("</skolem>").next().unwrap();
+        assert!(f_part.contains(&format!("<type ID=\"{a_id}\"/>")), "{f_part}");
+        // Without the flag nothing extra is written.
+        let plain = crate::execute_command(&world, 0, &crate::Options { want_xml: true, ..Default::default() })
+            .unwrap()
+            .to_xml()
+            .unwrap();
+        assert!(!plain.contains("$f"));
     }
 
     #[test]

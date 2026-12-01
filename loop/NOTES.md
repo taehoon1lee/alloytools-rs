@@ -243,6 +243,13 @@
   on the root body) decides whether the open's expressions[0] keeps its ModuleReference; compare `CompUtil.java:236-280` with the
   checkFixedSize body (the `open` check order, `tryIgnore` in visitExpressionsResilient).
 
+- (G5.4f-4) variable hover = `ExprVar.explain`: `Util.tailThis(type.explain()) + " : " + label`. `Type.explain` iterates
+  the STORED product entries (not `fold()`), joins each `->`-joined product with `->`, and has no braces (`Book : b`,
+  `Set->Element`); `Type.toString` (braces, fold) is only for `Sig.explain`/`Func.explain`. The type is `decl.expr.type`
+  of the declaring quantifier/comprehension/param decl: `sema.rs` records `LocalDecl{name_span, bound}` for module 0.
+  Not covered: `let` variables (no name span in the AST), macro params, and bounds that refer to an earlier local of the
+  same decl list (the Typer has an empty env there, so no answer instead of a guess).
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

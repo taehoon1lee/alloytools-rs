@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use crate::error::{AlloyError, ErrorKind};
 use crate::sema::{FieldId, FuncId, LocalId, Model, RExpr, SigId, SIG_INT, SIG_NONE, SIG_SEQINT, SIG_STRING, SIG_UNIV};
-use crate::syntax::{BinOp, Const, Quant, UnOp};
+use crate::syntax::{BinOp, Const, Quant, Span, UnOp};
 
 /// `ast.Type` restricted to relational product types.
 #[derive(Clone, Debug, PartialEq, Default)]
@@ -776,6 +776,16 @@ impl Hier<'_> {
             .collect();
         format!("{{{}}}", parts.join(", "))
     }
+
+    /// `Type.explain()`: the stored product types (not folded), each `->`-joined, joined by `->`, no braces.
+    // Java: Type.explain
+    pub fn explain(&self, t: &JType) -> String {
+        t.entries
+            .iter()
+            .map(|r| r.iter().map(|&s| self.model.sigs[s as usize].label.as_str()).collect::<Vec<_>>().join("->"))
+            .collect::<Vec<_>>()
+            .join("->")
+    }
 }
 
 /// Java `Sig.explain` line for one field: `Util.tailThis(type.join(f.type).toString())`, where `type` is the
@@ -822,4 +832,17 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
         out.push_str(&h.type_to_string(&ret));
     }
     Some(out)
+}
+
+/// Java `ExprVar.explain`: `Util.tailThis(type.explain()) + " : " + label`, where `type` is the declared bound of
+/// the root-module variable whose declaration name is at `name_span` (`ExprVar.type` = `decl.expr.type`).
+/// `None` when no such variable is recorded or its bound cannot be typed here.
+// Java: ExprVar.explain
+pub fn local_explain_text(model: &Model, name_span: Span) -> Option<String> {
+    let d = model.local_decls.iter().find(|d| d.name_span == name_span)?;
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    let ty = t.decl_type(&d.bound)?;
+    let label = model.locals.get(d.local as usize)?;
+    let h = Hier { model };
+    Some(format!("{} : {}", h.explain(&ty).replace("this/", ""), label))
 }

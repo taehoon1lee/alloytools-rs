@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use crate::error::{AlloyError, ErrorKind, Pos};
 use crate::loader::LoadedModule;
 use crate::syntax::{
-    BinOp, CommandTarget, Const, Decl, Expr, ExprKind, Mult, Paragraph, Quant, SigExtends, UnOp,
+    BinOp, CommandTarget, Const, Decl, Expr, ExprKind, Mult, Paragraph, Quant, SigExtends, Span, UnOp,
 };
 
 pub type SigId = u32;
@@ -182,6 +182,15 @@ pub struct RCommand {
     pub steps: Option<(Option<i32>, i32)>,
 }
 
+/// A root-module variable declared with a bound (quantifier, comprehension or parameter decl): its name span in
+/// the source and the resolved bound (Java `ExprVar.type` = `decl.expr.type`), for hover text.
+#[derive(Debug, Clone)]
+pub struct LocalDecl {
+    pub local: LocalId,
+    pub name_span: Span,
+    pub bound: RExpr,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Model {
     pub sigs: Vec<Sig>,
@@ -191,6 +200,8 @@ pub struct Model {
     pub facts: Vec<Fact>,
     /// Local variable names (debugging / instance output).
     pub locals: Vec<String>,
+    /// Declared variables of the root module with their bounds (only module 0 is recorded; see `LocalDecl`).
+    pub local_decls: Vec<LocalDecl>,
     pub commands: Vec<RCommand>,
     /// Sig facts (`sig A { ... }` appended blocks) per sig, as resolved expressions over `this`.
     pub sig_facts: Vec<(SigId, RExpr)>,
@@ -1155,12 +1166,20 @@ impl<'a> Builder<'a> {
     fn decl_locals(&mut self, i: usize, d: &Decl) -> Result<Vec<(LocalId, RExpr)>, AlloyError> {
         let bound = self.expr(i, &d.expr)?;
         let mut out = Vec::new();
-        for n in &d.names {
+        for (k, n) in d.names.iter().enumerate() {
             let lid = self.new_local(n);
             self.locals.push((n.clone(), lid));
+            self.note_local_decl(i, lid, d.name_spans.get(k).copied(), &bound);
             out.push((lid, bound.clone()));
         }
         Ok(out)
+    }
+
+    /// Records a root-module declared variable for hover (`LocalDecl`); other modules are not hovered.
+    fn note_local_decl(&mut self, i: usize, lid: LocalId, name_span: Option<Span>, bound: &RExpr) {
+        if let (0, Some(name_span)) = (i, name_span) {
+            self.model.local_decls.push(LocalDecl { local: lid, name_span, bound: bound.clone() });
+        }
     }
 
     fn new_local(&mut self, name: &str) -> LocalId {
@@ -1493,9 +1512,10 @@ impl<'a> Builder<'a> {
                 for d in decls {
                     let bound = self.expr(i, &d.expr)?;
                     let mut vars = Vec::new();
-                    for n in &d.names {
+                    for (k, n) in d.names.iter().enumerate() {
                         let lid = self.new_local(n);
                         self.locals.push((n.clone(), lid));
+                        self.note_local_decl(i, lid, d.name_spans.get(k).copied(), &bound);
                         vars.push(lid);
                     }
                     ds.push(RDecl {
@@ -1514,9 +1534,10 @@ impl<'a> Builder<'a> {
                 for d in decls {
                     let bound = self.expr(i, &d.expr)?;
                     let mut vars = Vec::new();
-                    for n in &d.names {
+                    for (k, n) in d.names.iter().enumerate() {
                         let lid = self.new_local(n);
                         self.locals.push((n.clone(), lid));
+                        self.note_local_decl(i, lid, d.name_spans.get(k).copied(), &bound);
                         vars.push(lid);
                     }
                     ds.push(RDecl {

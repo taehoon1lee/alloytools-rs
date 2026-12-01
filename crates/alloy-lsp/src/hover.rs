@@ -73,6 +73,17 @@ fn func_hover(world: &World, name_span: Span) -> Value {
     }
 }
 
+/// Java: `ExprVar.explain()` of a root-module quantifier/comprehension/parameter variable (`local_explain_text`).
+fn local_hover(world: &World, name_span: Span) -> Value {
+    let Ok(model) = sema::build(&world.modules) else {
+        return Value::Null;
+    };
+    match jtype::local_explain_text(&model, name_span) {
+        Some(text) => md(&text),
+        None => Value::Null,
+    }
+}
+
 fn md(text: &str) -> Value {
     json!({"contents": {"kind": "markdown", "value": format!("```
 {text}
@@ -91,6 +102,7 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     match r.kind {
         DeclKind::Sig => {}
         DeclKind::Pred | DeclKind::Fun => return func_hover(world, r.name_span),
+        DeclKind::Local => return local_hover(world, r.name_span),
         DeclKind::Assert => {
             let Some(a) = assert_decl_of_name(&root.module, r.name_span) else {
                 return Value::Null;

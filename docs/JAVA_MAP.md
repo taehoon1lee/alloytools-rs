@@ -132,3 +132,11 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Func.explain` | `alloy-core/src/jtype.rs` `func_explain_text` |
 | `Assert.explain` | `alloy-lsp/src/hover.rs` `hover` (Assert arm) |
 | `AlloyTextDocumentService.hover` (pred/fun) | `alloy-lsp/src/hover.rs` `func_hover`, `alloy-core/src/resolve.rs` `func_decl_of_name` |
+
+## LSP hover (G5.4f-4, locals)
+| Java | Rust |
+|---|---|
+| `ExprVar.explain` (quantifier, comprehension, parameter variables) | `alloy-core/src/jtype.rs` `local_explain_text` |
+| `Type.explain` (stored product types joined by `->`, no braces) | `alloy-core/src/jtype.rs` `Hier::explain` |
+| `ExprVar.type` = `decl.expr.type` | `alloy-core/src/sema.rs` `LocalDecl` / `note_local_decl` (root module only) |
+| `AlloyTextDocumentService.hover` (local) | `alloy-lsp/src/hover.rs` `local_hover` |

@@ -1,9 +1,10 @@
-// Alloy (Rust) desktop UI: editor + command list + textual instance view.
-// The visualizer graph arrives once crates/alloy-viz exists (TASKS_GUI G1–G3).
+// Alloy (Rust) desktop UI: editor + command list + result view (graph from crates/alloy-viz, or text).
 import { EditorView, basicSetup } from "codemirror";
 import { EditorSelection, type Text } from "@codemirror/state";
 import { alloyLanguage } from "./alloyLanguage";
-import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto } from "./backend";
+import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto, type VizDto } from "./backend";
+import { drawToSvg } from "./drawSvg";
+import { GRAPH_FONT, measureTextMetrics } from "./metrics";
 import { stateLabel, stateText, timing, verdict } from "./present";
 import "./style.css";
 
@@ -133,7 +134,15 @@ function scheduleAnalyze() {
   analyzeTimer = window.setTimeout(() => void analyzeNow(), 500);
 }
 
-function renderResult(r: RunDto) {
+// Graph view settings survive re-executions (Java VizGUI keeps the theme across instances).
+let vizTheme = "default";
+let vizProject: string[] = [];
+let vizFit = true;
+let resultGen = 0; // bumped on every new result: stale graph renders are dropped
+
+/** Shows a run: verdict, then (for an instance) Graph and Text tabs and the trace state selector. */
+async function renderResult(r: RunDto): Promise<void> {
+  const gen = ++resultGen;
   resultBox.replaceChildren();
   const head = document.createElement("p");
   head.className = "verdict";
@@ -148,27 +157,142 @@ function renderResult(r: RunDto) {
   resultBox.append(head);
   const inst = r.instance;
   if (!inst) return;
-  const pre = document.createElement("pre");
-  pre.className = "instance";
-  const show = (i: number) => (pre.textContent = stateText(inst.states[i] ?? {}));
+
+  let state = 0;
+  let tab: "graph" | "text" = r.run_id > 0 ? "graph" : "text";
+  const tabs = document.createElement("div");
+  tabs.className = "tabs";
+  const graphTab = document.createElement("button");
+  graphTab.textContent = "Graph";
+  graphTab.disabled = r.run_id === 0;
+  const textTab = document.createElement("button");
+  textTab.textContent = "Text";
+  tabs.append(graphTab, textTab);
+
+  const nav = document.createElement("div");
+  nav.className = "states";
   if (inst.states.length > 1) {
-    const nav = document.createElement("div");
-    nav.className = "states";
     inst.states.forEach((_, i) => {
       const b = document.createElement("button");
       b.textContent = stateLabel(i, inst.loop_state, inst.trace_length);
       b.addEventListener("click", () => {
         nav.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
         b.classList.add("on");
-        show(i);
+        state = i;
+        void show();
       });
       if (i === 0) b.classList.add("on");
       nav.append(b);
     });
-    resultBox.append(nav);
   }
-  show(0);
-  resultBox.append(pre);
+
+  const pre = document.createElement("pre");
+  pre.className = "instance";
+  const graph = document.createElement("div");
+  graph.className = "graph";
+  const controls = document.createElement("div");
+  controls.className = "viz-controls";
+  const canvas = document.createElement("div");
+  canvas.className = "graph-canvas";
+  graph.append(controls, canvas);
+  resultBox.append(tabs, nav, graph, pre);
+
+  const renderControls = (projectable: string[]) => {
+    controls.replaceChildren();
+    const theme = document.createElement("select");
+    theme.title = "Theme";
+    for (const [value, label] of [["default", "Default theme"], ["magic", "Magic Layout"], ["file", "Theme file…"]]) {
+      const o = document.createElement("option");
+      o.value = value;
+      o.textContent = label;
+      theme.append(o);
+    }
+    if (vizTheme.startsWith("thm:")) {
+      const o = document.createElement("option");
+      o.value = vizTheme;
+      o.textContent = vizTheme.slice(4).split(/[\\/]/).pop() ?? vizTheme;
+      theme.insertBefore(o, theme.lastChild);
+    }
+    theme.value = vizTheme;
+    theme.addEventListener("change", async () => {
+      if (theme.value === "file") {
+        const p = await backend.pickTheme();
+        if (p) vizTheme = `thm:${p}`;
+        theme.value = vizTheme;
+        if (!p) return;
+      } else {
+        vizTheme = theme.value;
+      }
+      void show();
+    });
+    controls.append(theme);
+    for (const t of projectable) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = vizProject.includes(t);
+      box.addEventListener("change", () => {
+        vizProject = box.checked ? [...vizProject, t] : vizProject.filter((x) => x !== t);
+        void show();
+      });
+      label.append(box, ` ${t}`);
+      label.title = `Project over ${t}`;
+      controls.append(label);
+    }
+    const fit = document.createElement("label");
+    const fitBox = document.createElement("input");
+    fitBox.type = "checkbox";
+    fitBox.checked = vizFit;
+    fitBox.addEventListener("change", () => {
+      vizFit = fitBox.checked;
+      canvas.classList.toggle("fit", vizFit);
+    });
+    fit.append(fitBox, " Fit");
+    fit.className = "fit-toggle";
+    controls.append(fit);
+  };
+
+  const drawGraph = async () => {
+    const want = resultGen;
+    canvas.replaceChildren();
+    canvas.classList.toggle("fit", vizFit);
+    let v: VizDto;
+    try {
+      v = await backend.visualize(r.run_id, state, vizTheme, vizProject.filter(Boolean));
+    } catch (e) {
+      if (want === resultGen) canvas.textContent = `graph failed: ${describe(e)}`;
+      return;
+    }
+    if (want !== resultGen) return; // a newer result replaced this one
+    renderControls(v.projectable);
+    if (v.error) {
+      canvas.textContent = errorText(v.error);
+      canvas.classList.add("error");
+      return;
+    }
+    canvas.classList.remove("error");
+    const svg = drawToSvg({ scale: v.scale, ops: v.ops }, { width: v.width, height: v.height, fontFamily: GRAPH_FONT });
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    canvas.append(document.importNode(doc.documentElement, true));
+  };
+
+  const show = async () => {
+    graphTab.classList.toggle("on", tab === "graph");
+    textTab.classList.toggle("on", tab === "text");
+    graph.hidden = tab !== "graph";
+    pre.hidden = tab !== "text";
+    pre.textContent = stateText(inst.states[state] ?? {});
+    if (tab === "graph" && gen === resultGen) await drawGraph();
+  };
+  graphTab.addEventListener("click", () => {
+    tab = "graph";
+    void show();
+  });
+  textTab.addEventListener("click", () => {
+    tab = "text";
+    void show();
+  });
+  await show();
 }
 
 /**
@@ -200,8 +324,8 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
     setStatus(`Executing ${label}…`); // the re-analysis above reported "N command(s)"
     const r = await backend.execute(p, snapshot, target.index);
     if (gen !== fileGen) return null; // another file was opened meanwhile
-    renderResult(r);
     setStatus(r.error ? "execution failed" : "done", r.error !== null);
+    await renderResult(r);
     return r;
   } catch (e) {
     if (gen === fileGen) setStatus(`execution failed: ${describe(e)}`, true);
@@ -271,6 +395,11 @@ async function smoke(model: string) {
     report.run_error = r?.error?.msg ?? null;
     report.instance_text_lines = r?.instance ? stateText(r.instance.states[0] ?? {}).split("\n").length : 0;
     report.rendered_verdict = resultBox.querySelector(".verdict")?.textContent ?? null;
+    report.run_id = r?.run_id ?? 0;
+    report.graph_texts = resultBox.querySelectorAll(".graph-canvas svg text").length;
+    report.graph_paths = resultBox.querySelectorAll(".graph-canvas svg path").length;
+    report.graph_error = resultBox.querySelector(".graph-canvas.error")?.textContent ?? null;
+    report.graph_svg = resultBox.querySelector(".graph-canvas svg")?.outerHTML ?? null;
   } catch (e) {
     report.exception = describe(e);
   }
@@ -284,6 +413,12 @@ async function start() {
   }
   // Java SimpleGUI asks before quitting with modified text.
   await backend.onCloseRequested(confirmDiscard);
+  // The visualizer lays out node boxes with the widths of the font the graph is drawn in.
+  try {
+    await backend.setTextMetrics(measureTextMetrics());
+  } catch (e) {
+    setStatus(`font measurement failed (graph boxes may not fit their labels): ${describe(e)}`, true);
+  }
   setDirty(false);
   renderCommands();
   const model = await backend.smokeModel();

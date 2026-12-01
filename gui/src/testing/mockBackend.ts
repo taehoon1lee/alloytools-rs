@@ -1,7 +1,7 @@
 // Scripted stand-in for the Rust backend, used by the UI tests (gui/tests) through the dev server (`/?mock`).
 // Tests set `window.__alloyMockScript` before the page loads (Playwright `addInitScript`) and read
 // `window.__alloyMock.calls` afterwards. Never part of a production build (see main.ts).
-import type { Analysis, Backend, CommandDto, InstanceDto, RunDto } from "../backend";
+import type { Analysis, Backend, CommandDto, InstanceDto, RunDto, VizDto } from "../backend";
 
 export interface MockScript {
   /** path -> file text for readText (writeText updates it) */
@@ -10,6 +10,8 @@ export interface MockScript {
   pickOpen?: (string | null)[];
   pickSave?: (string | null)[];
   confirm?: boolean[];
+  /** answers of the theme dialog, consumed in order (default null) */
+  pickTheme?: (string | null)[];
   /** delay (ms) per execute call, consumed in order */
   executeDelays?: number[];
   /** analyze throws when the text contains this marker */
@@ -62,12 +64,25 @@ function instanceFor(label: string): InstanceDto {
 export function executeText(text: string, index: number): RunDto {
   const a = analyzeText(text);
   const command = a.commands[index] ?? null;
-  const base: RunDto = { command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
+  const base: RunDto = { run_id: 0, command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
   if (a.error) return { ...base, error: a.error };
   if (!command) return { ...base, error: { kind: "internal", msg: `no command #${index}`, file: "", line: -1, col: -1 } };
   if (command.label.includes("boom")) return { ...base, error: { kind: "error", msg: "the solver ran out of memory", file: "", line: -1, col: -1 } };
   const sat = command.kind === "run";
-  return { ...base, sat, temporal: command.label.endsWith("trace"), instance: sat ? instanceFor(command.label) : null };
+  return { ...base, run_id: sat ? index + 1 : 0, sat, temporal: command.label.endsWith("trace"), instance: sat ? instanceFor(command.label) : null };
+}
+
+/** A tiny drawing: one box + label per atom of the state, a caption naming theme/projection (for assertions). */
+export function visualizeMock(runId: number, state: number, theme: string, project: string[]): VizDto {
+  const atoms = ["Book0", "Name0", "Addr0"].filter((a) => !project.some((t) => a.startsWith(t)));
+  const ops: VizDto["ops"] = [];
+  atoms.forEach((a, i) => {
+    const x = 20 + i * 90;
+    ops.push({ op: "fill_path", color: "#ffd700", path: [["M", x, 20], ["L", x + 70, 20], ["L", x + 70, 50], ["L", x, 50], ["Z"]] });
+    ops.push({ op: "text", color: "#000000", text: a, at: [x + 10, 40], bold: false, size: 12 });
+  });
+  ops.push({ op: "text", color: "#808080", text: `run ${runId} state ${state} theme ${theme} project ${project.join(",") || "-"}`, at: [20, 80], bold: false, size: 12 });
+  return { width: 300, height: 100, scale: 1, ops, projectable: ["Book", "Name"], projected: [...project], error: null };
 }
 
 export function createMockBackend(script: MockScript): Backend {
@@ -77,6 +92,7 @@ export function createMockBackend(script: MockScript): Backend {
   const pickSave = [...(script.pickSave ?? [])];
   const confirms = [...(script.confirm ?? [])];
   const delays = [...(script.executeDelays ?? [])];
+  const themes = [...(script.pickTheme ?? [])];
   const log = (name: string, ...args: unknown[]) => state.calls.push({ name, args });
   return {
     async readText(path) {
@@ -110,6 +126,17 @@ export function createMockBackend(script: MockScript): Backend {
     async confirm(message) {
       log("confirm", message);
       return confirms.length ? confirms.shift()! : true;
+    },
+    async pickTheme() {
+      log("pickTheme");
+      return themes.length ? themes.shift()! : null;
+    },
+    async setTextMetrics(metrics) {
+      log("setTextMetrics", Object.keys(metrics.plain).length);
+    },
+    async visualize(runId, traceState, theme, project) {
+      log("visualize", runId, traceState, theme, project);
+      return visualizeMock(runId, traceState, theme, project);
     },
     async onCloseRequested(allow) {
       log("onCloseRequested");

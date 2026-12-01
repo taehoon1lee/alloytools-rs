@@ -11,7 +11,7 @@ layer with deterministic output into a Java-vs-Rust harness, and keep only a thi
 | C. graph | `alloy4viz/StaticGraphMaker`, `alloy4graph` Dot*/GraphNode/GraphEdge | `check_viz.py` level `graph` | harness ready |
 | D. layout | `alloy4graph/Graph.layout()`, `Curve`, `AvailableSpace` (~3k) | `check_viz.py` level `layout` | harness ready |
 | E. rendering | `Graph/GraphNode/GraphEdge.draw`, `Artist`, `GraphViewer` painting | `check_viz.py` level `draw` (paint ops recorded from Java, 2026-12-01) | harness ready |
-| F. editor + workflow | `alloy4whole/SimpleGUI`, `Our*` widgets (~10k) | LSP transcript harness + front-end E2E (to build) | not started |
+| F. editor + workflow | `alloy4whole/SimpleGUI`, `Our*` widgets (~10k) | gui/tests (Playwright, mock backend) + gui/smoke.ps1 (real app vs CLI); LSP harness later | editor, Execute, graph view done (G5.2, G5.2b, G5.3) |
 
 Layers B–D are a pure function `XML + theme + projection → JSON`, so they are compared exactly (floats 1e-6).
 The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../harness/SCHEMA_VIZ.md).

@@ -138,3 +138,60 @@ test("a result that arrives after another file was opened is dropped", async ({ 
   await expect(page.locator(".verdict")).toHaveCount(0);
   await expect(page.locator("#commands .cmd-label")).toHaveText(["two"]);
 });
+
+// ---------------------------------------------------------------- graph view (G5.2b)
+
+test("the webview's font measurements are sent to the backend at start", async ({ page }) => {
+  await boot(page, {});
+  const m = await calls(page, "setTextMetrics");
+  expect(m).toHaveLength(1);
+  expect(m[0].args[0]).toBeGreaterThan(300); // characters measured
+});
+
+test("an instance opens on the Graph tab, drawn from the backend's paint ops", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "show").click();
+  await expect(page.locator(".tabs button.on")).toHaveText("Graph");
+  await expect(page.locator(".graph-canvas svg text")).toHaveText(["Book0", "Name0", "Addr0", "run 1 state 0 theme default project -"]);
+  await expect(page.locator(".graph-canvas svg path")).toHaveCount(3);
+  await page.locator(".tabs button", { hasText: "Text" }).click();
+  await expect(page.locator("pre.instance")).toBeVisible();
+  await expect(page.locator(".graph")).toBeHidden();
+  await page.locator(".tabs button", { hasText: "Graph" }).click();
+  await expect(page.locator(".graph")).toBeVisible();
+});
+
+test("theme, theme file and projection choices reach the visualizer and persist across runs", async ({ page }) => {
+  await openBook(page, { pickTheme: ["C:/m/hotel.thm"] });
+  await executeButton(page, "show").click();
+  const caption = page.locator(".graph-canvas svg text").last();
+  await page.locator(".viz-controls select").selectOption("magic");
+  await expect(caption).toHaveText("run 1 state 0 theme magic project -");
+  await page.locator(".viz-controls label", { hasText: "Book" }).locator("input").check();
+  await expect(caption).toHaveText("run 1 state 0 theme magic project Book");
+  await expect(page.locator(".graph-canvas svg text")).toHaveText(["Name0", "Addr0", "run 1 state 0 theme magic project Book"]);
+  await page.locator(".viz-controls select").selectOption("file");
+  await expect(caption).toHaveText("run 1 state 0 theme thm:C:/m/hotel.thm project Book");
+  await expect(page.locator(".viz-controls select")).toHaveValue("thm:C:/m/hotel.thm");
+  await executeButton(page, "show").click(); // a new run keeps the settings
+  await expect(caption).toHaveText("run 1 state 0 theme thm:C:/m/hotel.thm project Book");
+});
+
+test("choosing a trace state redraws the graph for that state", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "trace").click();
+  const caption = page.locator(".graph-canvas svg text").last();
+  await expect(caption).toHaveText("run 3 state 0 theme default project -");
+  await page.locator(".states button").nth(2).click();
+  await expect(caption).toHaveText("run 3 state 2 theme default project -");
+  const v = await calls(page, "visualize");
+  expect(v.map((c: { args: unknown[] }) => c.args[1])).toEqual([0, 2]);
+});
+
+test("UNSAT results have no graph", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "noDup").click();
+  await expect(page.locator(".verdict")).toHaveText(/No counterexample found/);
+  await expect(page.locator(".graph")).toHaveCount(0);
+  expect(await calls(page, "visualize")).toHaveLength(0);
+});

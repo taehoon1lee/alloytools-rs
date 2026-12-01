@@ -6,10 +6,24 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backend;
+mod viz;
 
 use backend::{Analysis, ErrorDto, RunDto};
 use std::path::PathBuf;
-use tauri::Manager;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use tauri::{Manager, State};
+
+/// The measured text metric and the last instance XML (what `visualize` works on).
+struct AppState {
+    metrics: Mutex<viz::WebMetrics>,
+    last: Mutex<Option<(u64, String)>>,
+    next_id: AtomicU64,
+}
+
+fn internal(msg: impl Into<String>) -> ErrorDto {
+    ErrorDto { kind: "internal".into(), msg: msg.into(), file: String::new(), line: -1, col: -1 }
+}
 
 fn smoke() -> bool {
     std::env::var_os("ALLOY_GUI_SMOKE").is_some()
@@ -62,8 +76,35 @@ async fn analyze(path: String, text: String) -> Result<Analysis, ErrorDto> {
 }
 
 #[tauri::command]
-async fn execute(path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
-    analyzer(move || backend::execute(&PathBuf::from(path), &text, index)).await
+async fn execute(state: State<'_, AppState>, path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
+    let (mut dto, xml) = analyzer(move || backend::execute(&PathBuf::from(path), &text, index)).await?;
+    if let Some(xml) = xml {
+        dto.run_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
+        *state.last.lock().map_err(|_| internal("state lock poisoned"))? = Some((dto.run_id, xml));
+    }
+    Ok(dto)
+}
+
+#[tauri::command]
+fn set_text_metrics(state: State<'_, AppState>, metrics: viz::MetricsDto) -> Result<(), ErrorDto> {
+    *state.metrics.lock().map_err(|_| internal("state lock poisoned"))? = viz::WebMetrics::from_dto(&metrics);
+    Ok(())
+}
+
+#[tauri::command]
+async fn visualize(
+    state: State<'_, AppState>,
+    run_id: u64,
+    trace_state: usize,
+    theme: String,
+    project: Vec<String>,
+) -> Result<viz::VizDto, ErrorDto> {
+    let xml = match &*state.last.lock().map_err(|_| internal("state lock poisoned"))? {
+        Some((id, xml)) if *id == run_id => xml.clone(),
+        _ => return Err(internal("this instance is no longer available; execute the command again")),
+    };
+    let metrics = state.metrics.lock().map_err(|_| internal("state lock poisoned"))?.clone();
+    analyzer(move || viz::visualize(&xml, trace_state, &theme, &project, metrics)).await
 }
 
 #[tauri::command]
@@ -86,12 +127,15 @@ fn smoke_report(app: tauri::AppHandle, report: serde_json::Value) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(AppState { metrics: Mutex::new(viz::WebMetrics::fallback()), last: Mutex::new(None), next_id: AtomicU64::new(0) })
         .invoke_handler(tauri::generate_handler![
             ready,
             read_text,
             write_text,
             analyze,
             execute,
+            set_text_metrics,
+            visualize,
             smoke_model,
             smoke_report
         ])

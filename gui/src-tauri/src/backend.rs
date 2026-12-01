@@ -73,6 +73,8 @@ pub struct RunDto {
     pub solve_ms: f64,
     pub instance: Option<InstanceDto>,
     pub error: Option<ErrorDto>,
+    /// handle for `visualize` (0 = nothing to visualize); set by the Tauri layer
+    pub run_id: u64,
 }
 
 fn commands(world: &alloy_core::World) -> Vec<CommandDto> {
@@ -101,24 +103,37 @@ pub fn analyze(path: &Path, text: &str) -> Analysis {
     }
 }
 
-/// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults).
-pub fn execute(path: &Path, text: &str, index: usize) -> RunDto {
-    let mut out =
-        RunDto { command: None, sat: None, temporal: false, translate_ms: 0.0, solve_ms: 0.0, instance: None, error: None };
+/// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults). A SAT result
+/// also returns the instance XML as SimpleGUI writes it (`$name` macro skolems; harness/check_xml.py), which the
+/// graph view feeds to the visualizer.
+pub fn execute(path: &Path, text: &str, index: usize) -> (RunDto, Option<String>) {
+    let mut out = RunDto {
+        command: None,
+        sat: None,
+        temporal: false,
+        translate_ms: 0.0,
+        solve_ms: 0.0,
+        instance: None,
+        error: None,
+        run_id: 0,
+    };
     let world = match alloy_core::parse_everything_from_text(path, text) {
         Ok(w) => w,
         Err(e) => {
             out.error = Some((&e).into());
-            return out;
+            return (out, None);
         }
     };
     out.command = commands(&world).into_iter().nth(index);
     if out.command.is_none() {
         out.error = Some(ErrorDto::internal(format!("no command #{index} (the model has {})", world.commands().len())));
-        return out;
+        return (out, None);
     }
-    match alloy_translate::execute_command(&world, index, &alloy_translate::Options::default()) {
+    let opts = alloy_translate::Options { want_xml: true, gui_macros: true, ..alloy_translate::Options::default() };
+    let mut xml = None;
+    match alloy_translate::execute_command(&world, index, &opts) {
         Ok(sol) => {
+            xml = if sol.sat { sol.to_xml() } else { None };
             out.sat = Some(sol.sat);
             out.temporal = sol.temporal;
             out.translate_ms = sol.translate_ms;
@@ -131,7 +146,7 @@ pub fn execute(path: &Path, text: &str, index: usize) -> RunDto {
         }
         Err(e) => out.error = Some((&e).into()),
     }
-    out
+    (out, xml)
 }
 
 /// Runs `f` on a fresh thread with the analyzer's stack; a panic becomes an `internal` error.
@@ -199,8 +214,9 @@ mod tests {
     fn execute_runs_the_editor_text_on_a_big_stack() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
         let text = std::fs::read_to_string(&p).unwrap();
-        let r = on_analyzer_stack(move || execute(&p, &text, 0)).unwrap();
+        let (r, xml) = on_analyzer_stack(move || execute(&p, &text, 0)).unwrap();
         assert_eq!(r.error, None);
+        assert!(xml.expect("SAT has an instance XML").contains("<instance"));
         assert_eq!(r.sat, Some(true));
         let inst = r.instance.expect("SAT has an instance");
         assert_eq!(inst.states.len(), 1);
@@ -210,7 +226,7 @@ mod tests {
     #[test]
     fn execute_reports_bad_index_and_panics_as_errors() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
-        let r = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7);
+        let (r, _) = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7);
         assert_eq!(r.error.map(|e| e.kind), Some("internal".to_string()));
         let crashed = on_analyzer_stack(|| -> u8 { panic!("boom") });
         assert!(crashed.unwrap_err().msg.contains("boom"));

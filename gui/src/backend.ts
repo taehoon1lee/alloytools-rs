@@ -32,12 +32,35 @@ export interface InstanceDto {
 }
 
 export interface RunDto {
+  /** handle for visualize(); 0 when there is no instance */
+  run_id: number;
   command: CommandDto | null;
   sat: boolean | null;
   temporal: boolean;
   translate_ms: number;
   solve_ms: number;
   instance: InstanceDto | null;
+  error: ErrorDto | null;
+}
+
+/** Font measurements of the webview (src/metrics.ts) that the Rust layout uses. */
+export interface MetricsDto {
+  ascent: number;
+  descent: number;
+  plain: Record<string, number>;
+  bold: Record<string, number>;
+  fallback_plain: number;
+  fallback_bold: number;
+}
+
+/** The graph view of one trace state: paint ops shaped like the harness `draw` section (harness/SCHEMA_VIZ.md). */
+export interface VizDto {
+  width: number;
+  height: number;
+  scale: number;
+  ops: import("./drawSvg").DrawOp[];
+  projectable: string[];
+  projected: string[];
   error: ErrorDto | null;
 }
 
@@ -49,6 +72,10 @@ export interface Backend {
   pickOpen(): Promise<string | null>;
   pickSave(defaultPath?: string): Promise<string | null>;
   confirm(message: string): Promise<boolean>;
+  pickTheme(): Promise<string | null>;
+  setTextMetrics(metrics: MetricsDto): Promise<void>;
+  /** theme: "default" | "magic" | "thm:<path>"; project: type names (Java VizState.project) */
+  visualize(runId: number, traceState: number, theme: string, project: string[]): Promise<VizDto>;
   /** Calls `allow` when the user closes the window; the window closes only if it resolves to true. */
   onCloseRequested(allow: () => Promise<boolean>): Promise<void>;
   ready(userAgent: string): Promise<string>;
@@ -69,6 +96,12 @@ export const tauriBackend: Backend = {
   },
   pickSave: async (defaultPath) => (await save({ defaultPath, filters: alloyFilter })) ?? null,
   confirm: (message) => ask(message, { title: "Alloy (Rust)", kind: "warning" }),
+  pickTheme: async () => {
+    const p = await open({ multiple: false, directory: false, filters: [{ name: "Alloy themes", extensions: ["thm"] }] });
+    return typeof p === "string" ? p : null;
+  },
+  setTextMetrics: (metrics) => invoke<void>("set_text_metrics", { metrics }),
+  visualize: (runId, traceState, theme, project) => invoke<VizDto>("visualize", { runId, traceState, theme, project }),
   onCloseRequested: async (allow) => {
     // Not preventing lets Tauri's handler destroy the window (needs core:window:allow-destroy).
     await getCurrentWindow().onCloseRequested(async (event) => {

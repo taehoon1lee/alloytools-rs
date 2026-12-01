@@ -9,11 +9,13 @@
   pwsh -File gui/smoke.ps1 -Release              # release build (custom-protocol, windows subsystem)
   pwsh -File gui/smoke.ps1 -Model reference/models/puzzles/money.als
   pwsh -File gui/smoke.ps1 -NoModel              # only page load + IPC round trip
+  pwsh -File gui/smoke.ps1 -SaveSvg out.svg      # also save the graph the app drew
 #>
 param(
     [switch]$Release,
     [switch]$NoModel,
     [string]$Model = "reference/models/software-abstractions-book/chapter2/addressBook2a.als",
+    [string]$SaveSvg = "",
     [int]$TimeoutSec = 120
 )
 $ErrorActionPreference = "Stop"
@@ -83,6 +85,14 @@ foreach ($k in "exception", "analysis_error", "run_error") {
     if ($r.$k) { Fail "${k}: $($r.$k)" }
 }
 if (-not ($r.commands -ge 1) -or $null -eq $r.sat -or -not $r.rendered_verdict) { Fail "incomplete report: $line" }
+# the graph view (alloy-viz pipeline + SVG): a SAT result must draw, with labels
+$graph = "no instance"
+if ($r.sat -and $r.run_id -gt 0) {
+    if ($r.graph_error) { Fail "graph: $($r.graph_error)" }
+    if (-not ($r.graph_texts -ge 1)) { Fail "graph drew no labels: $line" }
+    $graph = "graph $($r.graph_texts) labels, $($r.graph_paths) paths"
+    if ($SaveSvg) { Set-Content -Path $SaveSvg -Value $r.graph_svg -Encoding utf8 }
+}
 
 # 4. the GUI must agree with the CLI on the same model (wiring check; correctness is check.py's job)
 $cli = Join-Path $repo "target\release\alloy-rs.exe"
@@ -96,6 +106,6 @@ if (Test-Path $cli) {
     if ($cliSat -ne [bool]$r.sat) { Fail "verdict: gui sat=$($r.sat) cli=$($run.commands[0].status)" }
     $agree = "agrees with alloy-rs exec ($($run.commands[0].status))"
 }
-Write-Host ("SMOKE OK in {0:N1}s: {1} -> {2} [{3} instance lines]; {4}" -f $sw.Elapsed.TotalSeconds, $r.label,
-    $r.rendered_verdict, $r.instance_text_lines, $agree)
+Write-Host ("SMOKE OK in {0:N1}s: {1} -> {2} [{3} instance lines; {4}]; {5}" -f $sw.Elapsed.TotalSeconds, $r.label,
+    $r.rendered_verdict, $r.instance_text_lines, $graph, $agree)
 exit 0

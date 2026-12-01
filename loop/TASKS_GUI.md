@@ -179,8 +179,11 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
 - [x] G5.2a (2026-12-01, `alloy-viz/src/pipeline.rs`; viz_cmd.rs is a serializer; viz gate 849/849) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
       state + theme + projection → model, graph, layout and draw ops, with the text metric as a parameter) and make
       `viz_cmd.rs` a thin wrapper over it; the harness must stay unchanged. The Tauri backend will call the same function.
-- [ ] G5.2b (environment builder) Graph view in the app: SVG from the `draw` ops; real font metric from the webview.
-- [ ] G5.3 UI test harness: typed command layer + mock backend for Playwright; `tauri-driver` E2E smoke scenarios;
+- [x] G5.2b (environment builder, 2026-12-01) Graph view in the app: `visualize` = `alloy_viz::pipeline` on the
+      `--gui-macros` XML with a webview-measured metric; SVG from the `draw` ops (gui/src/drawSvg.ts); theme, projection
+      and state controls; smoke.ps1 requires a drawn graph for SAT results.
+- [x] G5.3 (2026-12-01) UI test harness: mock `Backend` + Playwright in the system Edge (`npm run test:ui`, 15 scenarios incl.
+      the graph view). `tauri-driver` E2E on the packaged app remains for later;
       gate wired into the driver.
 - [ ] G5.4 LSP port (`org.alloytools.alloy.lsp`) + transcript harness against the Java LSP; editor uses it.
 - [ ] G5.5 Viz perf level (Java per-case visualizer time in the oracle, like `check.py --perf`).

@@ -38,6 +38,7 @@ version = "0.1.0"
 dependencies = [
  "alloytools-rs-core",
  "alloytools-rs-translate",
+ "alloytools-rs-viz",
  "serde",
  "serde_json",
  "tauri",
@@ -78,6 +79,10 @@ dependencies = [
  "alloytools-rs-pardinus",
  "alloytools-rs-satsolver",
 ]
+
+[[package]]
+name = "alloytools-rs-viz"
+version = "0.0.2"
 
 [[package]]
 name = "android_system_properties"

@@ -18,12 +18,19 @@ gui/
   tools/mkicons.py        regenerates the placeholder icons
 ```
 
-What the app does today (G5.2): open/save `.als` files, Alloy syntax highlighting, live analysis (command list
+What the app does today (G5.2, G5.2b): open/save `.als` files, Alloy syntax highlighting, live analysis (command list
 or the first syntax/type error, with the cursor moved to it), Execute per command on the **editor text**
 (unsaved changes included, like Java's `text.takeSnapshot()`; the text is re-analyzed first and the command is
 matched by label), Java's verdict sentence, the instance as text per state (temporal traces get a state
 selector), and a prompt before unsaved changes are discarded by Open or by closing the window. The webview runs
-under a strict CSP without the global `__TAURI__` object. Not yet: the graph visualizer (needs `crates/alloy-viz`,
+under a strict CSP without the global `__TAURI__` object.
+
+**Graph view (G5.2b):** a SAT result opens on a Graph tab drawn by the ported visualizer: Execute also produces the
+instance XML as SimpleGUI writes it (`--gui-macros`, judged by harness/check_xml.py); `visualize` runs
+`alloy_viz::pipeline` (judged by harness/check_viz.py, all four levels) on it with a text metric measured in the
+webview (src/metrics.ts, the font the SVG uses), and src/drawSvg.ts maps the `draw` paint ops 1:1 to SVG. Theme
+(default / Magic Layout / a `.thm` file), projection per type and the trace state are chosen in the view; the
+settings persist across runs like in Java's VizGUI. Not yet: the theme editor, node dragging, zoom beyond Fit. Not yet: the graph visualizer (needs `crates/alloy-viz`,
 TASKS_GUI G1–G3), Next instance (`Solution::next` is not ported), Stop/timeout of a running command, several
 tabs, themes.
 
@@ -36,7 +43,8 @@ pwsh -File gui/smoke.ps1 -Model reference/models/logic/syllogism/syllogism.als
 . gui/env.ps1; cd gui/src-tauri; cargo test                     # backend unit tests
 ```
 Smoke mode (`ALLOY_GUI_SMOKE=1`, `ALLOY_GUI_SMOKE_MODEL=<file>`): the UI opens the model, analyzes it and executes
-command 0 through the same functions a click runs, reports, and the window is closed like a user would (so the
+command 0 through the same functions a click runs (for a SAT result also drawing the graph: labels must be drawn;
+`-SaveSvg F` writes the SVG), reports, and the window is closed like a user would (so the
 close guard and its `core:window:allow-destroy` permission are exercised). `smoke.ps1` passes when the report
 is complete and agrees with `target/release/alloy-rs exec` on command count, label and SAT/UNSAT.
 Requirements: rustup `stable-x86_64-pc-windows-gnu` (+ the `llvm-tools` component, installed by env.ps1 on first
@@ -66,5 +74,5 @@ edits, unsaved-change prompts (Open and window close), Save/Ctrl+S, late results
 backend is covered by `smoke.ps1`; analyzer correctness by harness/check.py and check_viz.py.
 
 ## Next (TASKS_GUI G5.3+)
-UI test harness (mock `Backend` + Playwright on the web UI, `tauri-driver` E2E on the real app); the graph view
-once `alloy-viz` exists; Stop/timeout for long commands.
+LSP (G5.4), visualizer perf level (G5.5), `tauri-driver` E2E on the packaged app, installers, Stop/timeout for
+long commands, a theme editor.

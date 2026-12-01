@@ -49,3 +49,12 @@ pre.instance { margin: 0; padding: 8px; background: var(--panel); border: 1px so
 
 footer#status { padding: 4px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 footer#status.error { color: var(--err); }
+
+.tabs { display: flex; gap: 4px; margin: 6px 0 2px; }
+.viz-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
+.viz-controls select { font: inherit; }
+.viz-controls .fit-toggle { margin-left: auto; }
+/* the visualizer's colours assume a white page, as in Java */
+.graph-canvas { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; overflow: auto; max-height: 70vh; }
+.graph-canvas.fit svg { width: 100%; height: auto; }
+.graph-canvas.error { color: var(--err); background: var(--panel); padding: 8px; }

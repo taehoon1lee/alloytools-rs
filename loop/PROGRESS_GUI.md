@@ -375,3 +375,8 @@ Next: G4.1d-c Java oracle mode for the 3 pastDepth-unroll cases (`extra/examples
 `XmlCheck --dump-java-gui` writes with `getAllReachableUserDefinedFunc()` as SimpleReporter does. Reference XMLs for the 3 unroll cases (`extra/examples/temporal/leader#0/#1/#3`) in `tools/xml_check/out/java-gui/` (gitignored): 2, 7 and 2 instance blocks, with `$ordering/*` and `$this/elected` skolems.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 212/215 unchanged; Rust unchanged).
 Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs`, diff against `out/java-gui`.
+
+## 2026-12-01 G4.1d-b3 — extra unroll instances written with --gui-macros (gui_macros.rs, lib.rs)
+`gui_xml_funcs` now returns `(funcs, extra_states)`: states `k..count` come from `gui_states` (G4.1d-b2) and `lib.rs` appends them to `XmlData::states`. Macro tuples are read with the GUI `unrolls` horizon (`eval_expr_horizon`), not the call's own depth (that was the "state index 1 out of bounds" bug).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0; XML gate 215/215 (was 212), cargo test green).
+Next: none in G4; pick next GUI milestone from TASKS_GUI (G5 Tauri app work is in gui/).

@@ -159,7 +159,16 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
             let env = eval::TraceEnv::from_instance(&model, index, inst, opt).map_err(|e| {
                 AlloyError::new(ErrorKind::Other, None, format!("--gui-macros: {e}"))
             })?;
-            data.gui_funcs = gui_macros::gui_xml_funcs(&world.modules, &model, &env)?;
+            let labels: Vec<String> = data.skolems.iter().map(|s| s.label.clone()).collect();
+            let strings = data
+                .states
+                .first()
+                .and_then(|s| s.sig_direct_atoms.get(sema::SIG_STRING as usize).cloned())
+                .unwrap_or_default();
+            let (funcs, extra) =
+                gui_macros::gui_xml_funcs(&world.modules, &model, &env, &labels, &strings)?;
+            data.gui_funcs = funcs;
+            data.states.extend(extra);
         }
     }
     Ok(Solution {

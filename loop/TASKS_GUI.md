@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw; XML gate 212/215 (G1–G3 done; G4.1d-b3/c left for the 3 unroll cases)
+## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw; XML gate 215/215 (G1–G3 done; G4.1d-b3/c left for the 3 unroll cases)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -144,7 +144,7 @@ Judge (added 2026-12-01): `python harness/check_xml.py` — for every SAT comman
 --gui-macros` and checks the `$name` macro skolems (labels incl. the module alias, e.g. `$timeOrder/first`; IDs
 `m<K>`; private flags; values per instance block, evaluated by Java) and the number of instance blocks. Java's own
 GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened modules lack their `alias/` prefix). (layer A, `crates/alloy-translate/src/xml.rs`)
-- [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
+- [x] G4.1 (2026-12-01, G4.1d-b3 wired the unroll states; XML gate 215/215) SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
       Check with `python tools/xml_check/run_all.py` (must stay 215/215). (Split 2026-12-01; too big for one iteration.)

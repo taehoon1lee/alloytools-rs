@@ -6,7 +6,7 @@
 
 use crate::eval::expr::eval_expr_horizon;
 use crate::eval::temporal::TimeHorizon;
-use crate::eval::{eval_expr_unrolled, AtomIdx, TraceEnv, Value};
+use crate::eval::{AtomIdx, TraceEnv, Value};
 use alloy_core::error::{AlloyError, ErrorKind};
 use alloy_core::jtype;
 use alloy_core::loader::LoadedModule;
@@ -15,22 +15,26 @@ use crate::xml::{XmlGuiFunc, XmlState};
 use alloy_core::sema::{FuncId, Model, RExpr, SigId, SigKind, SIG_NONE, SIG_STRING};
 use alloy_core::syntax::{BinOp, UnOp};
 
-/// G4.1d: the `$name` skolems of `A4SolutionWriter.writeInstance` for one trace, ready for `XmlData::gui_funcs`.
+/// G4.1d: the `$name` skolems of `A4SolutionWriter.writeInstance` for one trace, ready for `XmlData::gui_funcs`,
+/// plus the extra XML states the GUI writes after the solver's own (`pastDepth` unrolls, G4.1d-b3; the caller
+/// appends them to `XmlData::states`). `skolem_labels` / `strings` as in [`gui_states`].
 /// Java: the `extraSkolems` loop with `f.call()` (static type, no growth) and `getAllReachableUserDefinedFunc`.
-/// Errors when the GUI would write extra instances (`pastDepth` unrolls): not ported yet (G4.1d-b).
 pub fn gui_xml_funcs(
     modules: &[LoadedModule],
     model: &Model,
     env: &TraceEnv,
-) -> Result<Vec<XmlGuiFunc>, AlloyError> {
+    skolem_labels: &[String],
+    strings: &[String],
+) -> Result<(Vec<XmlGuiFunc>, Vec<XmlState>), AlloyError> {
     let cands = gui_macro_funcs(modules, model);
     let unrolls = gui_unrolls(model, &cands);
     let k = env.states.len();
-    if gui_state_count(k, env.loop_state, unrolls) != k {
-        return Err(AlloyError::unsupported(
-            "--gui-macros: pastDepth unrolls write extra instances (not ported yet, G4.1d-b)",
-        ));
-    }
+    let count = gui_state_count(k, env.loop_state, unrolls);
+    let extra = if count > k {
+        gui_states(model, env, unrolls, k..count, skolem_labels, strings)?
+    } else {
+        Vec::new()
+    };
     let tuples = gui_macro_tuples(model, env, &cands)?;
     let rets = jtype::func_return_types(model);
     let mut out = Vec::with_capacity(cands.len());
@@ -54,7 +58,7 @@ pub fn gui_xml_funcs(
             tuples: per_state,
         });
     }
-    Ok(out)
+    Ok((out, extra))
 }
 
 /// G4.1d-b2: XML states `range` of a trace, read from the evaluator instead of the instance. Java:
@@ -64,7 +68,6 @@ pub fn gui_xml_funcs(
 /// State `t` reads lasso state `TimeHorizon::state_of(t)`; `unrolls` is the horizon depth (see `eval_expr_horizon`).
 /// `skolem_labels` = `XmlData.skolems` labels (with `$`), `strings` = the String atoms (constant over states).
 /// Tuple rows keep the evaluator's order; the solver path keeps its own, so compare them sorted.
-#[cfg_attr(not(test), allow(dead_code))] // wired into gui_xml_funcs by G4.1d-b3
 pub fn gui_states(
     model: &Model,
     env: &TraceEnv,
@@ -141,12 +144,14 @@ pub fn gui_macro_tuples(
     cands: &[GuiMacroFunc],
 ) -> Result<Vec<Vec<Vec<Vec<String>>>>, AlloyError> {
     let k = env.states.len();
-    let count = gui_state_count(k, env.loop_state, gui_unrolls(model, cands));
+    let unrolls = gui_unrolls(model, cands);
+    let count = gui_state_count(k, env.loop_state, unrolls);
     let mut out = Vec::with_capacity(cands.len());
     for c in cands {
         let mut per_state = Vec::with_capacity(count);
         for st in 0..count {
-            let v = eval_expr_unrolled(model, env, &RExpr::Call(c.func, Vec::new()), st)
+            // The writer's horizon is the GUI `unrolls`, not the call's own depth (G4.1d-b3).
+            let v = eval_expr_horizon(model, env, &RExpr::Call(c.func, Vec::new()), st, unrolls)
                 .map_err(|e| AlloyError::new(ErrorKind::Other, None, e.message))?;
             per_state.push(value_tuples(env, &v, &c.label)?);
         }

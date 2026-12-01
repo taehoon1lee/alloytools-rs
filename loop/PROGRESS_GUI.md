@@ -34,3 +34,10 @@ Next: G1.2d AlloyInstance (atom2sets, rel2tuples), then G1.3 instance XML reader
 `instance.rs`: constructor filters as Java (atom type in model, sets in model and supertype-compatible, relation in model, tuple arity and column subtype checks), TreeMap replace-on-equal for atom2sets, accessors. 3 new unit tests (26 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.3 instance side of the XML (`A4SolutionReader` → sigs, atoms, fields/skolems tuples) feeding AlloyInstance.
+
+## 2026-12-01 G1.3a — raw instance XML reader (A4SolutionReader, validation side)
+`crates/alloy-viz/src/raw.rs`: `read_solution(root)` gives header attrs, sigs (flags, parentID / subset `<type>` parents, own atoms),
+fields and skolems (column products, arity, tuples) per `<instance>` state, plus atoms/strings sets; same IOException/ErrorSyntax/ErrorFatal
+texts and order as Java. 3 new unit tests (29 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.3b object side (sig-atom closure over ancestors, id -> sig mapping, per-state solution struct for StaticInstanceReader).

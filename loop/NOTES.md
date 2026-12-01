@@ -119,6 +119,11 @@
   index-compared among themselves; Int/seq-Int atoms interleave by index only when BOTH are int-typed (AlloyAtom.compareTo).
 - Shell pitfall (this env): a multi-line `cat > f <<'EOF'` heredoc in the Bash tool failed to parse; use the Write tool for new Rust files.
 
+- G1.3a (`raw.rs`): Java `expr2ts` of a PrimSig includes its descendants' atoms; the XML `<sig>` lists only its OWN atoms
+  (`this/Name` abstract has none), so the closure over ancestors must be done when building the solution (G1.3b).
+  Unverified: Java `Expr.plus` on `<types>` alternatives of different arity (raw.rs uses the first product's arity).
+  Atom ordering uses Rust String order (code points); Java TreeSet<String> uses UTF-16 units (differs only for non-BMP text).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

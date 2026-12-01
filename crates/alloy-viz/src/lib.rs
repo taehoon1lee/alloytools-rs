@@ -6,6 +6,7 @@
 pub mod element;
 pub mod instance;
 pub mod model;
+pub mod raw;
 pub mod relation;
 pub mod tuple;
 pub mod util;

@@ -12,7 +12,7 @@
 //! `edu.mit.csail.sdg.alloy4viz` / `alloy4graph`) lives in the `alloy-viz` crate; this file only
 //! reads the arguments, calls the pipeline in the Java order and serializes the sections.
 //!
-//! `--repeat K` (K >= 1) also times K more runs of the pipeline (no serialization) and adds
+//! `--repeat K` (K >= 1) also times K more runs of the pipeline (after 2 untimed ones; no serialization) and adds
 //! `perf: {reps, ms, stage_ms{model,graph,layout,draw}}` (medians, ms) — the harness perf level
 //! (`check_viz.py --perf`, TASKS_GUI G5.5) compares it with the Java oracle's `--perf` timings.
 
@@ -428,11 +428,24 @@ fn median_ms(xs: &mut [f64]) -> f64 {
     (m * 100.0).round() / 100.0
 }
 
-/// `--repeat K`: K timed runs of the pipeline (the run that produced the document is the warm-up).
-/// Stage times come from the pipeline's `on_stage` callbacks; the last stage ends when `run_case` returns.
+/// Untimed runs before the timed ones, like the Java oracle's `VizOracle --perf 2 5` (a GUI process has
+/// visualized before: a fresh process pays first-touch costs, page faults and allocator growth, once).
+const PERF_WARM: usize = 2;
+
+/// `--repeat K`: K timed runs of the pipeline after `PERF_WARM` untimed ones (plus the run that produced the
+/// document). Stage times come from the pipeline's `on_stage` callbacks; the last stage ends when `run_case`
+/// returns.
 fn perf_section(a: &VizArgs, reps: usize) -> Value {
     const STAGES: [&str; 4] = ["model", "graph", "layout", "draw"];
     let opts = alloy_viz::pipeline::CaseOptions { state: a.state, theme: &a.theme, project: &a.project };
+    for _ in 0..PERF_WARM {
+        drop(alloy_viz::pipeline::run_case(
+            alloy_viz::pipeline::XmlSource::File(std::path::Path::new(&a.xml)),
+            &opts,
+            alloy_viz::graph::SyntheticMetrics,
+            &mut |_| {},
+        ));
+    }
     let mut total = Vec::with_capacity(reps);
     let mut per_stage: [Vec<f64>; 4] = Default::default();
     for _ in 0..reps {

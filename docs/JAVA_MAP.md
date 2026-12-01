@@ -108,3 +108,10 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | Temporal solving + counting | `pardinus/src/temporal.rs` (`ltl2fol`, `expand`, `solve`, `canonical_lasso`, `count_solutions`) |
 | `A4Solution` atom renaming & evaluation | `alloy-translate/src/exact/instance.rs` |
 | SAT solver (replacing SAT4J) | `satsolver` (`BatSat` over vendored `batsat` with binary watches, positive/negative initial polarities, geometric/Luby restarts, `simp.rs` BVE) |
+
+## LSP (hover)
+| Java | Rust |
+|---|---|
+| `AlloyTextDocumentService.hover` (sig references) | `crates/alloy-lsp/src/hover.rs` `hover` (G5.4f-1) |
+| `Sig.explain()` (field-less sigs) | `crates/alloy-lsp/src/hover.rs` `sig_explain` |
+| `Expr.referenced()` for a sig name | `crates/alloy-core/src/resolve.rs` `resolve_at` + `sig_decl_of_name` |

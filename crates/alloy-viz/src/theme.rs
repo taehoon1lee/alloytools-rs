@@ -545,11 +545,24 @@ impl VizTheme {
         for xml in x.children() {
             if xml.is("defaultnode") {
                 self.parse_node_viz(xml, None);
+            } else if xml.is("defaultedge") {
+                self.parse_edge_viz(xml, None);
             } else if xml.is("node") {
-                // Java: each <type> child of <node>; set children only affect the graph level.
+                // Java: every <type> child, then every <set> child, of <node>
                 for sub in xml.children_of("type") {
                     if let Some(t) = self.parse_alloy_type(sub) {
-                        self.parse_node_viz(xml, Some(&t));
+                        self.parse_node_viz(xml, Some(AlloyElement::Type(t)));
+                    }
+                }
+                for sub in xml.children_of("set") {
+                    if let Some(s) = self.parse_alloy_set(sub) {
+                        self.parse_node_viz(xml, Some(AlloyElement::Set(s)));
+                    }
+                }
+            } else if xml.is("edge") {
+                for sub in xml.children_of("relation") {
+                    if let Some(r) = self.parse_alloy_relation(sub) {
+                        self.parse_edge_viz(xml, Some(r));
                     }
                 }
             }
@@ -569,32 +582,151 @@ impl VizTheme {
         self.current.type_by_name(name).cloned()
     }
 
-    /// Model-level attributes of `parseNodeViz`: `numberatoms` (types and the null key) and `label` (types).
-    /// Colours, shapes, styles, visibility and the other attributes wait for the graph level.
+    /// Java `StaticThemeReaderWriter.parseAlloySet`: `<set name type/>`, looked up in the projected model.
+    // Java: StaticThemeReaderWriter.parseAlloySet
+    fn parse_alloy_set(&self, x: &XmlNode) -> Option<AlloySet> {
+        if !x.is("set") {
+            return None;
+        }
+        let name = x.get_attribute("name");
+        let ty = x.get_attribute("type");
+        if name.is_empty() || ty.is_empty() {
+            return None;
+        }
+        let t = self.current.type_by_name(ty)?;
+        self.current.has_set(name, t).cloned()
+    }
+
+    /// Java `StaticThemeReaderWriter.parseAlloyRelation`: `<relation name><type/>...</relation>` (2 or more columns).
+    // Java: StaticThemeReaderWriter.parseAlloyRelation
+    fn parse_alloy_relation(&self, x: &XmlNode) -> Option<AlloyRelation> {
+        if !x.is("relation") {
+            return None;
+        }
+        let name = x.get_attribute("name");
+        if name.is_empty() {
+            return None;
+        }
+        let mut types = Vec::new();
+        for sub in x.children_of("type") {
+            let tn = sub.get_attribute("name");
+            if tn.is_empty() {
+                return None;
+            }
+            types.push(self.current.type_by_name(tn)?.clone());
+        }
+        if types.len() < 2 {
+            return None;
+        }
+        self.current.has_relation(name, &types).cloned()
+    }
+
+    /// Java `StaticThemeReaderWriter.parseNodeViz` for a node element: `None` is the default node (Java `null`),
+    /// otherwise a type or a set. A missing or malformed value stores Java `null` ("inherit") in the map.
     // Java: StaticThemeReaderWriter.parseNodeViz
-    fn parse_node_viz(&mut self, xml: &XmlNode, ty: Option<&AlloyType>) {
-        if has(xml, "numberatoms") {
-            match (ty, get_bool(xml, "numberatoms")) {
+    fn parse_node_viz(&mut self, xml: &XmlNode, target: Option<AlloyElement>) {
+        if has(xml, "visible") {
+            self.node_visible_map.put(target.clone(), get_bool(xml, "visible"));
+        }
+        if has(xml, "hideunconnected") {
+            self.hide_unconnected_map.put(target.clone(), get_bool(xml, "hideunconnected"));
+        }
+        // Java: showlabel / showinattr apply to the default node and to sets only
+        if matches!(target, None | Some(AlloyElement::Set(_))) {
+            if has(xml, "showlabel") {
+                self.show_as_label_map.put(target.clone(), get_bool(xml, "showlabel"));
+            }
+            if has(xml, "showinattr") {
+                self.show_as_attr_map.put(target.clone(), get_bool(xml, "showinattr"));
+            }
+        }
+        // Java: numberatoms applies to the default node and to types only
+        if has(xml, "numberatoms") && matches!(target, None | Some(AlloyElement::Type(_))) {
+            match (&target, get_bool(xml, "numberatoms")) {
                 // Java: put(t, null) stores an "inherit" entry, which resolves like no entry
-                (Some(t), None) => {
+                (Some(AlloyElement::Type(t)), None) => {
                     self.number.remove(t.name());
                 }
-                (Some(t), Some(b)) => {
+                (Some(AlloyElement::Type(t)), Some(b)) => {
                     self.number.insert(t.name().to_string(), b);
                 }
                 (None, Some(b)) => self.number_default = b,
                 // Java: put(null, null) is a no-op
-                (None, None) => {}
+                _ => {}
             }
         }
-        if let Some(t) = ty {
-            if has(xml, "label") {
+        if has(xml, "style") {
+            self.node_style_map.put(target.clone(), DotStyle::parse(xml.get_attribute("style")));
+        }
+        if has(xml, "color") {
+            self.node_color_map.put(target.clone(), DotColor::parse(xml.get_attribute("color")));
+        }
+        if has(xml, "shape") {
+            self.shape_map.put(target.clone(), DotShape::parse(xml.get_attribute("shape")));
+        }
+        // Java: label.put(x, value) for types and sets (the default node's label is never read)
+        if has(xml, "label") {
+            let v = xml.get_attribute("label");
+            match &target {
+                Some(AlloyElement::Type(t)) => {
+                    // Java: MString.put stores null (inherit) when the value equals the element's name
+                    if v == t.name() {
+                        self.label.remove(t.name());
+                    } else {
+                        self.label.insert(t.name().to_string(), v.to_string());
+                    }
+                }
+                Some(AlloyElement::Set(s)) => {
+                    if v == s.name() {
+                        self.set_label.remove(s);
+                    } else {
+                        self.set_label.insert(s.clone(), v.to_string());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Java `StaticThemeReaderWriter.parseEdgeViz`: `None` is the default edge, otherwise a relation.
+    /// `constraint` is not stored (no graph consumer reads it in `StaticGraphMaker`).
+    // Java: StaticThemeReaderWriter.parseEdgeViz
+    fn parse_edge_viz(&mut self, xml: &XmlNode, rel: Option<AlloyRelation>) {
+        let key = rel.as_ref().map(rel_key);
+        if has(xml, "visible") {
+            self.edge_visible_map.put(key.clone(), get_bool(xml, "visible"));
+        }
+        if has(xml, "attribute") {
+            self.attribute_map.put(key.clone(), get_bool(xml, "attribute"));
+        }
+        if has(xml, "merge") {
+            self.merge_arrows_map.put(key.clone(), get_bool(xml, "merge"));
+        }
+        if has(xml, "layout") {
+            self.layout_back_map.put(key.clone(), get_bool(xml, "layout"));
+        }
+        if has(xml, "style") {
+            self.edge_style_map.put(key.clone(), DotStyle::parse(xml.get_attribute("style")));
+        }
+        if has(xml, "color") {
+            self.edge_color_map.put(key.clone(), DotColor::parse(xml.get_attribute("color")));
+        }
+        // Java: MInt.put clamps negatives to 0 and getint gives 0 for a malformed value.
+        // The null key is never read by MInt.get, so a default edge's weight is dropped.
+        if has(xml, "weight") {
+            if let Some(r) = &rel {
+                let v = xml.get_attribute("weight").parse::<i32>().unwrap_or(0).max(0);
+                self.weight.insert(r.clone(), v);
+            }
+        }
+        if has(xml, "label") {
+            if let Some(r) = &rel {
                 let v = xml.get_attribute("label");
-                // Java: MString.put stores null (inherit) when the value equals the type's name
-                if v == t.name() {
-                    self.label.remove(t.name());
+                // Java: MString.put stores null (inherit) when the value equals the relation's name
+                if v == r.name() {
+                    self.edge_label.remove(r);
                 } else {
-                    self.label.insert(t.name().to_string(), v.to_string());
+                    self.edge_label.insert(r.clone(), v.to_string());
                 }
             }
         }

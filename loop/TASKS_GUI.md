@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 642/789 (default 225/225), layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1–G2.3b done; graph section wired)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 735/789 (default 225/225, thm 126/126, proj 213/213, magic 171/225), layout 0/789 (G1.1–G1.8 done; G1.6b done; G1.7b open; G2.1–G2.3d-c2b done; graph section wired)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -46,7 +46,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.5 (2026-12-01, re-applied from rejected iter 6) `VIZ/AlloyProjection.java`, `VIZ/StaticProjector.java`, `VizState.project/canProject`,
       projection map = first sorted atom → `proj` variant model level.
 - [x] G1.6a (2026-12-01) `theme.rs`: `VizTheme` = the model-level VizState theme (projection, useOriginalName, hidePrivate/hideMeta/hideSkolem flags, type labels (`MString`), `numberatoms` (`MMap.resolve`), `getVizName` theme branch) + `StaticThemeReaderWriter.parseView` for those keys. `thm` variant model level 126/126.
-- [ ] G1.6b theme graph attributes: `<node>`/`<edge>` `visible`, `hideunconnected`, `showlabel`, `showinattr`, `color`, `shape`, `style`, `weight`, `nodetheme`/`edgetheme`, `fontsize`, set and relation entries (needs G2.1 enums; land with G2.2).
+- [x] G1.6b (2026-12-01, G2.3d-c2b) theme graph attributes: `<node>`/`<edge>` `visible`, `hideunconnected`, `showlabel`, `showinattr`, `color`, `shape`, `style`, `weight`, `label`, set and relation entries (`theme.rs::parse_node_viz`/`parse_edge_viz`). Open: `fontsize` (not in the judge output) and `constraint` (no graph consumer).
 - [x] G1.7a (2026-12-01) `magic.rs`: model-level steps of `MagicLayout.magic` (`identifyEnumerationTypes`, `projection`, `nodeVisibility` for types) and `MagicColor.nodeNames` (type label trimming, label "" for a single visible user type). Magic model 225/225.
 - [ ] G1.7b graph-level magic steps: `MagicLayout.spine`/`attributes`/`edgeLabels` (relation labels, edge/attribute visibility, constraint, layoutBack), `MagicColor.nodeShape`/`nodeColour`/`skolemColour` (palette MARTHA, node styles), set entries of `nodeVisible`; lands with G2.1–G2.3.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
@@ -71,7 +71,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3d-c1 (2026-12-01) `<view nodetheme/edgetheme>` parsed into the node/edge palettes (`theme.rs::parse_view`).
   - [x] G2.3d-c0 (2026-12-01) legend map keyed by `AlloyRelation` (Java `compareTo` order, `AlloyRelation: Ord`); graph level default 138→214/225, viz graph 582/789.
   - [x] G2.3d-c2a (2026-12-01) 6.2.0 "every atom is hidden" node (`static_graph.rs::produce`) + `VizTheme::apply_default_var` (dashed var types/sets/relations, run on the copy in `viz_cmd`). Default graph 225/225.
-  - [ ] G2.3d-c2b thm/magic graph gaps: `<node color>` set colours in thm (firewire node order), thm node uuid order (hotel `Desk` vs `Card0`), thm labels `prefixes:`/`($show_a)`, magic edge colour `#d6d6d6`, edge label `adjs`, edge `a` endpoints (file_system magic).
+  - [x] G2.3d-c2b (2026-12-01) thm graph parity: `<node>`/`<edge>` attributes and `<set>`/`<relation>` children parsed (`theme.rs`). thm graph 126/126, default 225/225, proj 213/213.
+  - [ ] G2.3d-c2c magic graph gaps (graph 171/225): magic edge colour `#d6d6d6` (21), node labels length `ringlead` (11), edge label `adjs` where Java is empty (10), node uuid order `Id0` vs `Send` (8), edge `a` endpoints `file_system` (2), `($events, $last)` vs `$prev: Send` labels (2).
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
 - [ ] G2.4 Make every case pass the `graph` level.
 

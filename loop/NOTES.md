@@ -290,3 +290,5 @@
   non-private types). Java's type loop uses the EDGE palette for non-magic node colours (`c.getColor(getEdgePalette())`); mirrored.
 - G2.3d-c0 (legends): Java `Graph.legends` is a `TreeMap<Comparable,...>` keyed by the relation object, so the order is `AlloyRelation.compareTo` (name by slashComparator, then arity, then column types), NOT the `toString()` string ("First :" sorts before "cards :" in ASCII). Keys in Rust must be the objects, not strings.
 - (G2.3d-c2a) Java `VizState(VizState old)` ends with `applyDefaultVar()`, and `produceGraph` always copies the view, so dashed defaults for var sets/relations apply on the graph stage only. Mirror that copy in Rust (`viz_cmd.rs`), do not mutate the saved theme.
+
+- G2.3d-c2b (`theme.rs::parse_node_viz`/`parse_edge_viz`): `<node>` children are read in Java order (all `<type>` then all `<set>`); a `<defaultnode>` label is never read (MString null key is not consulted), and a `<defaultedge>` weight is dropped (MInt.get ignores the null key). MInt.put clamps negatives to 0. `constraint` and `fontsize` are not stored (no graph consumer in the judge output).

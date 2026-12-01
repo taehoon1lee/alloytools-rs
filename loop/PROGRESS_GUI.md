@@ -183,3 +183,8 @@ Next: G2.3d-c2 (`every atom hidden` node graph.nodes length, DASHED temporal sty
 6.2.0 jar `produceGraph`: empty `graph.nodes` adds one node (uuid "", two labels, white, SOLID, BOX). `VizTheme::apply_default_var` (Java `VizState.applyDefaultVar`, run by the `new VizState(view)` copy in produceGraph) dashes var types/sets/relations.
 Score: model 789/789 | graph 642/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green). Default graph 225/225.
 Next: G2.3d-c2b (thm node colours and uuid order, thm label `prefixes:`, magic edge colour/label/endpoints).
+
+## 2026-12-01 G2.3d-c2b — theme node/edge attributes + set/relation children (`theme.rs`)
+`parse_view` now handles `<node>`/`<edge>` attributes for default, type, set and relation targets (visible, hideunconnected, showlabel/showinattr, numberatoms, style, color, shape, label, weight, attribute, merge, layout) plus `<set>`/`<relation>` lookups in the projected model (Java `parseAlloySet`/`parseAlloyRelation`). Fixes thm shape/colour/label/node-order failures.
+Score: model 789/789 | graph 735/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G2.3d-c2c magic graph gaps (edge colour #d6d6d6, edge label adjs, node labels/uuid order in magic).

@@ -257,7 +257,8 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
  b : {this/Book}
 ]`, `fun f ⟶ {type}`; params keep `this/`), `alloy-core/src/resolve.rs` `func_decl_of_name` / `assert_decl_of_name`, `alloy-lsp/src/hover.rs` `func_hover` + `Assert.explain` (`assert <name>`). hover quick 191 -> 214/408, full 2129 -> 2368/4444. Left: variables (`ExprVar.explain`: `Name : n`, needs the expression type), fields, macros, opened-module hovers.
   - [x] G5.4f-4 (2026-12-02) hover for root-module variables (quantifier, comprehension, parameter decls): `sema.rs` `LocalDecl`/`note_local_decl` (module 0 only), `jtype.rs` `local_explain_text` + `Hier::explain` (Java `Type.explain`), `hover.rs` `local_hover`. hover quick 214 -> 311/408; full 2368 -> 3280/4444. Left: fields (`Field.explain`: `addr : Book->Name->...`, ~1000 full steps), `let` variables, macros, opened-module sigs, ExprConstant.
-- [ ] G5.4f hover (split; G5.4f-1..3 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
+  - [x] G5.4f-5 (2026-12-02) hover for root-module fields: `resolve.rs` `field_decl_of_name`, `jtype.rs` `field_explain_text` (Java `Field.explain`: `private ` + name + ` : ` + owner-first field type), `hover.rs` `field_hover`. hover quick 311 -> 341/408; full 3280 -> 3816/4444. Left: `let` variables, macros, opened-module sigs/fields, ExprConstant.
+- [ ] G5.4f hover (split; G5.4f-1..5 done): `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...
 ```".

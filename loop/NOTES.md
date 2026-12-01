@@ -492,3 +492,6 @@
   types (only the label head is tailThis'd, e.g. `fun timeOrder/next ⟶ {this/Time->this/Time}`). Param types = `decl_type`
   (multiplicity stripped). Golden answers for variables (`Name : n`, `univ->univ : R`) and hovers of library funcs (`ordering/first`) are not ported.
 - Tooling: `python3` is a Windows Store stub in this shell; use `python` for ad-hoc scripts.
+
+- (G5.4f-5) Field hover: Java `Field.explain` = `[private ]` + `tailThis(label)` + ` : ` + `tailThis(type.explain())`; the field type already includes the owner sig (`Book->Name->Addr`), so no join is needed (unlike `Sig.explain`). Field names come from `Decl.names[i]` / `name_spans[i]`; the model field is matched by owner sig name (module 0).
+- (env note) On this Windows box `python3` is the Store stub and silently does nothing in heredocs; use `python`.

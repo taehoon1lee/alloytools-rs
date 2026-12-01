@@ -131,6 +131,21 @@ pub fn sig_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, usize)
     None
 }
 
+/// The field declaration whose name is at `name_span`: its sig paragraph, the `Decl` and the name's index.
+/// Java: the `Field` object `referenced()` returns (`Field.decl()` / `labelPos`).
+pub fn field_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, &Decl, usize)> {
+    for p in &m.paragraphs {
+        if let Paragraph::Sig(s) = p {
+            for d in &s.fields {
+                if let Some(i) = d.name_spans.iter().position(|sp| sp.start == name_span.start && sp.end == name_span.end) {
+                    return Some((s, d, i));
+                }
+            }
+        }
+    }
+    None
+}
+
 /// The `pred`/`fun` paragraph whose name is at `name_span` (Java: the `Func` `referenced()` returns).
 pub fn func_decl_of_name(m: &Module, name_span: Span) -> Option<&Func> {
     m.paragraphs.iter().find_map(|p| match p {

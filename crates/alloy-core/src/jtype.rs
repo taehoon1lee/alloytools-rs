@@ -834,6 +834,24 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
     Some(out)
 }
 
+/// Java `Field.explain`: `private ` when declared private, then `Util.tailThis(label) + " : " +
+/// Util.tailThis(type.explain())`, where `type` is the field's full type (owner sig first, e.g. `Book->Name->Addr`).
+// Java: Field.explain
+pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
+    let fd = model.fields.get(fid as usize)?;
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    let ft = t.field(fid)?;
+    let h = Hier { model };
+    let mut out = String::new();
+    if fd.is_private {
+        out.push_str("private ");
+    }
+    out.push_str(&fd.name.replace("this/", ""));
+    out.push_str(" : ");
+    out.push_str(&h.explain(&ft).replace("this/", ""));
+    Some(out)
+}
+
 /// Java `ExprVar.explain`: `Util.tailThis(type.explain()) + " : " + label`, where `type` is the declared bound of
 /// the root-module variable whose declaration name is at `name_span` (`ExprVar.type` = `decl.expr.type`).
 /// `None` when no such variable is recorded or its bound cannot be typed here.

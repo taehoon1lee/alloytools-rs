@@ -1,11 +1,12 @@
 //! Port of `AlloyTextDocumentService.hover` (G5.4f: sig references, with and without fields).
 //! Java: `module.find(pos)` -> `expr.referenced().explain()`, answered as markdown "```\n<text>\n```".
 //! Also: pred/fun (`Func.explain`, root module) and named asserts (`Assert.explain`).
-//! Not ported yet: field, macro, opened-module and ExprBad/ExprConstant answers. Those answer null here.
+//! Also: root-module fields (`Field.explain`).
+//! Not ported yet: macro, opened-module and ExprBad/ExprConstant answers. Those answer null here.
 
 use alloy_core::jtype::{self, field_join_text};
-use alloy_core::resolve::{assert_decl_of_name, func_decl_of_name, resolve_at, sig_decl_of_name, DeclKind};
-use alloy_core::sema::{self, FuncId, Model, SigId};
+use alloy_core::resolve::{assert_decl_of_name, field_decl_of_name, func_decl_of_name, resolve_at, sig_decl_of_name, DeclKind};
+use alloy_core::sema::{self, FieldId, FuncId, Model, SigId};
 use alloy_core::syntax::{Loc, SigDecl, SigExtends, Span};
 use alloy_core::World;
 use serde_json::{json, Value};
@@ -73,6 +74,33 @@ fn func_hover(world: &World, name_span: Span) -> Value {
     }
 }
 
+/// Java: `Field.explain()` of a root-module field declared at `name_span` (`field_explain_text`). The field is
+/// found among the model's fields owned by one of the declaring sig's names (module 0).
+fn field_hover(world: &World, name_span: Span) -> Value {
+    let Some(root) = world.modules.first() else {
+        return Value::Null;
+    };
+    let Some((s, d, i)) = field_decl_of_name(&root.module, name_span) else {
+        return Value::Null;
+    };
+    let Some(fname) = d.names.get(i) else {
+        return Value::Null;
+    };
+    let Ok(model) = sema::build(&world.modules) else {
+        return Value::Null;
+    };
+    let fid = model.fields.iter().position(|f| {
+        f.module == 0 && f.name == *fname && model.sigs[f.owner as usize].module == 0 && s.names.iter().any(|n| *n == model.sigs[f.owner as usize].name)
+    });
+    let Some(fid) = fid else {
+        return Value::Null;
+    };
+    match jtype::field_explain_text(&model, fid as FieldId) {
+        Some(text) => md(&text),
+        None => Value::Null,
+    }
+}
+
 /// Java: `ExprVar.explain()` of a root-module quantifier/comprehension/parameter variable (`local_explain_text`).
 fn local_hover(world: &World, name_span: Span) -> Value {
     let Ok(model) = sema::build(&world.modules) else {
@@ -101,6 +129,7 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     };
     match r.kind {
         DeclKind::Sig => {}
+        DeclKind::Field => return field_hover(world, r.name_span),
         DeclKind::Pred | DeclKind::Fun => return func_hover(world, r.name_span),
         DeclKind::Local => return local_hover(world, r.name_span),
         DeclKind::Assert => {
@@ -165,6 +194,22 @@ mod tests {
         let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
         // `Name` in the fact: line 6, char 26
         assert_eq!(hover(&w, 6, 26), md("abstract sig Name {\n address : {Addr, Name}\n}"));
+    }
+
+    #[test]
+    fn hover_explains_fields() {
+        // Java `Field.explain`: `addr : Book->Name->Addr` (the owner sig comes first in the field type)
+        let src = "sig Name, Addr { }
+sig Book {
+	addr: Name -> lone Addr
+}
+pred add [b: Book, n: Name, a: Addr] {
+	b.addr = b.addr + n->a
+}
+";
+        let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        // `addr` in the body: line 5, char 3
+        assert_eq!(hover(&w, 5, 3), md("addr : Book->Name->Addr"));
     }
 
     #[test]

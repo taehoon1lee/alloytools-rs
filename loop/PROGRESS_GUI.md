@@ -485,3 +485,7 @@ Next: G5.4f variables (`ExprVar.explain`: `Name : n`, 1916 hover failures are mo
 `ExprVar.explain` for quantifier, comprehension and parameter variables: `Util.tailThis(Type.explain()) + " : " + label`, type = the declared bound (`LocalDecl` recorded for module 0 in `sema.rs`).
 Score: hover quick 214 -> 311/408; full 2368 -> 3280/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green (one known flaky gui_macros test, passed on rerun).
 Next: G5.4f fields (`Field.explain`, the largest hover gap: `addr : Book->Name->Addr`), then `let` variables/macros, or G5.4g references.
+## 2026-12-02 G5.4f-5 — hover for root-module fields (alloy-core resolve.rs/jtype.rs, alloy-lsp hover.rs)
+`Field.explain`: `private ` prefix, field name, ` : `, then the field's full type (owner sig first) via `Hier::explain`, `this/` stripped.
+Score: hover quick 311 -> 341/408; full 3280 -> 3816/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: G5.4f `let` variables / macros / opened-module hovers, or G5.4g references.

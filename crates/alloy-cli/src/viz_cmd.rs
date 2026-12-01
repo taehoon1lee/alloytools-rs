@@ -93,11 +93,6 @@ fn run_case(a: &VizArgs) -> CaseOutput {
             return out;
         }
     };
-    // Magic Layout (MagicLayout / MagicColor) is not ported yet (G1.7).
-    if a.theme == "magic" {
-        out.error = Some(("unsupported".into(), "model".into(), "magic layout (alloy4viz MagicLayout) not ported yet".into()));
-        return out;
-    }
     // Java: VizOracle.makeState: a fresh VizState (resetTheme), or loadPaletteXML for `thm:`.
     let mut theme = match a.theme.strip_prefix("thm:") {
         Some(path) => match alloy_viz::theme::VizTheme::load(&inst.model, path) {
@@ -109,6 +104,11 @@ fn run_case(a: &VizArgs) -> CaseOutput {
         },
         None => alloy_viz::theme::VizTheme::reset(&inst.model),
     };
+    // Java: VizOracle.makeState for `magic` = resetTheme, then MagicLayout.magic + MagicColor.magic
+    // (model-level steps only; graph-level steps are G1.7b).
+    if a.theme == "magic" {
+        alloy_viz::magic::magic(&mut theme, &inst.model);
+    }
     // Java: VizOracle.vizCase: an unknown projection type is an IllegalArgumentException (stage model).
     let mut wanted: Vec<alloy_viz::AlloyType> = Vec::new();
     for name in &a.project {

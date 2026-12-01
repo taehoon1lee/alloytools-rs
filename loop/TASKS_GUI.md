@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 564/789 (default 225/225, thm 126/126, proj 213/213, magic 0/225), graph 0/789, layout 0/789 (G1.1–G1.6a done)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 0/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -47,11 +47,12 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       projection map = first sorted atom → `proj` variant model level.
 - [x] G1.6a (2026-12-01) `theme.rs`: `VizTheme` = the model-level VizState theme (projection, useOriginalName, hidePrivate/hideMeta/hideSkolem flags, type labels (`MString`), `numberatoms` (`MMap.resolve`), `getVizName` theme branch) + `StaticThemeReaderWriter.parseView` for those keys. `thm` variant model level 126/126.
 - [ ] G1.6b theme graph attributes: `<node>`/`<edge>` `visible`, `hideunconnected`, `showlabel`, `showinattr`, `color`, `shape`, `style`, `weight`, `nodetheme`/`edgetheme`, `fontsize`, set and relation entries (needs G2.1 enums; land with G2.2).
-- [ ] G1.7 `VIZ/MagicLayout.java`, `VIZ/MagicColor.java`, `VIZ/MagicUtil.java` → `magic` variant model level.
+- [x] G1.7a (2026-12-01) `magic.rs`: model-level steps of `MagicLayout.magic` (`identifyEnumerationTypes`, `projection`, `nodeVisibility` for types) and `MagicColor.nodeNames` (type label trimming, label "" for a single visible user type). Magic model 225/225.
+- [ ] G1.7b graph-level magic steps: `MagicLayout.spine`/`attributes`/`edgeLabels` (relation labels, edge/attribute visibility, constraint, layoutBack), `MagicColor.nodeShape`/`nodeColour`/`skolemColour` (palette MARTHA, node styles), set entries of `nodeVisible`; lands with G2.1–G2.3.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
 - [x] G1.4b-4b (2026-12-01) tuple renumbering = `A4Solution.rename` run by the reader (`rename.rs`, `isOrder` chains). Fixed handshake/life/ringElection2/philosophers. Remaining: G1.4b-4c rfc7617 `atom_count` (type 38: Java 6, Rust 0). Former text: the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
 - [x] G1.4b-4c (2026-12-01) String builtin atoms: `atoms.rs::string_atoms` (`A4Solution.strings`, first toplevel), `StateSolution.strings`, `sets.rs` String mask column, `element.rs::viz_name_default_theme` (String → original name). Default model 225/225.
-- [ ] G1.8 Make every case pass the `model` level (magic/thm/proj variants still need G1.5–G1.7).
+- [x] G1.8 (2026-12-01) every case passes the `model` level (789/789).
 
 ## G2 — Graph (level `graph`)
 - [ ] G2.1 `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` (names, palettes, colors).

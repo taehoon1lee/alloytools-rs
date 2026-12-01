@@ -113,3 +113,8 @@ Next: G1.6 `VizState` theme maps (thm variant) or G1.7 magic layout; then G2.1 g
 `VizTheme` ports the model-level VizState fields (projection, useOriginalName, flags, type labels, numberatoms) and `parseView` for them; `getVizName` theme branch; `thm:` loads via `VizTheme::load`. Graph attributes and set/relation entries wait for G1.6b.
 Score: model 564/789 (default 225/225, thm 126/126, proj 213/213, magic 0/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.7 magic layout (`MagicLayout`/`MagicColor`/`MagicUtil`), the biggest model-level bucket (225 cases); then G2.1 graph enums.
+
+## 2026-12-01 G1.7a — magic model level (`magic.rs`, `viz_cmd.rs`)
+Ported the model-level steps of `MagicLayout.magic` + `MagicColor.nodeNames`: enumeration detection, projection choice (first max-score type, max ≥ 2), type `/Ord` hiding, and type label trimming with `""` for a single visible user type (`VizTheme` gets `node_visible`/`set_label`). 2 new unit tests.
+Score: model 789/789 (default 225/225, magic 225/225, thm 126/126, proj 213/213) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.1 graph enums (`DotColor`/`DotShape`/`DotStyle`/`DotPalette`) — then G1.7b (magic graph steps) and G2.3 `StaticGraphMaker`; the whole graph level is still 0/789.

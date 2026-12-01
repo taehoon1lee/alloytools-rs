@@ -35,6 +35,8 @@ pub struct VizTheme {
     number: HashMap<String, bool>,
     /// Java `number`'s null key (the default for every type).
     number_default: bool,
+    /// Java `nodeVisible` restricted to types (sets are graph level). A missing entry is Java's `null`.
+    node_visible: HashMap<String, bool>,
 }
 
 impl VizTheme {
@@ -56,6 +58,7 @@ impl VizTheme {
             label,
             number: HashMap::new(),
             number_default: true,
+            node_visible: HashMap::new(),
         }
     }
 
@@ -109,6 +112,31 @@ impl VizTheme {
             self.projected.clear();
             self.current = project_model(original, &self.projected);
         }
+    }
+
+    /// Java `nodeVisible.get(type)`: `None` for Java `null` (absent or explicitly null).
+    // Java: VizState.nodeVisible (types)
+    pub fn node_visible(&self, ty: &AlloyType) -> Option<bool> {
+        self.node_visible.get(ty.name()).copied()
+    }
+
+    /// Java `nodeVisible.put(type, v)`; `None` removes the entry (Java `put(t, null)`).
+    // Java: VizState.nodeVisible (types)
+    pub fn set_node_visible(&mut self, ty: &AlloyType, v: Option<bool>) {
+        match v {
+            Some(b) => {
+                self.node_visible.insert(ty.name().to_string(), b);
+            }
+            None => {
+                self.node_visible.remove(ty.name());
+            }
+        }
+    }
+
+    /// Java `label.put(type, v)` on the type label map.
+    // Java: VizState.label (MString.put)
+    pub fn set_label(&mut self, ty: &AlloyType, value: String) {
+        self.label.insert(ty.name().to_string(), value);
     }
 
     /// Java `MString.get(type)`: the label, or the type's name (trimmed) when none is set.

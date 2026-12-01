@@ -243,3 +243,8 @@
 - REJECTED ITERATION 6 (2026-12-01, lesson): the CLI gate crashed with `PermissionError [WinError 5]` from `subprocess.Popen` on
   `alloy-rs.exe` and the driver counted that as a regression. It was not a code regression: the same code passes both gates on re-run.
   If a gate traceback shows WinError 5 / CreateProcess, re-run the gate once before reverting. Do not change `harness/`.
+
+- G1.7a (`magic.rs`): the `model` section of the magic variant only sees (a) the projection and (b) atom viz names,
+  i.e. type labels. Atom names come out as `label + index`, so Java's `MagicColor.nodeNames` setting the label of
+  the single visible user type to "" printed `0` instead of `Phone0`. Magic label/visibility steps other than these are graph-level.
+  `VizOracle` swallows exceptions from Magic, so a partial failure would leave the earlier steps applied (not observed).

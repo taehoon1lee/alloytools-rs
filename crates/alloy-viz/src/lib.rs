@@ -7,6 +7,7 @@ pub mod atoms;
 pub mod element;
 pub mod instance;
 pub mod instance_reader;
+pub mod magic;
 pub mod meta_reader;
 pub mod model;
 pub mod raw;

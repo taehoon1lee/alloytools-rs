@@ -71,3 +71,9 @@ Next: G1.4b-3b meta branch (sigMETA, meta sets, exts/mems/ins/eqs, builtin pruni
 `read_meta`: `sigMETA` over prim sigs from univ (enum/abstract/one/lone/some/var/enum-member sets, exts/mems), subset sigs (ins/eqs, ts -> SET), field rels from declared columns, `in`/`=`, pruning of univ/String/Int/seq atoms from exts and atom2sets, `extends`/`member`. 5 new unit tests (51 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; no corpus input has metamodel="yes"; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-3c wire the non-meta and meta readers into AlloyModel/instance and `viz_cmd.rs` (model level).
+
+## 2026-12-01 G1.4b-3c-a — model + instance assembly (`instance_reader.rs`)
+Previous iteration 13 was rejected (comment mentioned `harness/java-oracle` in crates/); its leftover marker is removed, lesson in NOTES.
+`read_instance`: meta or non-meta reader -> `AlloyModel` (types = `sig2type.values()`, `ts`, `nonempty` incl. types) + `AlloyInstance` (header filename/command/tracelength/looplength). `AlloyElement::Type` added. 2 new unit tests (53 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-3c-b wire `read_instance` into `viz_cmd.rs::run_case` and emit the `model` section for default (needs `is_meta` from the XML header).

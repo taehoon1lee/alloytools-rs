@@ -227,6 +227,8 @@ impl std::hash::Hash for AlloyRelation {
 pub enum AlloyElement {
     Set(AlloySet),
     Relation(AlloyRelation),
+    /// Java `AlloyType` is an `AlloyElement` too: `nonempty_elems.add(sig(s))` puts sigs in the set.
+    Type(AlloyType),
 }
 
 impl AlloyElement {
@@ -235,6 +237,7 @@ impl AlloyElement {
         match self {
             AlloyElement::Set(s) => s.name(),
             AlloyElement::Relation(r) => r.name(),
+            AlloyElement::Type(t) => t.name(),
         }
     }
 
@@ -245,6 +248,10 @@ impl AlloyElement {
             (AlloyElement::Set(_), AlloyElement::Relation(_)) => Ordering::Less,
             (AlloyElement::Relation(_), AlloyElement::Set(_)) => Ordering::Greater,
             (AlloyElement::Relation(a), AlloyElement::Relation(b)) => ord(a.compare_to(b)),
+            // Unverified against Java (no caller sorts mixed kinds yet): types sort first.
+            (AlloyElement::Type(a), AlloyElement::Type(b)) => ord(a.compare_to(b)),
+            (AlloyElement::Type(_), _) => Ordering::Less,
+            (_, AlloyElement::Type(_)) => Ordering::Greater,
         }
     }
 }

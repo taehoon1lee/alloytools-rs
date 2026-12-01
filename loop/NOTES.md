@@ -141,6 +141,11 @@
   Java `atoms(sol, String)` also emits the solution's string atoms; Rust passes `String` through the top-level loop with no atoms yet (open).
   Subset sigs: Java `SubsetSig.type().fold()` gives one alternative per parent, so `setOrRel` makes one set per parent (labels get `'`).
 
+- Audit gate (driver): `crates/` must not contain the literal paths `harness/golden`, `golden_viz`, `cases.json`, `java-oracle` or
+  `Command::new("java"`, even in comments (iteration 13 was rejected for `//! ... harness/java-oracle`). Say "the Java oracle" instead.
+- G1.4b-3c-a (`instance_reader.rs`): `read_instance` = Java constructor tail. `AlloyElement::Type` added (Java AlloyType is an AlloyElement
+  in `nonempty_elems`). Open: `is_meta` is a parameter until `RawHeader` reads `<instance metamodel="yes">` (no corpus input sets it).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

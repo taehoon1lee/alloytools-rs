@@ -82,6 +82,11 @@ impl TypeTable {
     }
 
     /// Java `ts` in insertion order.
+    /// Java `sig2type.values()` (every type made so far, in creation order).
+    pub fn all_types(&self) -> &[AlloyType] {
+        &self.all
+    }
+
     pub fn ts(&self) -> &[(AlloyType, AlloyType)] {
         &self.ts
     }

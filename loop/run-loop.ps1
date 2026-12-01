@@ -177,7 +177,9 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
     }
 
     if (-not $NoGate) {
-        $audit = Invoke-Git grep -n -I -E $AuditPattern -- crates
+        # comment-only lines (//, ///, //!) may name oracle files as the Java counterpart; code may not
+        $audit = (Invoke-Git grep -n -I -E $AuditPattern -- crates) -split "`n" |
+            Where-Object { $_ -and $_ -notmatch '^[^:]+:\d+:\s*//' }
         $vizRc = 0
         if ($audit) {
             $gate = @("crates/ must not read harness answers or run the Java oracle; offending lines:") + @($audit -split "`n")

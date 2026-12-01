@@ -67,7 +67,8 @@ then `docs/GUI_PORT.md` and `harness/SCHEMA_VIZ.md` (what is judged and how).
 ## Reminders
 - No hard-coding, no reading `harness/golden_viz` or `harness/viz/cases.json` from Rust, no running Java from Rust,
   no special cases by model, file name, type or atom name. A pass must come from ported logic. The driver rejects
-  any iteration whose `crates/` mention golden/oracle paths, and resets the baseline files before gating.
+  any iteration whose `crates/` code (comment lines are exempt) mentions golden/oracle paths or runs `java`, and
+  resets the baseline files before gating.
 - Library code must not panic on bad input (malformed XML, unknown theme keys): return an error with the
   stage, exactly where Java would throw.
 - Keep tool outputs short (`| head -50`). Read Java files by line range.

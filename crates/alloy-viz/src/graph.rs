@@ -97,6 +97,9 @@ pub struct GraphNode {
     pub selfs: Vec<usize>,
     /// Java `calcBounds()` fields (`bounds.rs`); filled by `Graph::calc_node_bounds`.
     pub bounds: crate::bounds::NodeBounds,
+    /// Java `centerX` / `centerY` (set by the layout, `xpos.rs`).
+    pub x: i32,
+    pub y: i32,
 }
 
 /// Java `GraphEdge` (data fields only).
@@ -199,6 +202,8 @@ impl<M: TextMetrics> Graph<M> {
             ins: Vec::new(),
             selfs: Vec::new(),
             bounds: crate::bounds::NodeBounds::default(),
+            x: 0,
+            y: 0,
         });
         pos
     }

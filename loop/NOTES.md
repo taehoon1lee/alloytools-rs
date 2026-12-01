@@ -300,3 +300,4 @@
   handle them. Self-loop reserve loop: loop 0 = side+selfLoopA, then labels[i-1], then the trailing last label (quirk, mirrored).
 
 - G3.2 (`layout.rs`): Java nodes are objects; Rust uses node ids. `GraphNode.pos` is the index in `Graph.order` (Java `nodelist`) and is updated only by `sort_nodes`; `nodes` storage stays creation-ordered. Output in final list order must iterate `order`, not `nodes`. Java `setLayer` appends to the new layer list (order matters for barycenter ties). Dummy nodes: `shape = None`, bounds computed eagerly (Java computes lazily; same values).
+- G3.3 (`xpos.rs`): `GraphNode.getWidth()` = `side+side` and `getHeight()` = `updown+updown` (NOT `bounds.width/height`); `getReserved()` = 0 without self loops. Java `layout()` runs the initial-X loop from the TOP layer down, so the order matters only for `layerPH`. Zero-weight nodes give NaN merged posn in Java (0/0); mirrored as f64, which yields x = 0 via `(int)NaN`.

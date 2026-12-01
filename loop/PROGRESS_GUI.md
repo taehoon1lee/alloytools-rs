@@ -208,3 +208,8 @@ Next: G3.2 `layout_assignOrder` / `layout_backEdges` / `layout_decideLayer` (Gra
 `Graph::layout_order_and_layers` = Java `layout()` up to the x pass: ELS ordering (`layout_assign_order`, bins + `sort_nodes`), back edges (`reverse_edge`), layers (`set_layer`, move-up loop), dummy nodes (`change_edge_to`, `push_edge`), barycenter per layer. `GraphNode.shape` is now `Option` (dummy = None); `Graph.order` = Java `nodelist` (node ids; `pos` = index). 3 unit tests (hand-traced triangle with one dummy).
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.3 x/y assignment (initial x per layer, 3 × `layout_xAssignment`, layer y from `layerPH`/`yJump`).
+
+## 2026-12-01 G3.3 — x/y assignment (`xpos.rs`, `graph.rs` x/y fields)
+`layout_x_assignment` = Java `Graph.layout_xAssignment` (Block arena, `des`/`wt`, `(int)` truncation); `layout_positions` = initial X per layer, 3 refinement passes (layers > 1), Y from `layerPH`/`yJump`. `GraphNode` gains `x`/`y` (Java centerX/centerY). 3 hand-traced unit tests.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4 `relayout_edges` (straight/curved edges, self loops, arrow heads, label boxes) and `recalcBound`.

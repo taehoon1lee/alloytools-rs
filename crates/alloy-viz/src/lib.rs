@@ -27,6 +27,7 @@ pub mod tuple;
 pub mod types;
 pub mod util;
 pub mod xml;
+pub mod xpos;
 
 pub use element::{AlloyAtom, AlloyType};
 pub use relation::{AlloyElement, AlloyRelation, AlloySet};

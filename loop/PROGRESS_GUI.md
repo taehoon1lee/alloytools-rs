@@ -203,3 +203,8 @@ Next: G3.1 TextMetrics + calcBounds (layout level, 0/789).
 `GraphNode.calcBounds` ported for every DotShape: label widths, hw/hh rounding, octagon rings (poly2/poly3), circle/triangle/diamond/square math, EGG/ELLIPSE fall-through into the BOX tail, self-loop `reserved`. Java `updown=-1` initializer kept. 6 unit tests.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.2 `layout_assignOrder` / `layout_backEdges` / `layout_decideLayer` (Graph.layout steps 1–2).
+
+## 2026-12-01 G3.2 — layout steps 1–5 (`layout.rs`, `graph.rs`, `static_graph.rs`, `viz_cmd.rs`)
+`Graph::layout_order_and_layers` = Java `layout()` up to the x pass: ELS ordering (`layout_assign_order`, bins + `sort_nodes`), back edges (`reverse_edge`), layers (`set_layer`, move-up loop), dummy nodes (`change_edge_to`, `push_edge`), barycenter per layer. `GraphNode.shape` is now `Option` (dummy = None); `Graph.order` = Java `nodelist` (node ids; `pos` = index). 3 unit tests (hand-traced triangle with one dummy).
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.3 x/y assignment (initial x per layer, 3 × `layout_xAssignment`, layer y from `layerPH`/`yJump`).

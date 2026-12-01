@@ -7,6 +7,7 @@ pub mod atoms;
 pub mod bounds;
 pub mod dot;
 pub mod graph;
+pub mod layout;
 pub mod element;
 pub mod instance;
 pub mod instance_reader;

@@ -85,7 +85,8 @@ pub struct GraphNode {
     pub font_bold: bool,
     pub color: Rgb,
     pub style: DotStyle,
-    pub shape: DotShape,
+    /// Java `shape`; `None` for a dummy node (layout step 4 creates them).
+    pub shape: Option<DotShape>,
     /// Java `layer` (index into `Graph.layers`).
     pub layer: usize,
     /// Java `outs`: edges leaving this node (not self loops), in insertion order.
@@ -124,8 +125,10 @@ pub struct GraphEdge {
 pub struct Graph<M: TextMetrics> {
     /// Java `defaultScale`.
     pub default_scale: f64,
-    /// Java `nodelist` / `nodes`.
+    /// Node storage indexed by creation id (stable across layout).
     pub nodes: Vec<GraphNode>,
+    /// Java `nodelist`: node ids in list order; `GraphNode.pos` is the index here.
+    pub order: Vec<usize>,
     /// Java `edgelist` / `edges`.
     pub edges: Vec<GraphEdge>,
     /// Java `layerlist`: node indices per layer.
@@ -155,6 +158,7 @@ impl<M: TextMetrics> Graph<M> {
         Graph {
             default_scale,
             nodes: Vec::new(),
+            order: Vec::new(),
             edges: Vec::new(),
             layers: Vec::new(),
             legends: std::collections::BTreeMap::new(),
@@ -176,6 +180,7 @@ impl<M: TextMetrics> Graph<M> {
             self.layers.push(Vec::new());
         }
         self.layers[0].push(pos);
+        self.order.push(pos);
         let labels = if labels.is_empty() {
             None
         } else {
@@ -188,7 +193,7 @@ impl<M: TextMetrics> Graph<M> {
             font_bold: false,
             color: (255, 255, 255),
             style: DotStyle::Solid,
-            shape: DotShape::Box,
+            shape: Some(DotShape::Box),
             layer: 0,
             outs: Vec::new(),
             ins: Vec::new(),
@@ -204,7 +209,7 @@ impl<M: TextMetrics> Graph<M> {
         let self_labels: Vec<String> = self.nodes[node].selfs.iter().map(|&e| self.edges[e].label.clone()).collect();
         let mut b = std::mem::take(&mut self.nodes[node].bounds);
         let n = &self.nodes[node];
-        crate::bounds::calc_bounds(&mut b, &self.metrics, Some(n.shape), n.font_bold, n.labels.as_deref(), &self_labels);
+        crate::bounds::calc_bounds(&mut b, &self.metrics, n.shape, n.font_bold, n.labels.as_deref(), &self_labels);
         self.nodes[node].bounds = b;
     }
 
@@ -257,7 +262,25 @@ impl<M: TextMetrics> Graph<M> {
                 GroupId::Fresh(id)
             }
         };
-        let label = label.unwrap_or("").to_string();
+        Ok(self.push_edge(from, to, uuid, label.unwrap_or(""), draw_arrow_head_on_from, draw_arrow_head_on_to, style, color, group))
+    }
+
+    /// Java `GraphEdge` constructor body: appends to `outs`/`ins` (or `selfs`) and to `edgelist`.
+    /// Endpoints must be valid (checked by the callers).
+    // Java: GraphEdge.<init>
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn push_edge(
+        &mut self,
+        from: usize,
+        to: usize,
+        uuid: &str,
+        label: &str,
+        ahead: bool,
+        bhead: bool,
+        style: Option<DotStyle>,
+        color: Option<Rgb>,
+        group: GroupId,
+    ) -> usize {
         let idx = self.edges.len();
         if from == to {
             self.nodes[from].selfs.push(idx);
@@ -269,7 +292,7 @@ impl<M: TextMetrics> Graph<M> {
             LabelBox::default()
         } else {
             // Java: getBounds(false, label) cast to int
-            let (w, h) = self.metrics.string_bounds(false, &label);
+            let (w, h) = self.metrics.string_bounds(false, label);
             LabelBox { x: 0, y: 0, width: w as i32, height: h as i32 }
         };
         self.edges.push(GraphEdge {
@@ -277,15 +300,15 @@ impl<M: TextMetrics> Graph<M> {
             group,
             a: from,
             b: to,
-            label,
-            ahead: draw_arrow_head_on_from,
-            bhead: draw_arrow_head_on_to,
+            label: label.to_string(),
+            ahead,
+            bhead,
             color: color.unwrap_or((0, 0, 0)),
             style: style.unwrap_or(DotStyle::Solid),
             weight: 1,
             labelbox,
         });
-        Ok(idx)
+        idx
     }
 }
 

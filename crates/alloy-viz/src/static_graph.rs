@@ -123,7 +123,7 @@ impl<'a> StaticGraphMaker<'a> {
         let idx = self.graph.add_node(&atom.viz_name_no_theme(true), &[label.as_str()]);
         {
             let node = &mut self.graph.nodes[idx];
-            node.shape = shape;
+            node.shape = Some(shape);
             node.style = style;
             node.color = match magic_color {
                 Some(c) if color == DotColor::Magic => c,

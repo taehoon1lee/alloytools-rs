@@ -157,7 +157,7 @@ fn graph_section(g: &alloy_viz::graph::Graph<alloy_viz::graph::SyntheticMetrics>
                 "color": hex(n.color),
                 "font_bold": n.font_bold,
                 "style": n.style.dot_text().to_ascii_uppercase(),
-                "shape": n.shape.constant_name(),
+                "shape": n.shape.map(|s| s.constant_name()),
             })
         })
         .collect();

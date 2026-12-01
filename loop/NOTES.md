@@ -298,3 +298,5 @@
   kept on `GraphNode` and reused. `Math.round` is `floor(x+0.5)` (not Rust `round`). EGG/ELLIPSE build a GeneralPath then FALL THROUGH into
   `default:` (side/updown reset to hw+ad/2) — mirrored. Bezier points of EGG/ELLIPSE are not ported (`Outline::Path`); edge clipping (G3.4) must
   handle them. Self-loop reserve loop: loop 0 = side+selfLoopA, then labels[i-1], then the trailing last label (quirk, mirrored).
+
+- G3.2 (`layout.rs`): Java nodes are objects; Rust uses node ids. `GraphNode.pos` is the index in `Graph.order` (Java `nodelist`) and is updated only by `sort_nodes`; `nodes` storage stays creation-ordered. Output in final list order must iterate `order`, not `nodes`. Java `setLayer` appends to the new layer list (order matters for barycenter ties). Dummy nodes: `shape = None`, bounds computed eagerly (Java computes lazily; same values).

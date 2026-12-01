@@ -228,3 +228,8 @@ Next: G3.4b-2 `relayout_edges(boolean)` (Graph.java:846-940); task split in TASK
 `free` (Line2D/Rectangle2D intersectsLine port), virtual-node and chain straightening, per-layer x sort (stable) and bunching (`relayout_straighten`). Not wired into `layout()`; `#![allow(dead_code)]` until G3.4b-2b. 3 unit tests (incl. hand-traced bunching: a → -12, b stays 3).
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4b-2b edge reset + checkUpper/LowerCollision (Graph.java:606-688, 919-940).
+
+## 2026-12-01 G3.4b-2b — edge paths + collisions (`edgepath.rs`, `graph.rs` `GraphEdge.path`)
+`reset_path` = `GraphEdge.resetPath` (straight/fan-out parallel edges, self loops with label box); `check_upper_collision` / `check_lower_collision` with the layer loop in `relayout_edges_collide`. 4 unit tests. Java's `right = left` quirk in both checks is mirrored.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4b-3 `relayout_edges(int i)` (Graph.java:942-1027).

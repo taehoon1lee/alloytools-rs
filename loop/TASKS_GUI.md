@@ -86,7 +86,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G3.4a (2026-12-01) `GR/Curve.java` = `curve.rs` (cubic segments as `Rc<Cell<Cubic>>` so `join` shares segments like Java; chop/bend/getX/getXatY). 6 unit tests.
 - [x] G3.4b-1 (2026-12-01) `GR/AvailableSpace.java` = `avail.rs` (ok/add/clear, inclusive-edge tests). 3 unit tests.
 - [x] G3.4b-2a (2026-12-01) `relayout.rs`: `free` + `rect_intersects_line` (Line2D/Rectangle2D) + straighten branch of `relayout_edges` (virtual-node moves, chain moves, per-layer sort + bunching). Not wired (no output change). 3 unit tests.
-- [ ] G3.4b-2b `Graph.relayout_edges(boolean)` rest (Graph.java:919-940): `GraphEdge.resetPath`, `checkUpperCollision`/`checkLowerCollision` (Graph.java:606-688) with the layer loop; then wire `relayout_straighten` + this into `layout()`.
+- [x] G3.4b-2b (2026-12-01) `edgepath.rs`: `GraphEdge.path` (`reset_path`, self loops incl. label box), `check_upper/lower_collision` (Java's `right = left` quirk kept), `relayout_edges_collide` = reset + layer loop. 4 unit tests (hand-traced). Not yet called from a `layout()` driver: the Rust `layout()` (Graph.java:707) does not exist yet, so the wiring waits for G3.6; `relayout_edges(true)` = `relayout_straighten()` then `relayout_edges_collide()`.
 - [ ] G3.4b-3 `Graph.relayout_edges(int i)` (Graph.java:942-1027): re-layout edges to/from layer i after horizontal moves.
 - [ ] G3.4c `Graph.recalcBound(boolean)` (Graph.java:775) and the arrow/label-box parts of `GraphEdge` needed by `layout()` (Graph.java:707-769).
 - [ ] G3.5 `Graph.toString()` DOT export (`GraphNode.toString`, `GraphEdge.toString`, `esc`).

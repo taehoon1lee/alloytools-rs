@@ -121,6 +121,8 @@ pub struct GraphEdge {
     pub style: DotStyle,
     pub weight: i32,
     pub labelbox: LabelBox,
+    /// Java `path`: `None` until `reset_path` (Java lazily resets it in `path()`).
+    pub path: Option<crate::curve::Curve>,
 }
 
 /// Java `Graph`, generic over the text metric.
@@ -312,6 +314,7 @@ impl<M: TextMetrics> Graph<M> {
             style: style.unwrap_or(DotStyle::Solid),
             weight: 1,
             labelbox,
+            path: None,
         });
         idx
     }

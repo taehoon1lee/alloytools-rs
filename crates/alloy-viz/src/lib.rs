@@ -8,6 +8,7 @@ pub mod avail;
 pub mod bounds;
 pub mod curve;
 pub mod dot;
+pub mod edgepath;
 pub mod graph;
 pub mod layout;
 pub mod element;

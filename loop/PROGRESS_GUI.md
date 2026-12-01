@@ -370,3 +370,8 @@ Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs` (drop the Unsupp
 `Func.label` = `this/f` (root) or `<path>/f` (opened module), as Java `CompModule` `fullname`. Fixes the alias-prefix bucket. 4 gui_macros unit tests updated to the new labels.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0; CLI gate exit 0; XML gate 212/215, was 130/215; cargo test green; 0 warnings).
 Next: G4.1d-c Java oracle mode for the 3 pastDepth-unroll cases (`extra/examples/temporal/leader#0`), then G4.1d-b3.
+
+## 2026-12-01 G4.1d-c — Java GUI-macro oracle (tools/xml_check/XmlCheck.java)
+`XmlCheck --dump-java-gui` writes with `getAllReachableUserDefinedFunc()` as SimpleReporter does. Reference XMLs for the 3 unroll cases (`extra/examples/temporal/leader#0/#1/#3`) in `tools/xml_check/out/java-gui/` (gitignored): 2, 7 and 2 instance blocks, with `$ordering/*` and `$this/elected` skolems.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 212/215 unchanged; Rust unchanged).
+Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs`, diff against `out/java-gui`.

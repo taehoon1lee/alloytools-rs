@@ -166,7 +166,7 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
         The alias prefix was the top failure bucket (`$ord/first` written as `$first`). Remaining 3 = pastDepth unrolls (extra instances).
   - [ ] G4.1d-b3 wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
         output against Java on an unrolled model (pastDepth > 0, e.g. `{ a : A | once (some A) }`-style bodies).
-  - [ ] G4.1d-c Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with
+  - [x] G4.1d-c (2026-12-01, `tools/xml_check/XmlCheck.java --dump-java-gui`; Java reference XMLs for `leader#0/#1/#3` in `tools/xml_check/out/java-gui`: 2, 7, 2 instances) Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with
         `getAllReachableUserDefinedFunc()`, plus `run_all.py --gui` to diff `--gui-macros` output (`harness/` is off limits).
 
 ## G5 — Tauri app (front end decided 2026-12-01; G5.2–G5.3 are environment-builder tasks, not for the loop)

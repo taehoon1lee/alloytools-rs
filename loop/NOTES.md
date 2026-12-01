@@ -288,3 +288,4 @@
 - G2.3d-a (`magic.rs::node_colour`, `static_graph.rs` type loop): `DotColor.values()[0]` is MAGIC, so the first visible
   user type gets MAGIC and then takes the MARTHA palette colour by type index (`ci` advances only for visible, non-empty,
   non-private types). Java's type loop uses the EDGE palette for non-magic node colours (`c.getColor(getEdgePalette())`); mirrored.
+- G2.3d-c0 (legends): Java `Graph.legends` is a `TreeMap<Comparable,...>` keyed by the relation object, so the order is `AlloyRelation.compareTo` (name by slashComparator, then arity, then column types), NOT the `toString()` string ("First :" sorts before "cards :" in ASCII). Keys in Rust must be the objects, not strings.

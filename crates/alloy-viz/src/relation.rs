@@ -213,6 +213,17 @@ impl PartialEq for AlloyRelation {
     }
 }
 impl Eq for AlloyRelation {}
+// Java: AlloyRelation implements Comparable (compareTo: name, arity, column types); TreeMap keys use it
+impl PartialOrd for AlloyRelation {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for AlloyRelation {
+    fn cmp(&self, other: &Self) -> Ordering {
+        ord(self.compare_to(other))
+    }
+}
 impl std::hash::Hash for AlloyRelation {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.name.hash(state);

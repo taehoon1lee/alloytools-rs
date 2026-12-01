@@ -256,11 +256,10 @@ impl<'a> StaticGraphMaker<'a> {
             }
         }
         for (rel, count, cc) in rels {
-            let key = rel.to_string_java();
             if count > 0 {
-                self.graph.add_legend(&key, &format!("{}: {}", rel.name(), count), Some(cc));
+                self.graph.add_legend(rel, &format!("{}: {}", rel.name(), count), Some(cc));
             } else {
-                self.graph.add_legend(&key, rel.name(), None);
+                self.graph.add_legend(rel, rel.name(), None);
             }
         }
     }

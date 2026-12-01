@@ -10,6 +10,7 @@
 //! a null group becomes a fresh identity (`GroupId::Fresh`), like Java's `new Object()`.
 
 use crate::dot::{DotShape, DotStyle};
+use crate::relation::AlloyRelation;
 
 // Java: Artist.getMaxAscent / getMaxDescent in harness mode (SCHEMA_VIZ.md "Synthetic font metric")
 /// Text measurement used by the graph. Real GUIs plug in font metrics; `viz --json` uses `SyntheticMetrics`.
@@ -127,9 +128,8 @@ pub struct Graph<M: TextMetrics> {
     pub edges: Vec<GraphEdge>,
     /// Java `layerlist`: node indices per layer.
     pub layers: Vec<Vec<usize>>,
-    /// Java `legends` (a `TreeMap`). Keys are kept in ascending order of `String`; G2.3 must
-    /// replace this with Java's `compareTo` order for the real key objects.
-    pub legends: std::collections::BTreeMap<String, Legend>,
+    /// Java `legends` (a `TreeMap` keyed by the relation, ordered by `AlloyRelation.compareTo`).
+    pub legends: std::collections::BTreeMap<AlloyRelation, Legend>,
     /// Java `Artist` metric (static in Java; a field here).
     pub metrics: M,
     next_fresh_group: u32,
@@ -162,8 +162,8 @@ impl<M: TextMetrics> Graph<M> {
     }
 
     // Java: Graph.addLegend(object, label, color) (`legends.put`, so an existing key is replaced)
-    pub fn add_legend(&mut self, key: &str, label: &str, color: Option<Rgb>) {
-        self.legends.insert(key.to_string(), Legend { label: label.to_string(), color });
+    pub fn add_legend(&mut self, key: &AlloyRelation, label: &str, color: Option<Rgb>) {
+        self.legends.insert(key.clone(), Legend { label: label.to_string(), color });
     }
 
     /// Java `new GraphNode(graph, uuid, labels...)`: appended to `nodelist` and to layer 0.
@@ -322,8 +322,10 @@ mod tests {
     #[test]
     fn legend_put_replaces() {
         let mut g = Graph::new(1.0, SyntheticMetrics);
-        g.add_legend("k", "first", Some((1, 2, 3)));
-        g.add_legend("k", "second", None);
-        assert_eq!(g.legends["k"], Legend { label: "second".to_string(), color: None });
+        let t = crate::element::AlloyType::new("T", false, false, false, false, false, false, false);
+        let k = AlloyRelation::new("k", false, false, false, false, vec![t.clone(), t]).unwrap();
+        g.add_legend(&k, "first", Some((1, 2, 3)));
+        g.add_legend(&k, "second", None);
+        assert_eq!(g.legends[&k], Legend { label: "second".to_string(), color: None });
     }
 }

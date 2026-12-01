@@ -173,3 +173,8 @@ Next: G2.3d-c "every atom hidden" node and the `thm:` variant paths (thm graph 0
 `<view nodetheme=..>` / `edgetheme=..` now set the node/edge DotPalette (Java `parseView`, null parse ignored). Fixes the Yellow/Red colours of Martha/Standard thm files.
 Score: model 789/789 | graph 447/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test all green).
 Next: G2.3d-c2 (`<node color>` set colours in thm, "every atom hidden" node, thm node order).
+
+## 2026-12-01 G2.3d-c0 — legend order by AlloyRelation.compareTo (`graph.rs`, `relation.rs`, `static_graph.rs`, `viz_cmd.rs`)
+Java `Graph.legends` is a TreeMap keyed by the AlloyRelation; Rust sorted by the `toString()` string, which mis-ordered 62+ legends. Legend keys are now `AlloyRelation` with Ord = `compareTo`; JSON key stays `toString()`.
+Score: model 789/789 | graph 582/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3d-c2 (`every atom hidden` node graph.nodes length, DASHED temporal style, thm labels `(...)`/`prefixes:`).

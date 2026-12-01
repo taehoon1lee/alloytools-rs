@@ -184,7 +184,7 @@ fn graph_section(g: &alloy_viz::graph::Graph<alloy_viz::graph::SyntheticMetrics>
     let legends: Vec<Value> = g
         .legends
         .iter()
-        .map(|(k, l)| json!({"key": k, "label": l.label, "color": l.color.map(hex)}))
+        .map(|(k, l)| json!({"key": k.to_string_java(), "label": l.label, "color": l.color.map(hex)}))
         .collect();
     json!({"default_scale": g.default_scale, "nodes": nodes, "edges": edges, "legends": legends})
 }

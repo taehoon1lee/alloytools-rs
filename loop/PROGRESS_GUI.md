@@ -299,3 +299,8 @@ Next: G3.7a fontsize.
 `parse_view` reads `fontsize` via `getint` (malformed = 0) and `VizState.setFontSize` guard (ignored when equal or when current <= 0); graph scale = `font_size / 12.0`. Unit test `font_size_follows_java_set_font_size`.
 Score: model 821/849 | graph 821/849 | layout 821/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
 Next: G3.7b `numberatoms="no"` and the other syn-b view settings.
+
+## 2026-12-01 G3.7b — numberatoms / Int defaults (`theme.rs::reset`)
+Java `resetTheme` sets `number.put(Int, true)` and `number.put(seq/Int, true)`; Rust started with an empty `number` map, so `numberatoms="no"` on the default node also hid Int atom values (Java prints `-8`). Fixed by seeding both entries. The 16 syn-b cases now pass.
+Score: model 837/849 | graph 837/849 | layout 837/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.7c UTF-16 code-unit string order (`util::java_compare_to`); the 12 unicode cases fail at `model.original_types[].name`.

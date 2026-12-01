@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — corpus 789/789 at all levels (G1–G3); 849 cases since the synthetic set: model 821/849, graph 789/849, layout 789/849 (next: G3.7, then G4.1c+)
+## STATUS (2026-12-01) — corpus 789/789 at all levels (G1–G3); 849 cases since the synthetic set: model 837/849, graph 837/849, layout 837/849 (next: G3.7c, then G4.1c+)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -108,7 +108,7 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
 (`python harness/check_viz.py --filter syn` / `--filter unicode`).
 - [x] G3.7a (2026-12-01, graph 32 syn-a cases fixed) Theme `fontsize` (`StaticThemeReaderWriter.parseView`: `getint` → malformed = 0; `VizState.setFontSize` guard)
       → the graph's scale is `fontSize / 12.0` (StaticGraphMaker.produceGraph). 32 cases fail at `graph.default_scale`.
-- [ ] G3.7b `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
+- [x] G3.7b (2026-12-01) `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
       resolve; note Java prints Int atoms as their value here). 16 cases fail at `model.atoms[].viz_name`.
 - [ ] G3.7c Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
       `Util.slashComparator` (types are mis-ordered at the model level now), `Graph.layout_assignOrder`'s

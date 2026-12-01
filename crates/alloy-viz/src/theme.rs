@@ -216,7 +216,8 @@ impl VizTheme {
             projected: Vec::new(),
             current: original.clone(),
             label,
-            number: HashMap::new(),
+            // Java: resetTheme `number.put(sigint, true)` and `number.put(seqidx, true)`
+            number: HashMap::from([("Int".to_string(), true), ("seq/Int".to_string(), true)]),
             number_default: true,
             node_color_map,
             node_style_map,

@@ -365,3 +365,8 @@ Next: G4.1d-b2 `gui_extra_states` (extra XmlState builder + self-check against b
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
 Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs` (drop the Unsupported error) — needs G4.1d-c Java oracle to confirm; otherwise G4.1d-c first.
 
+
+## 2026-12-01 G4.1e — function labels carry the module path (sema.rs)
+`Func.label` = `this/f` (root) or `<path>/f` (opened module), as Java `CompModule` `fullname`. Fixes the alias-prefix bucket. 4 gui_macros unit tests updated to the new labels.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0; CLI gate exit 0; XML gate 212/215, was 130/215; cargo test green; 0 warnings).
+Next: G4.1d-c Java oracle mode for the 3 pastDepth-unroll cases (`extra/examples/temporal/leader#0`), then G4.1d-b3.

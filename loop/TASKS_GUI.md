@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw (G1–G3 done; next: G4.1 gui-macros XML, then G5)
+## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw; XML gate 212/215 (G1–G3 done; G4.1d-b3/c left for the 3 unroll cases)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -162,6 +162,8 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
   - [x] G4.1d-b1 (2026-12-01, `eval/mod.rs`: `TraceEnv::state_skolems`, 1 unit test) per-state skolem values: keep `skolem:*` of every state in `TraceEnv` (today only state 0, eval/mod.rs ~836),
         so skolem tuples exist at each state < k. Verifiable by a unit test (state 0 unchanged, other states match the instance).
   - [x] G4.1d-b2 (2026-12-01, `gui_macros.rs::gui_states(model, env, unrolls, range, labels, strings)`, `eval/expr.rs::eval_expr_horizon`; 2 unit tests) `gui_states` over `k..count` = extra states (sig direct atoms, field and skolem tuples via the evaluator at the lasso state `state_of(t)`). Self-check: states `0..k` equal the solver's `XmlData.states` (sorted), and extra states equal the lasso states they map to. Not yet wired into `gui_xml_funcs` (dead code outside tests; that is G4.1d-b3).
+  - [x] G4.1e (2026-12-01, `sema.rs` Func label = `this/f` or `<path>/f` like Java `CompModule` fullname; XML gate 130 → 212/215)
+        The alias prefix was the top failure bucket (`$ord/first` written as `$first`). Remaining 3 = pastDepth unrolls (extra instances).
   - [ ] G4.1d-b3 wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
         output against Java on an unrolled model (pastDepth > 0, e.g. `{ a : A | once (some A) }`-style bodies).
   - [ ] G4.1d-c Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with

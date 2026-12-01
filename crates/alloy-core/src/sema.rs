@@ -509,8 +509,14 @@ impl<'a> Builder<'a> {
                     let fid = self.model.funcs.len() as FuncId;
                     let nparams = f.params.iter().map(|d| d.names.len()).sum::<usize>()
                         + owner.is_some() as usize;
+                    // Java: CompModule `fullname = (path.isEmpty() ? "this/" : path + "/") + f.label`.
+                    let label = if self.module_paths[i].is_empty() {
+                        format!("this/{}", f.name)
+                    } else {
+                        format!("{}/{}", self.module_paths[i], f.name)
+                    };
                     self.model.funcs.push(Func {
-                        label: f.name.clone(),
+                        label,
                         name: name.to_string(),
                         nparams,
                         owner: None,

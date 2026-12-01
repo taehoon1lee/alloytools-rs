@@ -357,3 +357,6 @@
 - G4.1d-b2 (2026-12-01): `TraceEnv.state_skolems` names are the instance keys WITHOUT the `skolem:` prefix (`$f`, not `skolem:$f`);
   `eval_expr_unrolled` derives the horizon from the expression, so sig/field reads at t >= k need `eval_expr_horizon(.., unrolls)`
   (a sig has past depth 0 and would be rejected). Solver tuple order differs from evaluator order: compare sorted.
+
+- G4.1e (`sema.rs`): Java `Func.label` is `fullname` = `(path.isEmpty() ? "this/" : path + "/") + name` (CompModule.java:1682), the same
+  rule as sigs. The XML macro label is `$` + that. Unroll cases (pastDepth > 0) are the only XML-gate failures left.

@@ -348,7 +348,7 @@ mod tests {
             "sig A {}\npred p {}\nfun f : set A { A }\nprivate fun g : A { A }\nfun h[x: A] : set A { x }\n",
         )]);
         let got: Vec<(String, bool)> = gui_macro_funcs(&mods, &model).into_iter().map(|g| (g.label, g.is_private)).collect();
-        assert_eq!(got, vec![("$f".to_string(), false), ("$g".to_string(), true)]);
+        assert_eq!(got, vec![("$this/f".to_string(), false), ("$this/g".to_string(), true)]);
     }
 
     #[test]
@@ -359,7 +359,7 @@ mod tests {
         ]);
         assert_eq!(reachable_modules(&mods)[0], 0);
         let got: Vec<String> = gui_macro_funcs(&mods, &model).into_iter().map(|g| g.label).collect();
-        assert_eq!(got, vec!["$f".to_string(), "$q".to_string()]);
+        assert_eq!(got, vec!["$this/f".to_string(), "$n/q".to_string()]);
     }
 
     #[test]
@@ -367,7 +367,7 @@ mod tests {
         // `fun n : Int` returns Int, which is a relation with a tuple, so it is selected; a predicate is not.
         let (mods, model) = load(&[("m.als", "pred p {}\nfun n : Int { 1 }\n")]);
         let got: Vec<String> = gui_macro_funcs(&mods, &model).into_iter().map(|g| g.label).collect();
-        assert_eq!(got, vec!["$n".to_string()]);
+        assert_eq!(got, vec!["$this/n".to_string()]);
     }
 
     /// Solves command 0 and builds the trace environment the way `verify_instance` does.
@@ -433,11 +433,11 @@ run { some A } for 2
         let opt = crate::Options { want_xml: true, gui_macros: true, ..Default::default() };
         let sol = crate::execute_command(&world, 0, &opt).unwrap();
         let xml = sol.to_xml().unwrap();
-        assert!(xml.contains("<skolem label=\"$f\" ID=\"m0\">"), "{xml}");
-        assert!(xml.contains("<skolem label=\"$g\" ID=\"m1\" private=\"yes\">"), "{xml}");
+        assert!(xml.contains("<skolem label=\"$this/f\" ID=\"m0\">"), "{xml}");
+        assert!(xml.contains("<skolem label=\"$this/g\" ID=\"m1\" private=\"yes\">"), "{xml}");
         // `$f : set A`: one type row whose sig is the same ID as the `A` sig in the XML.
         let a_id = xml.split("<sig label=\"this/A\" ID=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
-        let f_part = xml.split("label=\"$f\"").nth(1).unwrap().split("</skolem>").next().unwrap();
+        let f_part = xml.split("label=\"$this/f\"").nth(1).unwrap().split("</skolem>").next().unwrap();
         assert!(f_part.contains(&format!("<type ID=\"{a_id}\"/>")), "{f_part}");
         // Without the flag nothing extra is written.
         let plain = crate::execute_command(&world, 0, &crate::Options { want_xml: true, ..Default::default() })

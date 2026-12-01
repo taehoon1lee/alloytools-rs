@@ -3,7 +3,7 @@
 //! tail of `Graph.relayout_edges(boolean)` (Graph.java:914-924): reset every edge, then bend the
 //! edges that cross nodes. Arrowheads and label positions are not ported yet (G3.4c).
 
-#![allow(dead_code)] // not wired into layout() until G3.4c (no output change yet)
+#![allow(dead_code)] // relayout_edges_layer / reset_outs are wired in G3.4c (no output change yet)
 
 use crate::curve::Curve;
 use crate::bounds::{SELF_LOOP_A, SELF_LOOP_GL, SELF_LOOP_GR};
@@ -216,7 +216,7 @@ impl<M: TextMetrics> Graph<M> {
     /// arrowhead and label pass. Used by the first layout (`Graph.layout`).
     // Java: Graph.relayout_edges(boolean) with straighten = true
     pub(crate) fn relayout_edges_straight(&mut self) -> Result<(), GraphError> {
-        self.relayout_straighten();
+        self.relayout_straighten()?;
         self.relayout_edges_collide();
         self.relayout_arrows_and_labels()
     }

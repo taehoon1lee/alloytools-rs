@@ -114,7 +114,10 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
       `Util.slashComparator` (types are mis-ordered at the model level now), `Graph.layout_assignOrder`'s
       `-uuid.toString().compareTo` (layout.rs ~191), `StaticGraphMaker.attribs` `TreeSet<String>` (static_graph.rs ~48).
       Use one helper (`util::java_compare_to`) everywhere. 12 unicode cases.
-- [ ] G3.7d Review nits (no case fails today; keep the gates green):
+- [x] G3.7d-a (2026-12-01) Rust nits: `bounds.rs` `java_round` = Java `Math.round` (floor, +1 when fraction >= 0.5);
+      `relayout.rs` `first_out`/`relayout_straighten` return `GraphError` (no `expect`); stale `allow(dead_code)` removed from relayout.rs
+      (kept in edgepath.rs, scoped to G3.4c). Done without output change.
+- [ ] G3.7d-b Review nits, CLI side (no case fails today; keep the gates green):
       `bounds.rs` `java_round` must be Java 7+ `Math.round` (closest long, ties up; `floor(x + 0.5)` differs at
       0.49999999999999994); `relayout.rs` `first_out` `.expect(..)` → `GraphError` (CLAUDE.md rule 7); remove the stale
       `#![allow(dead_code)]` (edgepath.rs, relayout.rs) and outdated "not ported/not wired" comments (viz_cmd.rs header,

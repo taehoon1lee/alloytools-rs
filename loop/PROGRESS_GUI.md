@@ -310,3 +310,8 @@ Next: G3.7c UTF-16 code-unit string order (`util::java_compare_to`); the 12 unic
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
 Next: G3.7d review nits, then G3.8a display-list types.
 
+
+## 2026-12-01 G3.7d-a — review nits (bounds.rs, relayout.rs, edgepath.rs)
+`java_round` is Java `Math.round` (fixes 0.49999999999999994); `relayout_straighten`/`first_out` return `GraphError` instead of `expect`; `allow(dead_code)` removed from relayout.rs (kept in edgepath.rs, which is still unwired until G3.4c).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.7d-b viz_cmd.rs nits (theme name after instance load, ErrorFatal for XML read failures, trailing `--project` items, panic fallback fields).

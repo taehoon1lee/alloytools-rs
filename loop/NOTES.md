@@ -205,6 +205,13 @@
 - Spans (G5.4b): Java `Pos` x2 is exclusive; a symbol range `run show for 3` is 0..14 (keyword to last token).
   `Sig.pos` starts at the NAME, not at `abstract`/`sig`; a multi-name sig gives each name its own start.
   Keep Rust `loc` (start of the decl's first token) unchanged: CLI error positions depend on it.
+- Commands (G5.4c-2): `getAllCommands` includes the implicit `Default` command that `CompUtil.parse` adds to any module
+  without commands (`CompModule.addDefaultCommand`): label `Default`, title `Run Default`, range `Pos.UNKNOWN` = LSP 0:0-0:1,
+  arguments `[uri, 0, 0, 0]`. Same for moduleSymbols (addressBook2 `Default` symbol). codeLens range = `command.pos`, the
+  documentLink range = `commandKeyword.pos`; the target is `command:ExecuteAlloyCommand?` + Gson JSON of the arguments
+  (HTML-safe: `< > & = '` become `<` etc.). `new URI(uri)` failing (space, `"<>\^`{|}`, bad `%`) = no target key.
+  Java sends `alloy/commandsListResult` even when the parse fails (empty list). Leftover commands failures: Java rejects
+  `models/ietf-rfcs/rfc7617-BasicAuth/basic-auth` and `integer` under resolution mode 2 (no commands), Rust parses them.
 
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,

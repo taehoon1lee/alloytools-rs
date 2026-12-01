@@ -86,6 +86,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | LSP server (`AlloyTextDocumentService`) | `alloy-lsp/src/server.rs` (framing `rpc.rs`, URIs `uri.rs`) |
 | `AlloyTextDocumentService.moduleSymbols` + `Lsp4jUtil.newSymbolInformation` + `posToLocation` | `alloy-lsp/src/symbols.rs` `module_symbols` (root module only) |
 | `AlloyTextDocumentService.documentSymbol` (`getCompModuleForFileUri` without cache) | `alloy-lsp/src/server.rs` `document_symbol`, `parse_uri` |
+| `AlloyTextDocumentService.getCommands` + `codeLens` + `documentLink` + `ListAlloyCommands` (`commandsListResult`), `CompModule.addDefaultCommand` (`Default` at `Pos.UNKNOWN`) | `alloy-lsp/src/commands.rs` (`get_commands`, `code_lenses`, `document_links`, `commands_list_result`, `unknown_pos`); `server.rs` `commands_of` |
 
 ## Where things actually live now (2026-11-24)
 | Java | Rust |

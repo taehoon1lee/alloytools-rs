@@ -7,6 +7,7 @@
 //! replays scripted editor sessions against this server and the Java one and compares every response
 //! and notification. Tasks: loop/TASKS_GUI.md (G5.4*).
 
+pub mod commands;
 pub mod rpc;
 pub mod server;
 pub mod symbols;

@@ -396,3 +396,8 @@ Next: G5.4c `getCompModuleForFileUri` + documentSymbol + codeLens + commands (ne
 `textDocument/documentSymbol` = `moduleSymbols` of the root module (commands, sigs, fields, funcs, asserts, macros; Java order and kinds). Parser: `Command.start` (label), `Command.end` excludes `expect`, `SigDecl.end` includes the appended fact. Unit test `symbols_order_kinds_and_ranges`.
 Score: symbols 129/199 full (was 0); quick 15/20. LSP gate exit 0 (no regressions); CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green (one pre-existing unused-Result warning in alloy-viz/relayout.rs:266).
 Next: G5.4c-2 codeLens + documentLink + ListAlloyCommands (commands category); then the `Univ`/`Default` implicit sigs in symbols.
+
+## 2026-12-02 G5.4c-2 — codeLens, documentLink, ListAlloyCommands (alloy-lsp commands.rs, server.rs, symbols.rs)
+`commands.rs` = `getCommands` over root commands + the implicit `Default` command of a command-less module (`addDefaultCommand`); `codeLens`/`documentLink`/`alloy/commandsListResult` wired in `server.rs`. `symbols::range` now `pub(crate)`. 3 unit tests (`lenses_links_and_list_match_java_shapes`, gson/uri helpers).
+Score: commands 525/597 -> 576/597 (symbols 129/199 unchanged, quick 15/20 unchanged; lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green.
+Next: G5.4c-0 leftovers (resolution mode 2 in alloy-core for `integer`/`basic-auth`; `Univ` implicit sig in symbols), then G5.4d diagnostics.

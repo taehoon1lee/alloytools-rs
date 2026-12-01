@@ -24,7 +24,7 @@ fn tail_this(s: &str) -> String {
 }
 
 /// `AlloyLanguageServerUtil.createRangeFromPos`: 0-based lines/characters; the end is exclusive.
-fn range(start: Loc, end: Loc) -> Value {
+pub(crate) fn range(start: Loc, end: Loc) -> Value {
     json!({
         "start": {"line": start.line - 1, "character": start.col - 1},
         "end": {"line": end.line - 1, "character": end.col - 1},
@@ -65,6 +65,14 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
                 range(c.start, c.end),
                 None,
             ));
+        }
+    }
+
+    // Java: the implicit `Default` command of a module without commands (`CompModule.addDefaultCommand`)
+    if ci == 0 {
+        if let Some(l) = labels.first() {
+            let sp = crate::commands::unknown_pos();
+            out.push(symbol(tail_this(&l.label), KIND_EVENT, uri, range(sp.start, sp.end), None));
         }
     }
 

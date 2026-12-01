@@ -62,10 +62,11 @@ impl Server {
             }
             // Java: documentSymbol -> moduleSymbols(getCompModuleForFileUri(uri)); any failure answers null
             "textDocument/documentSymbol" => Ok(self.document_symbol(params)),
-            // TODO(G5.4b) getCommands(uri) -> CodeLens / DocumentLink; ListAlloyCommands -> alloy/commandsListResult
-            "textDocument/codeLens" => Ok(json!([])),
-            "textDocument/documentLink" => Ok(json!([])),
-            "ListAlloyCommands" => Ok(Value::Null),
+            // Java: codeLens / documentLink over getCommands(uri)
+            "textDocument/codeLens" => Ok(self.code_lens(params)),
+            "textDocument/documentLink" => Ok(self.document_link(params)),
+            // Java: ListAlloyCommands(uri) -> notification alloy/commandsListResult, then null
+            "ListAlloyCommands" => Ok(self.list_alloy_commands(params)),
             // TODO(G5.4d) module.find(pos) -> referenced().explain()
             "textDocument/hover" => Ok(Value::Null),
             // TODO(G5.4d) module.find(word at pos) -> referenced().pos()
@@ -139,6 +140,38 @@ impl Server {
             Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri)),
             None => Value::Null,
         }
+    }
+
+    /// Java: `getCommands(uri)`; a failed parse gives no commands (Java's catch).
+    fn commands_of(&self, uri: &str) -> Vec<crate::commands::FileCommand> {
+        match self.parse_uri(uri) {
+            Some(world) => crate::commands::get_commands(&world, uri),
+            None => Vec::new(),
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.codeLens`.
+    fn code_lens(&self, params: &Value) -> Value {
+        match params.pointer("/textDocument/uri").and_then(Value::as_str) {
+            Some(uri) => crate::commands::code_lenses(&self.commands_of(uri)),
+            None => json!([]),
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.documentLink`.
+    fn document_link(&self, params: &Value) -> Value {
+        match params.pointer("/textDocument/uri").and_then(Value::as_str) {
+            Some(uri) => crate::commands::document_links(&self.commands_of(uri)),
+            None => json!([]),
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.ListAlloyCommands(JsonPrimitive documentUri)`.
+    fn list_alloy_commands(&self, params: &Value) -> Value {
+        let uri = params.as_str().unwrap_or("");
+        let cmds = self.commands_of(uri);
+        self.out.notify("alloy/commandsListResult", crate::commands::commands_list_result(&cmds));
+        Value::Null
     }
 
     /// Java: `AlloyLanguageServer.initialize`.

@@ -72,6 +72,12 @@ fn parse_args() -> VizArgs {
 /// `(kind, stage, msg)` where Java would throw.
 fn run_case(a: &VizArgs) -> CaseOutput {
     let mut out = CaseOutput { sections: Map::new(), error: None };
+    // Java: StaticInstanceReader.parseInstance(new File(xml), state) reads the XML first;
+    // an XMLNode failure is an IOException at stage "model".
+    if let Err(e) = alloy_viz::XmlNode::from_file(std::path::Path::new(&a.xml)) {
+        out.error = Some(("IOException".into(), "model".into(), e.to_string()));
+        return out;
+    }
     if !(a.theme == "default" || a.theme == "magic" || a.theme.starts_with("thm:")) {
         // Java: VizOracle.makeState throws IllegalArgumentException("unknown theme ...")
         out.error = Some(("IllegalArgumentException".into(), "model".into(), format!("unknown theme {}", a.theme)));

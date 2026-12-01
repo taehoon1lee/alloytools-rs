@@ -5,6 +5,7 @@ members = [
     "crates/satsolver",
     "crates/alloy-translate",
     "crates/alloy-cli",
+    "crates/alloy-viz",
     "crates/batsat",
     "crates/pardinus",
 ]

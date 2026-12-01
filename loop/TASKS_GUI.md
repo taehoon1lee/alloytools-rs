@@ -12,7 +12,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       (deterministic: `gen_golden_viz.py --verify` 789/789), `check_viz.py`, `alloy-rs viz` stub, driver GUI gate
 
 ## G1 — Instance + theme model (level `model`)
-- [ ] G1.1 Create `crates/alloy-viz` (std only), add to the workspace + as a dependency of `alloy-cli`; port
+- [x] G1.1 Create `crates/alloy-viz` (std only), add to the workspace + as a dependency of `alloy-cli`; port
       `A4/XMLNode.java` (656 lines: the tiny XML parser the visualizer uses — entities, attributes, children,
       error messages). Unit tests on the files in `harness/viz/inputs` (parse all 215 without error).
 - [ ] G1.2 Data types: `VIZ/{AlloyElement,AlloyNodeElement,AlloyType,AlloySet,AlloyRelation,AlloyAtom,AlloyTuple}.java`

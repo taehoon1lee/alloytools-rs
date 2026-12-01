@@ -51,7 +51,7 @@ Sizes are Java line counts (to plan how many iterations a port takes). Update th
 The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (see `harness/SCHEMA_VIZ.md`).
 | Java | lines | Rust | notes |
 |---|---|---|---|
-| `CORE/alloy4/XMLNode.java` | 656 | — | XML parser used by StaticInstanceReader / theme reader |
+| `CORE/alloy4/XMLNode.java` | 656 | `crates/alloy-viz/src/xml.rs` | ported (G1.1): parser, pushback/line/column, Java error text; `XmlNode::from_file` |
 | `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | — | `compareTo` = `Util.slashComparator` on names |
 | `VIZ/AlloyModel.java`, `AlloyInstance.java` | 697 | — | sorted types/sets/relations, hierarchy, atom2sets, rel2tuples |
 | `VIZ/StaticInstanceReader.java` | 549 | — | XML (one state) → AlloyInstance; level `model` |

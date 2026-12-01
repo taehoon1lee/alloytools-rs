@@ -1,0 +1,14 @@
+[package]
+name = "alloytools-rs-viz"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Alloy visualizer model and graph layout (port of edu.mit.csail.sdg.{alloy4viz,alloy4graph}); std only"
+
+[lib]
+name = "alloy_viz"
+
+[dependencies]

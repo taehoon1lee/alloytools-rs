@@ -171,3 +171,9 @@
   (dijkstra-K-state#2: 15356 vs 15734). Looks like the fast pipeline's result is returned when the exact thread is not done in
   time, i.e. the "215/215 identical instances" guarantee is probabilistic. `ab.py` ignores it (soft fields). Worth a
   correctness iteration of its own (wait for the exact thread on SAT), but that costs latency: decide before the perf loop.
+- XMLNode (G1.1): Java's pushback re-reads a char and counts it twice in x/y, so error columns are 1 more than
+  a naive count (e.g. `<a></b>` -> column 9). Mirror the pushback model; do not "fix" the column.
+  Entities are decoded only when text is parsed (`parseText`); without it content is skipped unparsed.
+  `&#...;` values use `(char)` truncation (low 16 bits). Java's `parseInt` accepts a leading +/-; mirrored.
+  Real Java check: a scratch class `new XMLNode(new StringReader(s), true)` against reference/bin dist jar
+  (keep scratch under the session scratchpad, not in the repo).

@@ -4,3 +4,10 @@
 VizOracle + 215 Java input XMLs + 789 goldens (default 225, magic 225, thm 126, proj 213), `check_viz.py`, `alloy-rs viz` stub, driver GUI gate.
 Score: model 0/789 | graph 0/789 | layout 0/789 (rust status unsupported=789).
 Next: G1.1 create `crates/alloy-viz` + port `XMLNode`.
+
+## 2026-12-01 G1.1 — alloy-viz crate + XMLNode port
+Created `crates/alloy-viz` (std only, lib `alloy_viz`), wired into the workspace and `alloy-cli`; `xml.rs` mirrors XMLNode.java
+(UTF-16 pushback model, Java line/column bookkeeping, Java error texts; error texts checked against the real Java class).
+`viz_cmd::run_case` reports an XML parse failure as IOException at stage model (Java parseInstance order).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; all 215 inputs parse in a unit test).
+Next: G1.2 data types (AlloyElement/AlloyType/AlloySet/... + Util.slashComparator).

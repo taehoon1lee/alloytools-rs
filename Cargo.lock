@@ -8,6 +8,7 @@ version = "0.0.2"
 dependencies = [
  "alloytools-rs-core",
  "alloytools-rs-translate",
+ "alloytools-rs-viz",
  "serde_json",
 ]
 
@@ -46,6 +47,10 @@ dependencies = [
  "alloytools-rs-satsolver",
  "serde_json",
 ]
+
+[[package]]
+name = "alloytools-rs-viz"
+version = "0.0.2"
 
 [[package]]
 name = "bit-vec"

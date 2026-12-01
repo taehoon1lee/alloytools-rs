@@ -198,3 +198,8 @@ Next: G2.3d-c2c-b (magic node label length `ringlead`, edge label `adjs` = Magic
 `attributes` (binary non-projection non-spine relations with an enumeration target become attributes, edge hidden) and `edgeLabels` (trim labels before last slash; a lone binary visible edge gets an empty label). `projection` returns the winning type and `spine` returns the spine relations, as Java keeps them in fields.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.1 TextMetrics + calcBounds (layout level, 0/789).
+
+## 2026-12-01 G3.1 — node bounds (`bounds.rs`, `graph.rs::calc_node_bounds`)
+`GraphNode.calcBounds` ported for every DotShape: label widths, hw/hh rounding, octagon rings (poly2/poly3), circle/triangle/diamond/square math, EGG/ELLIPSE fall-through into the BOX tail, self-loop `reserved`. Java `updown=-1` initializer kept. 6 unit tests.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.2 `layout_assignOrder` / `layout_backEdges` / `layout_decideLayer` (Graph.layout steps 1–2).

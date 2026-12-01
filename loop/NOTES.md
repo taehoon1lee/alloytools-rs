@@ -293,3 +293,8 @@
 
 - G2.3d-c2b (`theme.rs::parse_node_viz`/`parse_edge_viz`): `<node>` children are read in Java order (all `<type>` then all `<set>`); a `<defaultnode>` label is never read (MString null key is not consulted), and a `<defaultedge>` weight is dropped (MInt.get ignores the null key). MInt.put clamps negatives to 0. `constraint` and `fontsize` are not stored (no graph consumer in the judge output).
 - (2026-12-01) Magic label/attribute steps run after `spine` and before the palette steps: `attributes` reads the projection type and spine list (so both must be returned, not recomputed); `edgeLabels` uses `MMap.get` (exact key, null = visible), not `resolve`.
+
+- G3.1 (`bounds.rs`): Java `calcBounds` is field-mutating (`updown` keeps the previous value for dummy-sized nodes, initial -1), so `NodeBounds` is
+  kept on `GraphNode` and reused. `Math.round` is `floor(x+0.5)` (not Rust `round`). EGG/ELLIPSE build a GeneralPath then FALL THROUGH into
+  `default:` (side/updown reset to hw+ad/2) — mirrored. Bezier points of EGG/ELLIPSE are not ported (`Outline::Path`); edge clipping (G3.4) must
+  handle them. Self-loop reserve loop: loop 0 = side+selfLoopA, then labels[i-1], then the trailing last label (quirk, mirrored).

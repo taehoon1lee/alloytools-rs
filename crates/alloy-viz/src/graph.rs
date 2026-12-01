@@ -94,6 +94,8 @@ pub struct GraphNode {
     pub ins: Vec<usize>,
     /// Java `selfs`: self loops, in insertion order.
     pub selfs: Vec<usize>,
+    /// Java `calcBounds()` fields (`bounds.rs`); filled by `Graph::calc_node_bounds`.
+    pub bounds: crate::bounds::NodeBounds,
 }
 
 /// Java `GraphEdge` (data fields only).
@@ -191,8 +193,19 @@ impl<M: TextMetrics> Graph<M> {
             outs: Vec::new(),
             ins: Vec::new(),
             selfs: Vec::new(),
+            bounds: crate::bounds::NodeBounds::default(),
         });
         pos
+    }
+
+    /// Java `GraphNode.calcBounds()` for node `node`: self-loop labels come from `selfs` (edge indices).
+    // Java: GraphNode.calcBounds
+    pub fn calc_node_bounds(&mut self, node: usize) {
+        let self_labels: Vec<String> = self.nodes[node].selfs.iter().map(|&e| self.edges[e].label.clone()).collect();
+        let mut b = std::mem::take(&mut self.nodes[node].bounds);
+        let n = &self.nodes[node];
+        crate::bounds::calc_bounds(&mut b, &self.metrics, Some(n.shape), n.font_bold, n.labels.as_deref(), &self_labels);
+        self.nodes[node].bounds = b;
     }
 
     /// Java `GraphNode.addLabel`: empty labels are ignored, others are appended after the existing ones.

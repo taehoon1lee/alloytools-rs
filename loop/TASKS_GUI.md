@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), layout 0/789 (G1.1–G1.8 done; G1.6b done; G1.7b open; G2.1–G2.3d-c2b done; graph section wired)
+## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 0/789 (G1 and G2 done; G3.1 done: node bounds; next G3.2 layout steps 1–5)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -78,8 +78,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G2.4 Make every case pass the `graph` level (789/789 after G2.3d-c2c-b).
 
 ## G3 — Layout (level `layout`)
-- [ ] G3.1 `TextMetrics` trait + the synthetic metric (SCHEMA_VIZ.md); `GraphNode.calcBounds` for every
-      `DotShape` (width/height/side/updown/reserved incl. self-loop reservations).
+- [x] G3.1 (2026-12-01) `TextMetrics` trait + the synthetic metric (already in `graph.rs`); `bounds.rs::calc_bounds` = `GraphNode.calcBounds` for every
+      `DotShape` (width/height/side/updown/reserved incl. self-loop reservations, polygons for G3.4). Wired as `Graph::calc_node_bounds`. Layout level still 0/789 (no output yet).
 - [ ] G3.2 `Graph.layout()` steps 1–5: `layout_assignOrder` (Eades–Lin–Smyth bins), `layout_backEdges`,
       `layout_decideLayer`, `layout_dummyNodesIfNeeded`, `layout_reorderPerLayer` (barycenter, stable sort).
 - [ ] G3.3 x/y assignment: initial x per layer, 3 × `layout_xAssignment`, layer y positions (`layerPH`, `yJump`).

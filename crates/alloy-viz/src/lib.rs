@@ -4,6 +4,7 @@
 //! the same crate serves the harness, the Tauri backend and a future WASM build.
 
 pub mod atoms;
+pub mod bounds;
 pub mod dot;
 pub mod graph;
 pub mod element;

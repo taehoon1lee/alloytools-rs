@@ -295,17 +295,22 @@ impl Walker<'_> {
     fn paragraph(&mut self, p: &Paragraph) {
         match p {
             Paragraph::Sig(s) => {
-                // Field declarations bind nothing: their names are globals, not locals.
-                for d in &s.fields {
-                    self.expr(&d.expr);
-                }
-                match &s.extends {
-                    Some(SigExtends::Extends(e)) => self.expr(e),
-                    Some(SigExtends::In(v)) | Some(SigExtends::Equal(v)) => self.exprs(v),
-                    None => {}
-                }
-                if let Some(f) = &s.appended_fact {
-                    self.exprs(f);
+                // Java: `sig A, B extends C { f: T } { fact }` builds one `Sig` per name, all sharing the parents,
+                // the fields and the appended fact (Alloy.cup `Sig`), and `visitExpressionsResilient` visits them
+                // once per Sig (CompModule.java `sigs.values()`): every use in them is reported once per name.
+                for _ in 0..s.name_spans.len().max(1) {
+                    // Field declarations bind nothing: their names are globals, not locals.
+                    for d in &s.fields {
+                        self.expr(&d.expr);
+                    }
+                    match &s.extends {
+                        Some(SigExtends::Extends(e)) => self.expr(e),
+                        Some(SigExtends::In(v)) | Some(SigExtends::Equal(v)) => self.exprs(v),
+                        None => {}
+                    }
+                    if let Some(f) = &s.appended_fact {
+                        self.exprs(f);
+                    }
                 }
             }
             Paragraph::Fact(f) => self.exprs(&f.body),

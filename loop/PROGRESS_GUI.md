@@ -525,3 +525,8 @@ Next: G5.4g-4 handshake visit order (1 step), then `module`/`open` path-word tar
 Java `ModuleReference`: hover `module \$alloy4$\models\util\ordering.als`, definition the file at 0:0-0:1; `Open.name_span` added to the AST.
 Score: hover quick 380 -> 383/408, definition quick 380 -> 383/408; full hover 4172/4444, definition 4187/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
 Next: sibling-file open words (Java `find` quirk, NOTES LSP G5.4f-9), or G5.4g-4 handshake visit order.
+
+## 2026-12-02 G5.4g-4 — Java visit order for multi-name sigs (alloy-core resolve.rs Walker::paragraph)
+`sig A, B extends C {..} {..}` shares parents, fields and the appended fact across its names; Java visits them once per Sig, so each use there is listed once per name (handshake#58).
+Score: references quick 72 -> 73/80; full 674 -> 686/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test alloy-core 17 green.
+Next: G5.4h workspace/symbol (5/199 full), or the sibling-file open words (NOTES LSP G5.4f-9).

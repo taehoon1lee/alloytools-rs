@@ -101,11 +101,11 @@ impl SetTable {
                 let set = self.make_set(label, flags, ty);
                 self.sets.push(set.clone());
                 let mask = [st.sigs[t].raw.id.as_str()];
-                for row in eval(states, expr, state, &mask) {
+                for row in eval(states, expr, state, &mask, atoms) {
                     atoms.add_set(&row[0], &set)?;
                 }
                 for i in 0..states.len() {
-                    if !eval(states, expr, i, &mask).is_empty() {
+                    if !eval(states, expr, i, &mask, atoms).is_empty() {
                         self.add_nonempty(AlloyElement::Set(set.clone()));
                         break;
                     }
@@ -119,7 +119,7 @@ impl SetTable {
                 }
                 let rel = self.make_rel(label, flags, col_types)?;
                 let mut ts = Vec::new();
-                for row in eval(states, expr, state, &mask) {
+                for row in eval(states, expr, state, &mask, atoms) {
                     let mut ats = Vec::with_capacity(row.len());
                     for name in &row {
                         let at = atoms.string2atom.get(name).cloned().ok_or_else(|| SolutionError {
@@ -135,7 +135,7 @@ impl SetTable {
                 }
                 self.rels.push((rel.clone(), ts));
                 for i in 0..states.len() {
-                    if !eval(states, expr, i, &mask).is_empty() {
+                    if !eval(states, expr, i, &mask, atoms).is_empty() {
                         self.add_nonempty(AlloyElement::Relation(rel.clone()));
                         break;
                     }
@@ -165,7 +165,12 @@ fn unique_base_label(label: &str) -> String {
 
 /// Java `sol.eval(expr.intersect(mask), i)` as a sorted tuple set of atom labels.
 // Java: A4Solution.eval on `expr.intersect(product of mask)`
-fn eval(states: &[StateSolution], expr: &ExprRef, i: usize, mask: &[&str]) -> BTreeSet<Vec<String>> {
+///
+/// A mask column that is the builtin `univ` sig matches every atom of the universe: the Int and
+/// String atoms known to the atom table, and every sig atom of state `i` (Java `UNIV` is the whole
+/// universe, so a skolem column typed `univ` also holds the Int atoms). `Int` / `seq/Int` match the
+/// Int atoms of the table (the XML lists none for those builtin sigs).
+fn eval(states: &[StateSolution], expr: &ExprRef, i: usize, mask: &[&str], atoms: &AtomTable) -> BTreeSet<Vec<String>> {
     let st = &states[i];
     let rows: Vec<Vec<String>> = if expr.is_sig {
         match st.sigs.iter().find(|s| s.raw.id == expr.id) {
@@ -184,9 +189,35 @@ fn eval(states: &[StateSolution], expr: &ExprRef, i: usize, mask: &[&str]) -> BT
                 && row
                     .iter()
                     .zip(mask)
-                    .all(|(atom, sig_id)| sig_atoms(st.sigs.as_slice(), sig_id).is_some_and(|set| set.contains(atom)))
+                    .all(|(atom, sig_id)| {
+                        match builtin_sig(st.sigs.as_slice(), sig_id) {
+                            Some(Builtin::Univ) => atoms.string2atom.contains_key(atom) || st.sigs.iter().any(|s| s.atoms.contains(atom)),
+                            Some(Builtin::Int) => atoms.string2atom.get(atom).is_some_and(|a| *a.ty() == AlloyType::int() || *a.ty() == AlloyType::seq_int()),
+                            Some(Builtin::SeqInt) => atoms.string2atom.get(atom).is_some_and(|a| *a.ty() == AlloyType::seq_int()),
+                            None => sig_atoms(st.sigs.as_slice(), sig_id).is_some_and(|set| set.contains(atom)),
+                        }
+                    })
         })
         .collect()
+}
+
+/// The builtin sigs whose atoms are not in the XML sig lists (Java `UNIV`, `SIGINT`, `SEQIDX`).
+#[derive(Clone, Copy)]
+enum Builtin {
+    Univ,
+    Int,
+    SeqInt,
+}
+
+/// The builtin kind of the sig with `id`, if it is one of `Builtin`.
+fn builtin_sig(sigs: &[SolSig], id: &str) -> Option<Builtin> {
+    let s = sigs.iter().find(|s| s.raw.id == id && s.raw.builtin)?;
+    match s.raw.label.as_str() {
+        "univ" => Some(Builtin::Univ),
+        "Int" => Some(Builtin::Int),
+        "seq/Int" => Some(Builtin::SeqInt),
+        _ => None,
+    }
 }
 
 /// The closure atoms of the sig with `id` in one state.
@@ -256,6 +287,32 @@ mod tests {
         st.sigs = vec![univ, sig("a", "this/A", Some(0), &["A$0", "A$1"])];
         st.fields = vec![field("f", "this/f", field_tuples)];
         vec![st]
+    }
+
+    #[test]
+    fn univ_and_int_columns_match_builtin_atoms() {
+        // Java: a skolem typed `univ -> Int` holds the Int atoms, which the XML never lists.
+        let mut int_sig = sig("i", "Int", None, &[]);
+        int_sig.raw.builtin = true;
+        let mut st = StateSolution::default();
+        let mut univ = sig("univ", "univ", None, &[]);
+        univ.raw.builtin = true;
+        st.sigs = vec![univ, sig("a", "this/A", Some(0), &["A$0"]), int_sig];
+        let mut k = field("k", "$k", &[&["A$0", "-1"]]);
+        k.columns = vec![vec![0], vec![2]];
+        st.skolems = vec![k];
+        let states = vec![st];
+        let mut types = TypeTable::new(&states[0].sigs);
+        let mut atoms = AtomTable::new();
+        atoms.atoms(&mut types, &states, 0, 1);
+        atoms.put_atom(crate::element::AlloyAtom::with_original_name(AlloyType::int(), -1, "-1"), "-1");
+        let mut sets = SetTable::new();
+        let alts = vec![vec![0usize, 2usize]];
+        let expr = ExprRef { id: "k", is_sig: false, alternatives: &alts };
+        sets.set_or_rel(&states, 0, &mut types, &mut atoms, &expr, "$k", SetFlags { is_skolem: true, ..SetFlags::default() })
+            .unwrap();
+        assert_eq!(sets.rels.len(), 1);
+        assert_eq!(sets.rels[0].1.len(), 1);
     }
 
     #[test]

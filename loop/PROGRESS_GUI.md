@@ -82,3 +82,8 @@ Next: G1.4b-3c-b wire `read_instance` into `viz_cmd.rs::run_case` and emit the `
 `RawHeader.is_meta` from the first `<instance metamodel>`; `run_case` = XML -> `read_solution` -> `build_states` -> `read_instance`; `model_section` emits the `model` section for `default` without projection (non-default/projected stay `unsupported`).
 Score: model 211/789 (default 211/225) | graph 0/789 | layout 0/789. viz gate, CLI gate and workspace tests pass; viz_best updated.
 Next: G1.4b-4 fix the 14 open model failures (tuple order = Java order, `closure` relation lookup miss, `rfc7617` atom_count), then G1.5 projection.
+
+## 2026-12-01 G1.4b-4a — builtin univ/Int columns (`sets.rs`)
+`eval` matches `univ` / `Int` / `seq/Int` mask columns against the universe (atom table + sig atoms); 1 new unit test (54 in alloy-viz).
+Score: model 219/789 (default 219/225) | graph 0/789 | layout 0/789 (viz and CLI gates exit 0; viz_best updated).
+Next: G1.4b-4b tuple numbering of `Name$k` atoms (handshake, life, 1 rfc7617 atom_count); evidence and failed rule in NOTES "GUI / visualizer".

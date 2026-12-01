@@ -218,3 +218,12 @@
 - G1.4b-3c-b (`viz_cmd.rs::model_section`): can_project = `isTopLevel && !isVar` (VizState.canProject); `atom_count` = `type2atoms(t).len()`.
   Harness key formats (not Java toString): set `name:type`, relation `name:T1->T2`, non_empty `type:`/`set:`/`rel:` sorted.
   Open: relation tuples are not in Java order yet (handshake `Person2` before `Person5`); 8 closure relations come back empty from `relation2tuples`.
+
+- G1.4b-4a (2026-12-01): a skolem/field column typed `univ` (or builtin `Int`/`seq/Int`) matches the universe: the XML never lists
+  Int atoms under those builtin sigs, so `sets.rs::eval` checks the atom table (and every sig's atoms for `univ`). Closure relations (8) and queens (4) fixed.
+- OPEN TUPLE RENUMBERING (G1.4b-4b, evidence only, no code): the 6.2.0 oracle shows tuple atoms with other names than the XML labels in some
+  models. handshake#2: Java spouse/shaken tuples = XML tuples with `Person$k` replaced by `Person<rank of "Person$k" among the sig's sorted labels>`
+  (14/14 and 84/84 match). life#1 (Point$0..$11) matches the same rule. BUT ringElection2#3 (Time$0..$11, `ord`) and philosophers#1 (Table, ord)
+  match the XML numbers, and sig atom sets (1-column) match the XML numbers too. A rule applied to every `$` sig regressed those 4 gate cases
+  (reverted). Next: find what makes Java's Kodkod universe order differ (A4SolutionReader.java ~l.384-420: `atoms` is a TreeSet<String>;
+  check how `factory.tuple` and the bounds are indexed, and whether the ordering module or the arity-3 tuples change it).

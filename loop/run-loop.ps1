@@ -96,7 +96,15 @@ function Get-Score {
     $vlast = Get-Content $vh | Where-Object { $_ -match ",full," } | Select-Object -Last 1
     if (-not $vlast) { return $cli }
     $v = $vlast.Split(",")
-    return "$cli | viz model $($v[4])/$($v[3]) graph $($v[5])/$($v[3]) layout $($v[6])/$($v[3]) draw $($v[7])/$($v[3])"
+    $viz = "$cli | viz model $($v[4])/$($v[3]) graph $($v[5])/$($v[3]) layout $($v[6])/$($v[3]) draw $($v[7])/$($v[3])"
+    $xl = Join-Path $Root "harness\results\xml_latest.json"
+    if (Test-Path $xl) {
+        try {
+            $recs = (Get-Content $xl -Raw | ConvertFrom-Json).records
+            $viz += " | xml $(@($recs | Where-Object { $_.ok }).Count)/$(@($recs).Count)"
+        } catch { }
+    }
+    return $viz
 }
 
 function Restore-Protected([string]$base, [int]$iter) {

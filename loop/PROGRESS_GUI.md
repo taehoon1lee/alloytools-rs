@@ -118,3 +118,8 @@ Next: G1.7 magic layout (`MagicLayout`/`MagicColor`/`MagicUtil`), the biggest mo
 Ported the model-level steps of `MagicLayout.magic` + `MagicColor.nodeNames`: enumeration detection, projection choice (first max-score type, max ≥ 2), type `/Ord` hiding, and type label trimming with `""` for a single visible user type (`VizTheme` gets `node_visible`/`set_label`). 2 new unit tests.
 Score: model 789/789 (default 225/225, magic 225/225, thm 126/126, proj 213/213) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.1 graph enums (`DotColor`/`DotShape`/`DotStyle`/`DotPalette`) — then G1.7b (magic graph steps) and G2.3 `StaticGraphMaker`; the whole graph level is still 0/789.
+
+## 2026-12-01 G2.1 — Dot enums (`dot.rs`)
+Ported `DotColor` (palette-indexed Graphviz names, RGB chain, `valuesWithout`), `DotPalette`, `DotShape` (20 entries), `DotStyle`, `DotDirection`; icons skipped (UI-only). 3 unit tests.
+Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.2 graph data model (`GraphNode`/`GraphEdge`/`Graph` fields), then G2.3 `StaticGraphMaker`.

@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 0/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 0/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1 done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -55,7 +55,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.8 (2026-12-01) every case passes the `model` level (789/789).
 
 ## G2 — Graph (level `graph`)
-- [ ] G2.1 `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` (names, palettes, colors).
+- [x] G2.1 (2026-12-01) `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` → `dot.rs` (names, palettes, RGB; icons not ported).
 - [ ] G2.2 Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
       (index-based arena; keep Java's list order and identity semantics).
 - [ ] G2.3 `VIZ/StaticGraphMaker.java` (471): nodes (`createNode`, labels incl. sets "(...)" and attributes),

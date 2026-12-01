@@ -90,7 +90,7 @@ impl Server {
             "textDocument/hover" => Ok(self.hover(params)),
             "textDocument/definition" => Ok(self.definition(params)),
             "textDocument/references" => Ok(self.references(params)),
-            "textDocument/rename" => Ok(self.rename(params)),
+            "textDocument/rename" => self.rename(params),
             // TODO(G5.4e) folderSymbols(directory) filtered by the query
             "workspace/symbol" => Ok(if self.directory.is_some() { json!([]) } else { Value::Null }),
             // TODO(G5.4f) doRun on a background thread -> alloy/showExecutionOutput
@@ -234,13 +234,22 @@ impl Server {
         }
     }
 
-    /// Java: `AlloyTextDocumentService.rename`, the parse-error branch (`catch (Err)`); the edit itself is G5.4g.
-    fn rename(&mut self, params: &Value) -> Value {
+    /// Java: `AlloyTextDocumentService.rename`: `getCompModuleForFileUri` failing is the `catch (Err)` warning
+    /// (answer null); a position that names nothing is Java's NullPointerException (internal error).
+    fn rename(&mut self, params: &Value) -> Result<Value, (i64, String)> {
         let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
-        if self.comp_module(uri).is_none() {
-            self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
+        let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
+        let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
+        let new_name = params.get("newName").and_then(Value::as_str).unwrap_or("");
+        match (self.comp_module(uri), self.file_contents.get(uri)) {
+            (Some(world), Some(text)) => crate::rename::rename(&world, uri, text, line, character, new_name)
+                .map_err(|()| (crate::rpc::INTERNAL_ERROR, "Internal error.".to_string())),
+            (Some(_), None) => Err((crate::rpc::INTERNAL_ERROR, "Internal error.".to_string())),
+            (None, _) => {
+                self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
+                Ok(Value::Null)
+            }
         }
-        Value::Null
     }
 
     /// Java: `client.showMessage(newMessageParams(text, MessageType.Warning))`.

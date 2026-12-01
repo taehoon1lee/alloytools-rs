@@ -511,3 +511,7 @@
 - (G5.4f-8) `local_explain_text` used an empty typing env, so any let/quantifier bound that mentions a pred parameter or an outer
   variable failed (hover null). Fix: type the earlier `LocalDecl`s in order first (their bounds only refer to earlier locals).
   Remaining hover misses: `open` path words (`ModuleReference`), opened-module fields (`sync/Name : pc`), decl-position hover on let names.
+
+- (G5.4g-3) rename: Java `rename` = `module.find(pos)` then `expr.referenced()`: a null expr (no name at the position, e.g. the module name) throws NPE -> error -32603 `Internal error.`. A non-null builtin expr (e.g. `dom` in syncimpl#60) has no referenced(); its `pos.filename` is empty so the `parseEverything_fromFile` branch throws Err -> `showMessage` "Cannot rename symbol while there are errors" + null. Rust has no `find` port for builtins yet (open).
+  Field label quirk: all names of `a, b, c: T` share the Decl span, so `find(referenced().pos())` answers the LAST field: rename of `Ain` edits the label of `Bout` (syncimpl#61). Mirrored in `rename.rs` `label_position`.
+  Rename edits = distinct uses (`includeSelf=false`) then the label; compared as multisets by the harness.

@@ -1,8 +1,8 @@
 //! Port of `AlloyTextDocumentService.references` for the root module (`findAllReferencesGlobally` without the
 //! sibling-file scan, G5.4g-1).
 
-use alloy_core::resolve::{all_name_refs, decl_name_at, local_decl_at, resolve_in_world};
-use alloy_core::syntax::Span;
+use alloy_core::resolve::{all_name_refs, decl_name_at, local_decl_at, resolve_in_world, Resolved};
+use alloy_core::syntax::{Loc, Span};
 use alloy_core::World;
 use serde_json::{json, Value};
 
@@ -17,16 +17,8 @@ pub fn references(world: &World, uri: &str, text: &str, line0: i64, char0: i64) 
     let Some(anchor) = selection_anchor(text, line0, char0) else {
         return json!([]);
     };
-    // A use resolves through the scope; a declaration name is its own target (Java `find` on a declaration)
-    let (module, target) = match resolve_in_world(&world.modules, 0, anchor) {
-        Some(found) => found,
-        None => match decl_name_at(&world.modules, 0, anchor) {
-            Some(r) => (0, r),
-            None => match local_decl_at(&world.modules, 0, anchor) {
-                Some(r) => (0, r),
-                None => return json!([]),
-            },
-        },
+    let Some((module, target)) = find_target(world, anchor) else {
+        return json!([]);
     };
     if module != 0 {
         return json!([]);
@@ -40,6 +32,17 @@ pub fn references(world: &World, uri: &str, text: &str, line0: i64, char0: i64) 
         }
     }
     Value::Array(out)
+}
+
+/// Java: `module.find(pos)` + `expr.referenced()` for a name: a use resolves through the scope, a declaration name is
+/// its own target (Java `find` on a declaration), a local declaration is found by its binding.
+pub fn find_target(world: &World, anchor: Loc) -> Option<(usize, Resolved)> {
+    if let Some(found) = resolve_in_world(&world.modules, 0, anchor) {
+        return Some(found);
+    }
+    decl_name_at(&world.modules, 0, anchor)
+        .map(|r| (0, r))
+        .or_else(|| local_decl_at(&world.modules, 0, anchor).map(|r| (0, r)))
 }
 
 fn location(uri: &str, span: Span) -> Value {

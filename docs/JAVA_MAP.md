@@ -155,3 +155,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 |---|---|
 | `Sig.explain` of a sig reached through an open (label `alias/Name`) | `alloy-lsp/src/hover.rs` `sig_hover_in_module`, `sig_explain(.., label, module)` |
 | `CompModule.find` resolving through the opens | `alloy-core/src/resolve.rs` `resolve_in_world` (used by hover now) |
+
+| Java | Rust |
+|---|---|
+| `AlloyTextDocumentService.rename` (single file, G5.4g-3) | `alloy-lsp/src/rename.rs` `rename`, `label_position`; `references.rs` `find_target` |

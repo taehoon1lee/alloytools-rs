@@ -509,3 +509,8 @@ Next: G5.4g-2 sibling files / library targets (7 steps), then rename (G5.4g-3).
 `local_explain_text` now types every earlier `LocalDecl` before the target (a bound like `s.buffer[p.~rightNeighbor]` inside `pred VT2Helper[p, s]` had no env, so it answered null).
 Score: hover quick 376 -> 380/408; full 4039 -> 4136/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
 Next: G5.4g-2 sibling-file references, or G5.4f `ModuleReference` (open path words; see NOTES G5.4e-3c).
+
+## 2026-12-02 G5.4g-3 — rename, single file (alloy-lsp rename.rs, references.rs find_target, server.rs)
+`rename.rs`: distinct uses of the target in source order, then the target's name (Java `labelPos`); `Err` (no name at the position) = Java NPE = -32603 `Internal error.`; multi-name field label = the decl's last name (Java `find` quirk).
+Score: rename quick 0 -> 69/80; full 0 -> 676/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz/XML gates: see commit message. cargo test -p alloytools-rs-lsp green (16).
+Next: G5.4g-2 sibling-file references/rename (checkFixedSize#61 abstractMemory.als), or G5.4f leftovers (macros, ModuleReference, ExprConstant).

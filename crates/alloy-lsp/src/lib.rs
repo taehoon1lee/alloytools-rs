@@ -11,6 +11,7 @@ pub mod commands;
 pub mod definition;
 pub mod hover;
 pub mod references;
+pub mod rename;
 pub mod rpc;
 pub mod server;
 pub mod symbols;

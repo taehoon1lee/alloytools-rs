@@ -1,6 +1,7 @@
 //! `alloy-rs viz` — visualizer harness entry point (see harness/SCHEMA_VIZ.md).
 //!
 //!   alloy-rs viz --json --xml F [--state N] [--theme default|magic|thm:PATH] [--project T1,T2] [--case ID]
+//!                [--repeat K]
 //!
 //! Prints exactly ONE JSON document (schema 1 of the viz protocol) on stdout and exits 0
 //! (exit 2 = malformed command line). The document has the same shape as the Java oracle's:
@@ -10,6 +11,10 @@
 //! This file is a thin wrapper: keep the protocol stable. The visualizer itself (port of
 //! `edu.mit.csail.sdg.alloy4viz` / `alloy4graph`) lives in the `alloy-viz` crate; this file only
 //! reads the arguments, calls the pipeline in the Java order and serializes the sections.
+//!
+//! `--repeat K` (K >= 1) also times K more runs of the pipeline (no serialization) and adds
+//! `perf: {reps, ms, stage_ms{model,graph,layout,draw}}` (medians, ms) — the harness perf level
+//! (`check_viz.py --perf`, TASKS_GUI G5.5) compares it with the Java oracle's `--perf` timings.
 
 use serde_json::{json, Map, Value};
 
@@ -38,6 +43,8 @@ pub struct VizArgs {
     /// `default`, `magic` or `thm:<path>`; anything else is reported like Java does (error at stage `model`).
     pub theme: String,
     pub project: Vec<String>,
+    /// `--repeat K`: time K extra pipeline runs (0 = no `perf` section).
+    pub repeat: usize,
 }
 
 /// Result of one case: the levels computed so far, plus the error that stopped the pipeline (if any).
@@ -50,7 +57,7 @@ pub struct CaseOutput {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: alloy-rs viz --json --xml F [--state N] [--theme default|magic|thm:PATH] [--project T1,T2] [--case ID]"
+        "usage: alloy-rs viz --json --xml F [--state N] [--theme default|magic|thm:PATH] [--project T1,T2] [--case ID] [--repeat K]"
     );
     std::process::exit(2)
 }
@@ -66,7 +73,14 @@ fn java_split_comma(v: &str) -> Vec<String> {
 
 fn parse_args() -> VizArgs {
     let mut it = std::env::args().skip(2);
-    let mut a = VizArgs { case: String::new(), xml: String::new(), state: 0, theme: "default".into(), project: Vec::new() };
+    let mut a = VizArgs {
+        case: String::new(),
+        xml: String::new(),
+        state: 0,
+        theme: "default".into(),
+        project: Vec::new(),
+        repeat: 0,
+    };
     while let Some(s) = it.next() {
         let mut val = || it.next().unwrap_or_else(|| usage());
         match s.as_str() {
@@ -75,6 +89,7 @@ fn parse_args() -> VizArgs {
             "--xml" => a.xml = val(),
             "--state" => a.state = val().parse().unwrap_or_else(|_| usage()),
             "--theme" => a.theme = val(),
+            "--repeat" => a.repeat = val().parse().unwrap_or_else(|_| usage()),
             "--project" => {
                 let v = val();
                 a.project = if v == "-" || v.is_empty() { Vec::new() } else { java_split_comma(&v) };
@@ -399,6 +414,57 @@ fn model_section(m: &alloy_viz::pipeline::ModelStage) -> Value {
     })
 }
 
+/// Median of `xs` (ms), rounded to 2 decimals like the Java oracle.
+fn median_ms(xs: &mut [f64]) -> f64 {
+    xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = xs.len();
+    let m = if n == 0 {
+        0.0
+    } else if n % 2 == 1 {
+        xs[n / 2]
+    } else {
+        (xs[n / 2 - 1] + xs[n / 2]) / 2.0
+    };
+    (m * 100.0).round() / 100.0
+}
+
+/// `--repeat K`: K timed runs of the pipeline (the run that produced the document is the warm-up).
+/// Stage times come from the pipeline's `on_stage` callbacks; the last stage ends when `run_case` returns.
+fn perf_section(a: &VizArgs, reps: usize) -> Value {
+    const STAGES: [&str; 4] = ["model", "graph", "layout", "draw"];
+    let opts = alloy_viz::pipeline::CaseOptions { state: a.state, theme: &a.theme, project: &a.project };
+    let mut total = Vec::with_capacity(reps);
+    let mut per_stage: [Vec<f64>; 4] = Default::default();
+    for _ in 0..reps {
+        let mut marks: Vec<(&'static str, std::time::Instant)> = Vec::with_capacity(4);
+        let t0 = std::time::Instant::now();
+        let case = alloy_viz::pipeline::run_case(
+            alloy_viz::pipeline::XmlSource::File(std::path::Path::new(&a.xml)),
+            &opts,
+            alloy_viz::graph::SyntheticMetrics,
+            &mut |st| marks.push((st, std::time::Instant::now())),
+        );
+        let end = std::time::Instant::now();
+        drop(case);
+        total.push((end - t0).as_secs_f64() * 1000.0);
+        for (k, name) in STAGES.iter().enumerate() {
+            let ms = match marks.iter().position(|(s, _)| s == name) {
+                Some(i) => {
+                    let stop = marks.get(i + 1).map_or(end, |m| m.1);
+                    (stop - marks[i].1).as_secs_f64() * 1000.0
+                }
+                None => 0.0,
+            };
+            per_stage[k].push(ms);
+        }
+    }
+    let mut stage_ms = Map::new();
+    for (k, name) in STAGES.iter().enumerate() {
+        stage_ms.insert((*name).into(), json!(median_ms(&mut per_stage[k])));
+    }
+    json!({"reps": reps, "ms": median_ms(&mut total), "stage_ms": stage_ms})
+}
+
 fn document(a: &VizArgs) -> Value {
     let mut doc = Map::new();
     doc.insert("schema".into(), json!(1));
@@ -417,6 +483,9 @@ fn document(a: &VizArgs) -> Value {
         }
     }
     doc.extend(out.sections);
+    if a.repeat > 0 {
+        doc.insert("perf".into(), perf_section(a, a.repeat));
+    }
     Value::Object(doc)
 }
 

@@ -185,5 +185,64 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
 - [x] G5.3 (2026-12-01) UI test harness: mock `Backend` + Playwright in the system Edge (`npm run test:ui`, 15 scenarios incl.
       the graph view). `tauri-driver` E2E on the packaged app remains for later;
       gate wired into the driver.
-- [ ] G5.4 LSP port (`org.alloytools.alloy.lsp`) + transcript harness against the Java LSP; editor uses it.
-- [ ] G5.5 Viz perf level (Java per-case visualizer time in the oracle, like `check.py --perf`).
+
+## G5.4 — LSP port (judge: `python harness/check_lsp.py`, protocol: harness/SCHEMA_LSP.md, prompt: loop/PROMPT_LSP.md)
+Java: `reference/alloy-java/org.alloytools.alloy.lsp/src/main/java/org/alloytools/alloy/lsp/provider/` (the 6.2.0 jar
+is the judge). Rust: `crates/alloy-lsp` (server), `alloy-rs lsp`. Categories: init symbols commands diagnostics hover
+definition references rename workspace execute (+ diag_exact). Baseline 2026-12-02: init 199/199, hover 1345/4444 and
+definition 1345/4444 (only the steps where Java answers null), references 143/794, workspace 5/199, the rest 0.
+- [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),
+      `check_lsp.py` + gate in the driver, `crates/alloy-lsp` skeleton (framing, `initialize`, document sync,
+      shutdown/exit, -32601 for unknown methods, Java URI<->path in `uri.rs`).
+- [ ] G5.4b Spans. Java `Pos` has an end (x2, y2) built by `Pos.merge` in the `Alloy.cup` actions; Rust `Pos`/`Loc`
+      only keep the start. Add the end to the parser's positions for what `moduleSymbols`/`getCommands` read:
+      `Sig.pos` (name .. closing brace), `Field.pos` (name .. type), `Func.pos` (`pred`/`fun` .. `}`),
+      `Assert.pos`, `Macro.pos`, `Command.pos` and `Command.commandKeyword.pos`, plus the label positions
+      (`Sig/Field/Func/Assert.labelPos`, `Macro.namePos`) rename needs. Expected ranges: the `symbols` and
+      `commands` steps of `harness/golden_lsp` via `check_lsp.py --id <session> --verbose`; unit-test a few in
+      alloy-core. The CLI gate must stay green (Pos equality must not change error output).
+- [ ] G5.4c `getCompModuleForFileUri` + `documentSymbol` + `codeLens` + `documentLink` + `ListAlloyCommands`.
+      Port the cache (`cachedCompModuleForFileUri[_Uri]`, kept even when a parse fails), the diagnostics it
+      publishes on an error and the clear-after-syntax-error (`latestFileUrisWithSyntaxError`), `moduleSymbols`
+      (order: commands, sigs, fields, funcs, assertions, macros; `SymbolKind` per sig/func kind; `Util.tailThis`),
+      `getCommands` (CodeLens "Execute"/`ExecuteAlloyCommand` [uri, i, line, char]; DocumentLink target
+      `command:ExecuteAlloyCommand?` + Gson JSON of the args), `alloy/commandsListResult` (title = `Command.toString()`).
+      NOTE: the LSP parses with resolution mode 2 (`parseEverything_fromFile(null, map, path, 2)`, CompModule
+      `resolution == 2` branches); add that mode to alloy-core if a session needs it (7 models are rejected by
+      Java's LSP, e.g. `models/utilities/types/sequniv`: "This name is ambiguous ...").
+- [ ] G5.4d diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
+      the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
+      is masked in this category (`diag_exact` is the stretch goal, G5.4k).
+- [ ] G5.4e definition: `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
+      contains the position, preferring expressions with `referenced() != null`), `Expr.referenced()` for
+      sig/field/func/var/macro references, `getCurrentWordSelectionAsPos`, target = `referenced().pos()`; library
+      targets need a file URI (`filePathResolved`: write the embedded `util/*.als` under a cache dir, see SCHEMA_LSP).
+- [ ] G5.4f hover: `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
+      `CompModule`) and the `ExprConstant` rule, inside "```
+...
+```".
+- [ ] G5.4g references + rename: `findAllReferencesGlobally` over `alloyFilesInDir(directory)` (`.als` + Alloy `.md`),
+      sibling files parsed through `getCompModuleForFileUri` (with its cache and diagnostics side effects),
+      `window/showMessage` warnings; rename's `WorkspaceEdit` (distinct refs + the declaration's label position).
+- [ ] G5.4h workspace/symbol: `folderSymbols(directory)` + the lower-case `contains` filter.
+- [ ] G5.4i execute: `ExecuteAlloyCommand` -> background run (`doRun`) streaming `alloy/showExecutionOutput`
+      exactly like `solverCallbackMsgToAlloyMsg` turns SimpleReporter callbacks into messages ("Starting the
+      solver...", `Executing "<cmd>"`, the `Solver=.. Bitwidth=.. MaxSeq=.. SkolemDepth=.. Symmetry=.. Mode=batch`
+      line, `N vars. N primary vars. N clauses. Nms.`, "Writing the XML file...", the verdict sentence + `Nms.`,
+      RunCompleted, then publishDiagnostics of the warnings). Numbers, times, solver name and links are masked.
+- [ ] G5.4j (environment builder, not the loop) the Tauri editor uses the server: diagnostics, hover,
+      go-to-definition, outline, rename in CodeMirror through the Backend interface (+ mock + UI tests).
+- [ ] G5.4k (stretch) `diag_exact`: CUP's expected-token lists need the LALR tables of the jar's `CompParser`.
+
+## G5.5 — visualizer performance (judge: `python harness/check_viz.py --perf`, sequential, not gated)
+- [x] G5.5a (environment builder, 2026-12-02) `VizOracle --perf` (warm JVM, median of 5 runs per stage),
+      `harness/gen_viz_perf.py` -> `harness/golden_viz_perf.json`, `alloy-rs viz --repeat K`, `check_viz.py --perf`
+      (perf = draw ok AND rust <= 1.10*java + 0.5 ms). Baseline (Java = median of 3 JVM runs): perf 759/849, total rust 1204 ms vs java 1127 ms (+6.8%);
+      by stage rust/java: model 825/745, graph 242/92, layout 108/222, draw 24/65.
+- [ ] G5.5b graph stage is ~2.5x Java (e.g. `extra/book/chapter6/hotel3#0@0/default` graph 1.61 vs 0.22 ms,
+      `extra/examples/algorithms/opt_spantree#0@0/default` 0.92 vs 0.15). Find the hot spot (time the pieces of
+      `pipeline::run_case` between `on_stage("graph")` and `on_stage("layout")` with `--repeat 200` on one case),
+      fix it without changing any output; target: graph-stage sum <= Java's on the full `--perf` run.
+- [ ] G5.5c model stage with `.thm` themes (`extra/examples/systems/lists#3@0/thm=*` model 2.7 vs 0.8 ms;
+      `handshake#1@0/thm=*` 3.9 vs 1.8): theme loading / XML parsing.
+- [ ] G5.5d perf >= 807/849 (95%) on a full `check_viz.py --perf` run.

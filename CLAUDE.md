@@ -12,6 +12,7 @@ The per-iteration procedure is in `loop/PROMPT.md`. The task list is `loop/TASKS
 | `crates/satsolver` | SAT solver trait + pure-Rust backend (batsat) | YES |
 | `crates/alloy-translate` | Alloy→Kodkod translation, bounds, solutions (port of `edu.mit.csail.sdg.translator`) | YES |
 | `crates/alloy-viz` | GUI visualizer: instance XML → model → graph → layout (port of `alloy4viz`/`alloy4graph`; `loop/TASKS_GUI.md`) | YES (create it in G1.1; std only) |
+| `crates/alloy-lsp` | language server `alloy-rs lsp` (port of `org.alloytools.alloy.lsp`; `loop/TASKS_GUI.md` G5.4) | YES (std + serde_json) |
 | `crates/alloy-cli` | `alloy-rs` binary; harness JSON protocol | only to add features; keep the protocol (`harness/SCHEMA.md`) |
 | `gui/` | Tauri desktop app (own Cargo workspace; build recipe in `gui/README.md`) | only for GUI tasks in `loop/TASKS_GUI.md` |
 | `loop/TASKS.md`, `loop/PROGRESS.md`, `loop/NOTES.md` | your plan / log / knowledge base | YES (keep them short) |
@@ -39,6 +40,9 @@ python harness/check.py --perf --filter X  # sequential timing (trustworthy perf
 python harness/check.py --count            # solution-count parity (symmetry=0), later milestone
 python harness/check_viz.py --quick        # GUI visualizer harness (docs/GUI_PORT.md, harness/SCHEMA_VIZ.md)
 python harness/check_viz.py --gate         # FULL GUI run; exit 1 on regression vs harness/results/viz_best.json
+python harness/check_viz.py --perf         # visualizer timing vs Java (sequential, not gated; harness/golden_viz_perf.json)
+python harness/check_lsp.py --quick        # LSP harness: replay editor sessions vs the Java LSP (harness/SCHEMA_LSP.md)
+python harness/check_lsp.py --gate         # FULL LSP run; exit 1 on regression vs harness/results/lsp_best.json
 target/release/alloy-rs exec --json --file reference/models/puzzles/money.als   # run one model
 pwsh -File gui/smoke.ps1                   # build the Tauri app (gui/) and smoke-test WebView2 + IPC
 ```
@@ -55,7 +59,8 @@ If `cargo` is not found: `export PATH="$HOME/.cargo/bin:$PATH"` (bash) / `$env:P
 2. **No cheating.** Never read harness/golden* from Rust code, never special-case model file names or
    labels, never hard-code answers, never weaken/skip harness checks. A pass must come from real logic.
 3. **Never regress.** Before committing, `python harness/check.py --gate` (and, for GUI work,
-   `python harness/check_viz.py --gate`) must exit 0. If it fails, fix or revert your change.
+   `python harness/check_viz.py --gate`, and for LSP work `python harness/check_lsp.py --gate`) must exit 0.
+   If it fails, fix or revert your change.
 4. **Pure-Rust dependencies only** (toolchain is `x86_64-pc-windows-gnu`, no C/C++ compiler). Prefer std.
    Allowed so far: serde, serde_json, batsat. Ask in `loop/NOTES.md` before adding more.
    Exception (user decision 2026-12-01): the GUI app (`gui/`, see docs/GUI_PORT.md) uses Tauri + an npm front end;

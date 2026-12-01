@@ -189,6 +189,23 @@
   `viz_cmd.rs` only serializes. Pitfall found by the gate: the `graph` section must be the graph BEFORE `layout()` (layout adds dummy
   nodes), so the pipeline clones it (`Graph` derives Clone; `StaticGraphMaker` is generic over `TextMetrics`). Stage errors keep the
   earlier stages, as before. Pre-existing warning: `relayout.rs:266` unused `Result` in a test (not touched).
+## LSP (G5.4; harness/SCHEMA_LSP.md; newest at the bottom)
+- The judge is the 6.2.0 jar's server over stdio (`lsp_common.java_lsp_cmd()`); master source in reference/ may differ.
+- Java parses with resolution mode 2 (`CompUtil.parseEverything_fromFile(null, fileContentsPathBased(), path, 2)`),
+  not the CLI's mode 1. 7 corpus models are rejected at open by Java's LSP (ambiguous names etc.).
+- `getCompModuleForFileUri` caches ONE module; on an error it stores the Err but keeps the previous `_Uri`, so a later
+  request for that previous uri rethrows the stored error (without publishing) until didChange/didSave reset it.
+- references contain duplicates (e.g. `extends Object` visited once per sub-sig) — compared as multisets, so the
+  count matters. rename = `refs.distinct()` + the declaration's label position.
+- Library modules: Java's Pos.filename is `\$alloy4$\models\util\x.als` (appears in hover text, e.g.
+  "module \$alloy4$\models\util\ordering.als"); definition/references turn it into a file URI under alloy home.
+- Execution: `Symmetry=OFF` for `expect 1` commands (A4Solution), messageType is the enum ordinal
+  (RunStarted 0, RunInProgress 1, RunResult 2, RunCompleted 3, Warning 4).
+
+## Viz perf (G5.5; `check_viz.py --perf`)
+- Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
+  layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

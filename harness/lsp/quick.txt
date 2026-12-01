@@ -1,0 +1,21 @@
+# LSP smoke subset (every 10th session)
+extra/book/appendixA/addressBook1
+extra/book/appendixA/tree
+extra/book/chapter2/addressBook1e
+extra/book/chapter2/addressBook3b
+extra/book/chapter5/sets1
+extra/book/chapter6/memory/checkFixedSize
+extra/examples/algorithms/s_ringlead
+extra/examples/puzzles/handshake
+extra/examples/toys/ceilingsAndFloors
+models/algorithms/election/stable_ringlead
+models/algorithms/synchronisation/syncimpl
+models/models/transport/railway
+models/puzzles/tower-hanoi/hanoi
+models/software-abstractions-book/appendixA/addressBook1
+models/software-abstractions-book/appendixA/tree
+models/software-abstractions-book/chapter2/addressBook1e
+models/software-abstractions-book/chapter2/addressBook3b
+models/software-abstractions-book/chapter5/sets1
+models/software-abstractions-book/chapter6/memory/checkFixedSize
+models/utilities/types/integer

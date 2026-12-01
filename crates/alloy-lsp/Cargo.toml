@@ -1,0 +1,14 @@
+[package]
+name = "alloytools-rs-lsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Alloy language server (port of org.alloytools.alloy.lsp) for alloy-rs"
+
+[lib]
+name = "alloy_lsp"
+
+[dependencies]
+alloy-core = { package = "alloytools-rs-core", path = "../alloy-core", version = "0.0.2" }
+serde_json = { workspace = true }

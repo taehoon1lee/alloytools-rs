@@ -22,6 +22,10 @@ VIZ_BEST = RESULTS_DIR / "viz_best.json"
 VIZ_HISTORY = RESULTS_DIR / "viz_history.csv"
 ORACLE_SRC = HARNESS / "java-oracle" / "src" / "VizOracle.java"
 LEVELS = ("model", "graph", "layout", "draw")
+VIZ_PERF_GOLDEN = HARNESS / "golden_viz_perf.json"   # Java per-case visualizer time (gen_viz_perf.py, G5.5)
+VIZ_PERF_HISTORY = RESULTS_DIR / "viz_perf_history.csv"
+PERF_WARM, PERF_REPS = 2, 5                          # untimed + timed pipeline runs per case (both sides)
+PERF_FACTOR, PERF_SLACK_MS = 1.10, 0.5               # perf ok: draw ok AND rust_ms <= 1.10 * java_ms + 0.5
 FLOAT_TOL = 1e-6
 
 

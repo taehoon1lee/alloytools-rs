@@ -13,7 +13,8 @@
          python harness/check.py --gate --update-best
          python harness/check_viz.py --gate --update-best --no-build
          python harness/check_xml.py --gate --update-best --no-build
-       - pass  -> baselines (harness/results/best.json, viz_best.json) updated and committed
+         python harness/check_lsp.py --gate --update-best --no-build
+       - pass  -> baselines (harness/results/best.json, viz_best.json, xml_best.json, lsp_best.json) updated and committed
        - fail  -> the iteration's commits are saved on branch rejected/iter-NNN-*, HEAD is reset to the
                   pre-iteration commit, and loop/LAST_REJECTED.md explains why (next iteration reads it)
     4. stops after -MaxNoProgress iterations without a commit touching crates/, or when loop/STOP exists.
@@ -26,6 +27,9 @@
   pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_PERF.md -Model sonnet -MaxIterations 12 -IterationTimeoutMin 75 -MaxNoProgress 8
   # GUI (visualizer) port loop, judged by harness/check_viz.py (both gates run in every mode):
   pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_GUI.md
+  # LSP port loop (judged by harness/check_lsp.py) and visualizer perf loop (check_viz.py --perf):
+  pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_LSP.md
+  pwsh -File loop/run-loop.ps1 -PromptName loop\PROMPT_VIZPERF.md -Model sonnet -MaxNoProgress 6
 #>
 [CmdletBinding()]
 param(
@@ -62,14 +66,17 @@ $Protected = @(
     "harness/corpus.json", "harness/quick.txt", "harness/SCHEMA.md",
     "harness/golden_viz", "harness/viz", "harness/viz_common.py", "harness/check_viz.py", "harness/gen_golden_viz.py",
     "harness/SCHEMA_VIZ.md", "harness/test_viz_harness.py", "harness/check_xml.py",
-    "loop/PROMPT.md", "loop/PROMPT_PERF.md", "loop/PROMPT_GUI.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
+    "harness/golden_lsp", "harness/lsp", "harness/lsp_common.py", "harness/check_lsp.py", "harness/gen_golden_lsp.py",
+    "harness/SCHEMA_LSP.md", "harness/gen_viz_perf.py", "harness/golden_viz_perf.json",
+    "loop/PROMPT.md", "loop/PROMPT_PERF.md", "loop/PROMPT_GUI.md", "loop/PROMPT_LSP.md", "loop/PROMPT_VIZPERF.md", "tools/ab.py", "loop/run-loop.ps1", "loop/haiku-settings.json", "CLAUDE.md", ".claude/settings.json", ".gitattributes"
 )
 
 # Baselines only grow through the driver's own `--update-best`: any edit by the agent is undone before the gates.
-$Baselines = @("harness/results/best.json", "harness/results/viz_best.json", "harness/results/xml_best.json")
+$Baselines = @("harness/results/best.json", "harness/results/viz_best.json", "harness/results/xml_best.json",
+    "harness/results/lsp_best.json")
 # Rust code must never read the answers or run the Java oracle (comments naming oracle classes are fine; reading the
 # Java-made inputs under harness/viz/inputs in tests is fine too).
-$AuditPattern = 'harness/golden|golden_viz|golden_count|cases\.json|java-oracle|Command::new\(.java'
+$AuditPattern = 'harness/golden|golden_viz|golden_lsp|golden_count|cases\.json|sessions\.json|java-oracle|Command::new\(.java'
 
 function Write-Log([string]$m) {
     $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m
@@ -104,6 +111,16 @@ function Get-Score {
             $viz += " | xml $(@($recs | Where-Object { $_.ok }).Count)/$(@($recs).Count)"
         } catch { }
     }
+    $lh = Join-Path $Root "harness\results\lsp_history.csv"
+    if (Test-Path $lh) {
+        $llast = Get-Content $lh | Where-Object { $_ -match ",full," } | Select-Object -Last 1
+        if ($llast) {
+            # time,rev,scope,sessions,steps,init,symbols,commands,diagnostics,hover,definition,references,rename,workspace,execute,diag_exact,...
+            $l = $llast.Split(",")
+            $ok = 0; for ($k = 5; $k -le 15; $k++) { $ok += [int]$l[$k] }
+            $viz += " | lsp $ok/$($l[4]) (sym $($l[6]) cmd $($l[7]) diag $($l[8]) hov $($l[9]) def $($l[10]) ref $($l[11]) ren $($l[12]) ws $($l[13]) exe $($l[14]))"
+        }
+    }
     return $viz
 }
 
@@ -136,6 +153,13 @@ if (-not (Test-Path "harness\results\xml_best.json") -and -not $NoGate) {
     & python harness/check_xml.py --update-best | Select-Object -First 12
     Invoke-Git add -A | Out-Null
     Invoke-Git commit -qm "loop: initial GUI XML baseline" | Out-Null
+}
+if (-not (Test-Path "harness\results\lsp_best.json") -and -not $NoGate) {
+    Write-Log "creating initial LSP baseline"
+    & cargo build --release -q
+    & python harness/check_lsp.py --update-best --no-build | Select-Object -First 12
+    Invoke-Git add -A | Out-Null
+    Invoke-Git commit -qm "loop: initial LSP baseline" | Out-Null
 }
 if (-not (Test-Path "harness\results\viz_best.json") -and -not $NoGate) {
     Write-Log "creating initial GUI baseline"
@@ -214,13 +238,18 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
                     $vizRc = $LASTEXITCODE
                     $gate = @($gate) + @("", "--- GUI XML gate (harness/check_xml.py) ---") + @($xmlGate)
                 }
+                if ($vizRc -eq 0) {
+                    $lspGate = & python harness/check_lsp.py --gate --update-best --no-build 2>&1 | ForEach-Object { "$_" }
+                    $vizRc = $LASTEXITCODE
+                    $gate = @($gate) + @("", "--- LSP gate (harness/check_lsp.py) ---") + @($lspGate)
+                }
             }
         }
         if ($gateRc -ne 0 -or $build -or $vizRc -ne 0) {
             $branch = "rejected/iter-$tag-$stamp"
             Invoke-Git branch -f $branch HEAD | Out-Null
             Invoke-Git reset -q --hard $before | Out-Null
-            $why = if ($audit) { "crates/ reference harness answers or the Java oracle" } elseif ($build) { "cargo build failed" } elseif ($gateRc -ne 0) { "regression vs harness/results/best.json" } else { "GUI regression vs harness/results/viz_best.json or xml_best.json (or check_viz.py / check_xml.py failed)" }
+            $why = if ($audit) { "crates/ reference harness answers or the Java oracle" } elseif ($build) { "cargo build failed" } elseif ($gateRc -ne 0) { "regression vs harness/results/best.json" } else { "GUI regression vs harness/results/viz_best.json, xml_best.json or lsp_best.json (or check_viz.py / check_xml.py / check_lsp.py failed)" }
             $body = @("# Last iteration was REJECTED and reverted by the driver",
                 "Iteration $i ($stamp). Its commits are kept on branch ``$branch`` (inspect with ``git log $branch`` / ``git diff $before $branch``).",
                 "Reason: $why", "", "Gate output (head):", '```') + ($gate | Select-Object -First 80) + @('```',
@@ -238,12 +267,14 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
         }
     }
 
-    # performance loop: the agent writes GOAL REACHED as the first line of its PROGRESS entry when S_now/S0 <= 0.90
-    $progressFile = Join-Path $Root "loop\PROGRESS.md"
-    if ((Test-Path $progressFile) -and ((Get-Content $progressFile -Tail 12) -match "^GOAL REACHED")) {
-        Write-Log "GOAL REACHED reported in loop/PROGRESS.md -> stopping"
-        break
+    # performance loops: the agent writes GOAL REACHED as the first line of its PROGRESS entry when the goal is met
+    # (loop/PROGRESS.md for PROMPT_PERF, loop/PROGRESS_GUI.md for PROMPT_VIZPERF); only lines added this iteration count
+    $goal = $false
+    foreach ($pf in @("loop/PROGRESS.md", "loop/PROGRESS_GUI.md")) {
+        $added = Invoke-Git diff $before HEAD -- $pf
+        if ($added -and (($added -split "`n") -match "^\+GOAL REACHED")) { $goal = $true; Write-Log "GOAL REACHED reported in $pf -> stopping" }
     }
+    if ($goal) { break }
     $touched = Invoke-Git diff --name-only $before HEAD -- crates
     if ($touched) { $noProgress = 0 } else { $noProgress++ }
     if ($noProgress -ge $MaxNoProgress) {

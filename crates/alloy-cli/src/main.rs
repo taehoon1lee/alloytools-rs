@@ -3,6 +3,7 @@
 //! Harness protocol (see harness/SCHEMA.md). The harness calls:
 //!   alloy-rs exec --json --file F --display-name ID --no-solve          (parse + command headers)
 //!   alloy-rs exec --json --file F --display-name ID --command I [--timeout-ms MS] [--count N --symmetry 0 --no-instance]
+//! Also: `alloy-rs viz ...` (harness/SCHEMA_VIZ.md) and `alloy-rs lsp` (language server on stdio, harness/SCHEMA_LSP.md).
 //! and prints exactly ONE JSON document on stdout. Exit code 3 = a command timed out.
 //!
 //! This file is infrastructure: keep the protocol stable. Put semantics in the library crates.
@@ -202,6 +203,16 @@ fn main() {
     use std::io::Write;
     if std::env::args().nth(1).as_deref() == Some("viz") {
         return viz_cmd::main();
+    }
+    if std::env::args().nth(1).as_deref() == Some("lsp") {
+        // language server on stdin/stdout (harness/SCHEMA_LSP.md); big stack like `exec`
+        let code = std::thread::Builder::new()
+            .stack_size(1024 * 1024 * 1024)
+            .spawn(alloy_lsp::serve_stdio)
+            .expect("spawn")
+            .join()
+            .unwrap_or(1);
+        std::process::exit(code);
     }
     let a = parse_args();
     if a.xml.is_some() && a.no_solve {

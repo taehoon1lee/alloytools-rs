@@ -65,9 +65,14 @@ The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../
 ## Next environment work (environment builder, not the loop)
 1. Layer A end-to-end: once G4 lands, add a check that `alloy-rs exec --xml` output for the same instance
    yields the same viz JSON as the Java XML (needs the exact-instance pipeline, see NOTES "RACE").
-2. LSP harness: Java LSP from the jar as oracle, scripted sessions (didOpen/didChange/… → responses),
-   normalized transcripts as goldens.
+2. LSP harness — DONE 2026-12-02 (G5.4a): `harness/gen_golden_lsp.py` records the jar's LSP over stdio for 199
+   scripted sessions (13.8k request steps: symbols, code lenses, hover/definition at sampled names,
+   references/rename, workspace symbols, broken edits + diagnostics, Execute); `harness/check_lsp.py` replays them
+   against `alloy-rs lsp` (crate `alloy-lsp`) per category, gated by `lsp_best.json`. Protocol: harness/SCHEMA_LSP.md.
+   Remaining: the editor in `gui/` uses the server (G5.4j).
 3. Tauri: the G5.1 spike, the app skeleton and its E2E harness (Playwright on the web UI with a mock backend,
    `tauri-driver` on the real app) — scenarios such as open model → run command → next instance → theme/projection,
    checked against the app state, not pixels.
-4. Perf: record Java per-case visualizer time in the oracle and add a `perf` level like `check.py`.
+4. Perf — DONE 2026-12-02 (G5.5a): `VizOracle --perf` (warm JVM, medians) -> `harness/golden_viz_perf.json`
+   (`gen_viz_perf.py`), `alloy-rs viz --repeat K`, `check_viz.py --perf` (perf = draw ok AND rust <= 1.10*java+0.5 ms;
+   sequential, not gated). Baseline perf 759/849, rust 1204 ms vs java 1127 ms (+6.8%); the graph stage is 2.6x Java.

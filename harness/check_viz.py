@@ -10,6 +10,7 @@ Usage (from repo root):
   python harness/check_viz.py --id 'models/puzzles/farmer#0@0/default' --verbose   # first differences per level
   python harness/check_viz.py --gate           # exit 1 if a level that passed in viz_best.json now fails
   python harness/check_viz.py --update-best    # record current passes as the new baseline (refused on regression)
+  python harness/check_viz.py --perf           # sequential run with timing vs Java (harness/golden_viz_perf.json)
 
 Levels (each requires the previous one):
   model   the projected AlloyModel/AlloyInstance (types, sets, relations, atoms, projection) equals Java
@@ -19,6 +20,10 @@ Levels (each requires the previous one):
   draw    the paint operations of Graph.draw at the viewer's initial zoom (paths, text, colours, strokes) equal Java
 If Java reports an error at stage S, levels from S on pass iff Rust reports status "error" at the same stage.
 If Java succeeds, a level only counts when Rust's status is "ok" or Rust's error stage is a later level.
+
+Perf (only with --perf; -j 1; not part of the gate or of viz_best.json, timings are noisy):
+  perf    draw ok AND rust_ms <= 1.10 * java_ms + 0.5 ms, where both are the median of 5 timed pipeline runs
+          (Rust: `alloy-rs viz --repeat 5`, Java: harness/golden_viz_perf.json from VizOracle --perf, warm JVM)
 """
 from __future__ import annotations
 
@@ -34,7 +39,8 @@ from datetime import datetime
 
 from check import build, git_rev
 from common import CP_SEP, JAR, ORACLE_CLASSES, RESULTS_DIR, ROOT, RUST_BIN, last_json_line, load_json, run_proc
-from viz_common import (GOLDEN_VIZ, LEVELS, VIZ_BEST, VIZ_CASES, VIZ_HISTORY, VIZ_LATEST, VIZ_QUICK, first_diff)
+from viz_common import (GOLDEN_VIZ, LEVELS, PERF_FACTOR, PERF_REPS, PERF_SLACK_MS, VIZ_BEST, VIZ_CASES, VIZ_HISTORY,
+                        VIZ_LATEST, VIZ_PERF_GOLDEN, VIZ_PERF_HISTORY, VIZ_QUICK, first_diff)
 
 
 def case_args(c: dict) -> list[str]:
@@ -42,16 +48,16 @@ def case_args(c: dict) -> list[str]:
     return ["--xml", c["xml"], "--state", str(c["state"]), "--theme", c["theme"], "--project", c["project"]]
 
 
-def rust_cmd(c: dict) -> list[str]:
-    return [str(RUST_BIN), "viz", "--json"] + case_args(c)
+def rust_cmd(c: dict, perf: bool = False) -> list[str]:
+    return [str(RUST_BIN), "viz", "--json"] + case_args(c) + (["--repeat", str(PERF_REPS)] if perf else [])
 
 
 def java_cmd_text(c: dict) -> str:
     return f'java -cp "{JAR}{CP_SEP}{ORACLE_CLASSES}" VizOracle ' + " ".join(f'"{a}"' if " " in a else a for a in case_args(c))
 
 
-def run_rust(c: dict) -> tuple[dict, float]:
-    rc, out, err, el = run_proc(rust_cmd(c), timeout_s=60)
+def run_rust(c: dict, perf: bool = False) -> tuple[dict, float]:
+    rc, out, err, el = run_proc(rust_cmd(c, perf), timeout_s=60 * (1 + PERF_REPS if perf else 1))
     if rc is None:
         return {"status": "timeout", "error": {"kind": "timeout", "stage": "model", "msg": "viz took > 60s"}}, el
     doc = last_json_line(out)
@@ -100,6 +106,58 @@ def score(golden: dict, rust: dict) -> dict:
     return rec
 
 
+STAGES = ("model", "graph", "layout", "draw")
+
+
+def score_perf(rec: dict, java: dict | None, rust: dict) -> None:
+    """perf level: the case draws like Java AND Rust's median time is within PERF_FACTOR * Java + PERF_SLACK_MS.
+    Cases Java could not time (Java errors) are not scored."""
+    rec["perf_scored"] = java is not None
+    if java is None:
+        return
+    rec["java_ms"], rec["java_stage_ms"] = java["ms"], java.get("stage_ms") or {}
+    rec["rust_ms"], rec["rust_stage_ms"] = rust.get("ms"), rust.get("stage_ms") or {}
+    rms = rec["rust_ms"]
+    rec["perf"] = bool(rec.get("draw")) and isinstance(rms, (int, float)) and rms <= PERF_FACTOR * java["ms"] + PERF_SLACK_MS
+    if isinstance(rms, (int, float)):
+        rec["ratio"] = round(rms / max(java["ms"], 0.01), 3)
+
+
+def print_perf(recs: list[dict], top: int) -> None:
+    scored = [r for r in recs if r.get("perf_scored")]
+    timed = [r for r in scored if isinstance(r.get("rust_ms"), (int, float))]
+    ok = sum(1 for r in scored if r.get("perf"))
+    jt, rt = sum(r["java_ms"] for r in timed), sum(r["rust_ms"] for r in timed)
+    print(f"   perf {ok}/{len(scored)}   (draw ok AND rust <= {PERF_FACTOR}*java+{PERF_SLACK_MS}ms; medians of {PERF_REPS} runs)")
+    if timed:
+        print(f"   time: rust {rt:.1f} ms vs java {jt:.1f} ms  ({(rt / max(jt, 1e-9) - 1) * 100:+.1f}%)")
+        print("   by stage (rust/java ms): " + "  ".join(
+            f"{s} {sum(r['rust_stage_ms'].get(s, 0) for r in timed):.1f}/{sum(r['java_stage_ms'].get(s, 0) for r in timed):.1f}"
+            for s in STAGES))
+    slow = sorted((r for r in timed if not r.get("perf")), key=lambda r: -(r["rust_ms"] - r["java_ms"]))
+    if slow:
+        print(f"--- slower than Java ({len(slow)} perf fails; largest excess first) ---")
+        for r in slow[:top]:
+            st = " ".join(f"{s}={r['rust_stage_ms'].get(s, 0)}/{r['java_stage_ms'].get(s, 0)}" for s in STAGES)
+            print(f"  [perf] {r['id']}: java={r['java_ms']}ms rust={r['rust_ms']}ms x{r.get('ratio')}  ({st})")
+
+
+def write_perf_history(recs: list[dict], scope: str) -> None:
+    scored = [r for r in recs if r.get("perf_scored")]
+    timed = [r for r in scored if isinstance(r.get("rust_ms"), (int, float))]
+    new = not VIZ_PERF_HISTORY.exists()
+    with VIZ_PERF_HISTORY.open("a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time", "rev", "scope", "cases", "perf", "rust_ms", "java_ms",
+                        *(f"rust_{s}" for s in STAGES), *(f"java_{s}" for s in STAGES)])
+        w.writerow([datetime.now().isoformat(timespec="seconds"), git_rev(), scope, len(scored),
+                    sum(1 for r in scored if r.get("perf")), round(sum(r["rust_ms"] for r in timed), 2),
+                    round(sum(r["java_ms"] for r in timed), 2),
+                    *(round(sum(r["rust_stage_ms"].get(s, 0) for r in timed), 2) for s in STAGES),
+                    *(round(sum(r["java_stage_ms"].get(s, 0) for r in timed), 2) for s in STAGES)])
+
+
 def all_diffs(golden: dict, rust: dict, limit: int = 8) -> list[str]:
     """Up to `limit` differences per level (for --verbose)."""
     out = []
@@ -134,6 +192,7 @@ def main() -> int:
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--gate", action="store_true")
     ap.add_argument("--update-best", action="store_true")
+    ap.add_argument("--perf", action="store_true", help="sequential run, compare per-case time with Java")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -159,16 +218,25 @@ def main() -> int:
         print(f"{len(missing)} golden file(s) missing, e.g. {missing[0]} (regenerate with gen_golden_viz.py)")
         return 2
 
+    java_perf = {}
+    if a.perf:
+        if not VIZ_PERF_GOLDEN.exists():
+            print("harness/golden_viz_perf.json missing: the environment builder must run python harness/gen_viz_perf.py")
+            return 2
+        java_perf = json.loads(VIZ_PERF_GOLDEN.read_text(encoding="utf-8"))["cases"]
+
     if not a.no_build and not build():
         return 2
-    jobs = a.j or max(1, min(8, (os.cpu_count() or 2) // 2))
+    jobs = 1 if a.perf else (a.j or max(1, min(8, (os.cpu_count() or 2) // 2)))
     t0 = time.time()
 
     def job(c):
         rust, el = {}, 0.0
         try:
-            rust, el = run_rust(c)
+            rust, el = run_rust(c, a.perf)
             rec = score(goldens[c["id"]], rust)
+            if a.perf:
+                score_perf(rec, java_perf.get(c["id"]), as_dict(as_dict(rust).get("perf")))
         except Exception as ex:  # a malformed document fails only its own case
             rec = {lvl: False for lvl in LEVELS}
             rec.update(java_status=goldens[c["id"]].get("status"), rust_status="scorer_error",
@@ -203,6 +271,9 @@ def main() -> int:
             print(f"   {v:8s} " + " ".join(f"{lvl}={sum(1 for r in vr if r[lvl])}/{len(vr)}" for lvl in LEVELS))
     statuses = Counter(r["rust_status"] for r in recs)
     print("   rust status: " + ", ".join(f"{k}={v}" for k, v in statuses.most_common()))
+
+    if a.perf:
+        print_perf(recs, a.top)
 
     fails = [r for r in recs if not r[LEVELS[-1]]]
     if fails:
@@ -245,6 +316,8 @@ def main() -> int:
         scope = "full" if full_run else ("quick" if a.quick else "partial")
         w.writerow([datetime.now().isoformat(timespec="seconds"), git_rev(), scope, n,
                     *(len(passing[l]) for l in LEVELS), round(sum(r["rust_s"] for r in recs), 2), len(regress)])
+    if a.perf:
+        write_perf_history(recs, "full" if full_run else ("quick" if a.quick else "partial"))
     if a.update_best:
         if regress:
             print("refusing --update-best: there are regressions")

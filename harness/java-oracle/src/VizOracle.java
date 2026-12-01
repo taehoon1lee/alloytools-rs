@@ -38,6 +38,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -97,6 +98,7 @@ import kodkod.engine.satlab.SATFactory;
  * java -cp "dist.jar;classes" VizOracle --batch            (stdin: case\txml\tstate\ttheme\tproject)
  * java -cp "dist.jar;classes" VizOracle [--json] --case ID --xml F [--state N] [--theme T] [--project A,B]
  * java -cp "dist.jar;classes" VizOracle --dump-xml         (stdin: als\tcmdIndex\toutXml)
+ * java -cp "dist.jar;classes" VizOracle --perf [WARM REPS]  (stdin as --batch; per-case pipeline time, no JSON dumps)
  * </pre>
  *
  * theme = default | magic | thm:&lt;path&gt; ; project = "-" or comma-separated type names.
@@ -1213,6 +1215,101 @@ public class VizOracle {
         return sb.toString();
     }
 
+    // ------------------------------------------------------------------ visualizer timing (TASKS_GUI G5.5)
+
+    /**
+     * The pipeline of {@link #vizCase} without the JSON dumps: parse the XML, theme + projection, StaticGraphMaker,
+     * Graph.layout(), Graph.draw through the recording Graphics2D. Returns the nanoseconds spent in each stage
+     * (model, graph, layout, draw); throws what the pipeline throws.
+     */
+    static long[] timeCaseOnce(String xml, int state, String theme, String project) throws Throwable {
+        long[] ns = new long[4];
+        long t0 = System.nanoTime();
+        AlloyInstance inst = StaticInstanceReader.parseInstance(new File(xml), state);
+        VizState vs = makeState(inst, theme);
+        if (project != null && !project.isEmpty() && !project.equals("-"))
+            for (String name : project.split(",")) {
+                AlloyType t = inst.model.hasType(name);
+                if (t == null)
+                    throw new IllegalArgumentException("projection type not in the model: " + name);
+                vs.project(t);
+            }
+        AlloyProjection proj = makeProjection(vs);
+        long t1 = System.nanoTime();
+        VizState view = new VizState(vs);
+        Graph graph = new Graph(view.getFontSize() / 12.0D);
+        Constructor<StaticGraphMaker> ctor = StaticGraphMaker.class.getDeclaredConstructor(MAKER_CTOR);
+        ctor.setAccessible(true);
+        try {
+            ctor.newInstance(graph, inst, view, proj);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+        if (graph.nodes.size() == 0)
+            new GraphNode(graph, "", "Due to your theme settings, every atom is hidden.", "Please click Theme and adjust your settings.");
+        long t2 = System.nanoTime();
+        graph.layout();
+        long t3 = System.nanoTime();
+        dumpDraw(graph); // records the paint ops (the Recorder), as the draw level does
+        long t4 = System.nanoTime();
+        ns[0] = t1 - t0;
+        ns[1] = t2 - t1;
+        ns[2] = t3 - t2;
+        ns[3] = t4 - t3;
+        return ns;
+    }
+
+    static double median(double[] xs) {
+        double[] c = xs.clone();
+        Arrays.sort(c);
+        int n = c.length;
+        return n == 0 ? 0 : (n % 2 == 1 ? c[n / 2] : (c[n / 2 - 1] + c[n / 2]) / 2);
+    }
+
+    static double ms(double ns) {
+        return Math.round(ns / 1e4) / 100.0; // ms with 2 decimals
+    }
+
+    /**
+     * {case, status, reps, ms, stage_ms{model,graph,layout,draw}}: medians over {@code reps} timed runs after
+     * {@code warm} untimed ones. A case Java cannot visualize reports status "error" and no time.
+     */
+    static String perfCase(String caseId, String xml, int state, String theme, String project, int warm, int reps) {
+        Map<String,Object> d = obj();
+        d.put("case", caseId);
+        try {
+            for (int i = 0; i < warm; i++)
+                timeCaseOnce(xml, state, theme, project);
+            double[] tot = new double[reps];
+            double[][] st = new double[4][reps];
+            for (int i = 0; i < reps; i++) {
+                long[] ns = timeCaseOnce(xml, state, theme, project);
+                for (int k = 0; k < 4; k++) {
+                    st[k][i] = ns[k];
+                    tot[i] += ns[k];
+                }
+            }
+            d.put("status", "ok");
+            d.put("reps", reps);
+            d.put("ms", ms(median(tot)));
+            Map<String,Object> sm = obj();
+            String[] names = {
+                              "model", "graph", "layout", "draw"
+            };
+            for (int k = 0; k < 4; k++)
+                sm.put(names[k], ms(median(st[k])));
+            d.put("stage_ms", sm);
+        } catch (VirtualMachineError ex) {
+            throw ex;
+        } catch (Throwable ex) {
+            d.put("status", "error");
+            d.put("msg", String.valueOf(ex));
+        }
+        StringBuilder sb = new StringBuilder();
+        json(sb, d);
+        return sb.toString();
+    }
+
     // ------------------------------------------------------------------ input XML generation
 
     /**
@@ -1360,6 +1457,25 @@ public class VizOracle {
                 String[] p = line.split("\t", -1);
                 out.println(vizCase(p[0], p[1], Integer.parseInt(p[2]), p[3], p.length > 4 ? p[4] : "-"));
             }
+            return;
+        }
+        if (args.length >= 1 && args[0].equals("--perf")) {
+            int warm = args.length > 1 ? Integer.parseInt(args[1]) : 2;
+            int reps = args.length > 2 ? Integer.parseInt(args[2]) : 5;
+            List<String[]> cases = new ArrayList<>();
+            BufferedReader br = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+            for (String line; (line = br.readLine()) != null;)
+                if (!line.trim().isEmpty())
+                    cases.add(line.split("	", -1));
+            // JIT warm-up over the whole batch first: a GUI user's JVM has visualized before
+            for (String[] p : cases)
+                try {
+                    timeCaseOnce(p[1], Integer.parseInt(p[2]), p[3], p.length > 4 ? p[4] : "-");
+                } catch (Throwable ex) {
+                    // reported below
+                }
+            for (String[] p : cases)
+                out.println(perfCase(p[0], p[1], Integer.parseInt(p[2]), p[3], p.length > 4 ? p[4] : "-", warm, reps));
             return;
         }
         if (args.length >= 1 && args[0].equals("--check-gui-macros")) {

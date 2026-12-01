@@ -1,0 +1,4 @@
+time,rev,scope,sessions,steps,init,symbols,commands,diagnostics,hover,definition,references,rename,workspace,execute,diag_exact,seconds,regressions
+2026-12-02T01:34:16,1498ee6,partial,1,83,1,0,0,0,8,8,0,0,0,0,0,120.4,0
+2026-12-02T01:46:50,1498ee6,full,199,15722,199,0,0,0,1345,1345,143,0,5,0,0,241.5,0
+2026-12-02T01:52:41,1498ee6,full,199,15722,199,0,0,0,1345,1345,143,0,5,0,0,121.4,0

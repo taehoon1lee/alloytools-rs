@@ -38,13 +38,23 @@ pub struct StateSolution {
     pub sigs: Vec<SolSig>,
     pub fields: Vec<SolRel>,
     pub skolems: Vec<SolRel>,
+    /// Java `A4Solution.strings`: the atoms of the builtin `String` sig (solution-wide, same in every state).
+    pub strings: BTreeSet<String>,
 }
 
 /// Builds one `StateSolution` per `<instance>` of a validated `RawSolution`.
 // Java: A4SolutionReader calls sol.solve(...) per <instance>, which renames the atoms (rename.rs) before the objects are read.
 pub fn build_states(raw: &RawSolution) -> Result<Vec<StateSolution>, SolutionError> {
     let renamed = crate::rename::apply_renames(raw);
-    renamed.states.iter().map(build_state).collect()
+    renamed
+        .states
+        .iter()
+        .map(|s| {
+            let mut st = build_state(s)?;
+            st.strings = renamed.strings.clone();
+            Ok(st)
+        })
+        .collect()
 }
 
 fn io_err(msg: String) -> SolutionError {
@@ -156,6 +166,7 @@ fn build_state(state: &RawState) -> Result<StateSolution, SolutionError> {
         sigs,
         fields,
         skolems,
+        strings: BTreeSet::new(),
     })
 }
 

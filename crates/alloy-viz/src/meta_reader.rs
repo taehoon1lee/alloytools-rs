@@ -340,7 +340,7 @@ mod tests {
             sig("B", "this/B", false, Some(4)),
         ];
         sigs[4].raw.is_abstract = true;
-        StateSolution { sigs, fields: Vec::new(), skolems: Vec::new() }
+        StateSolution { sigs, fields: Vec::new(), skolems: Vec::new(), ..StateSolution::default() }
     }
 
     #[test]

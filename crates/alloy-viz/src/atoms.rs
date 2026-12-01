@@ -105,6 +105,23 @@ impl AtomTable {
         Ok(())
     }
 
+    /// Java `atoms(sol, Sig.STRING, state)`: the String atoms are `A4Solution.strings` (no `<sig>` tuples in
+    /// the XML for the builtin sig). Same unnumbered-singleton rule as primitive sigs; `nonempty` is set when
+    /// any trace state has a string (all states share the same set here).
+    // Java: StaticInstanceReader.atoms (called for toplevels with Sig.STRING)
+    pub fn string_atoms(&mut self, strings: &BTreeSet<String>, trace_len: usize) {
+        let single = strings.len() == 1;
+        for label in strings {
+            let i = parse_index(label);
+            let index = if single { i32::MAX } else { i };
+            let at = AlloyAtom::with_original_name(AlloyType::string(), index, label);
+            self.put_atom(at, label);
+        }
+        if !strings.is_empty() && trace_len > 0 {
+            self.nonempty_types.insert(AlloyType::string());
+        }
+    }
+
     /// Java `atoms(sol, s, state)` for the primitive sig at index `idx` of `states[state]`.
     /// Children are handled first (recursively), exactly as Java does, so `ts` gets the same
     /// insertion order. `nonempty` then scans every trace state.

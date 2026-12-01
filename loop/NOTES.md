@@ -146,6 +146,11 @@
 - G1.4b-3c-a (`instance_reader.rs`): `read_instance` = Java constructor tail. `AlloyElement::Type` added (Java AlloyType is an AlloyElement
   in `nonempty_elems`). Open: `is_meta` is a parameter until `RawHeader` reads `<instance metamodel="yes">` (no corpus input sets it).
 
+- G1.4b-4c (`atoms.rs::string_atoms`): the builtin `String` sig has NO tuples in the XML sig list semantics, but its `<atom>`s are
+  collected into `RawSolution.strings` (solution-wide). Java's `atoms(sol, STRING)` makes them atoms with `ts.size()==1` rule and
+  `AlloyType.STRING`; the field columns typed `String` must match them in `eval` (was the rfc7617 `maps` relation: 23 tuples).
+  `getVizName` with a non-null VizState returns the original name for every String atom (`viz_name_default_theme`).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

@@ -97,3 +97,8 @@ Next: diff oracle tuples for ringElection2#3 vs handshake#2 to find what makes t
 Reader's `sol.solve()` runs `A4Solution.rename`: each primitive sig's atoms become `Sig$i` (i = sorted rank, or `next`/`prev` chain order). Applied to a copy of the raw solution in `build_states`. 2 new unit tests (56 in alloy-viz).
 Score: model 224/789 (default 224/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-4c rfc7617 `atom_count` (type 38, Java 6 vs Rust 0), then G1.5 projection.
+
+## 2026-12-01 G1.4b-4c — String builtin atoms (`atoms.rs`, `sets.rs`, `element.rs`)
+Java `Sig.STRING` is a toplevel whose atoms are `A4Solution.strings` (its XML `<sig>` atoms are solution-wide); `StateSolution.strings` carries them. Mask columns of type `String` match those atoms; String atoms print their original name (theme branch of `getVizName`).
+Score: model 225/789 (default 225/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.1 graph enums (`DotColor`/`DotShape`/`DotStyle`) or G1.5 projection — pick the first `[ ]` in TASKS_GUI.md.

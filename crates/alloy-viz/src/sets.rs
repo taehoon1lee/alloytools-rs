@@ -194,6 +194,7 @@ fn eval(states: &[StateSolution], expr: &ExprRef, i: usize, mask: &[&str], atoms
                             Some(Builtin::Univ) => atoms.string2atom.contains_key(atom) || st.sigs.iter().any(|s| s.atoms.contains(atom)),
                             Some(Builtin::Int) => atoms.string2atom.get(atom).is_some_and(|a| *a.ty() == AlloyType::int() || *a.ty() == AlloyType::seq_int()),
                             Some(Builtin::SeqInt) => atoms.string2atom.get(atom).is_some_and(|a| *a.ty() == AlloyType::seq_int()),
+                            Some(Builtin::Str) => atoms.string2atom.get(atom).is_some_and(|a| *a.ty() == AlloyType::string()),
                             None => sig_atoms(st.sigs.as_slice(), sig_id).is_some_and(|set| set.contains(atom)),
                         }
                     })
@@ -201,12 +202,13 @@ fn eval(states: &[StateSolution], expr: &ExprRef, i: usize, mask: &[&str], atoms
         .collect()
 }
 
-/// The builtin sigs whose atoms are not in the XML sig lists (Java `UNIV`, `SIGINT`, `SEQIDX`).
+/// The builtin sigs whose atoms are not in the XML sig lists (Java `UNIV`, `SIGINT`, `SEQIDX`, `STRING`).
 #[derive(Clone, Copy)]
 enum Builtin {
     Univ,
     Int,
     SeqInt,
+    Str,
 }
 
 /// The builtin kind of the sig with `id`, if it is one of `Builtin`.
@@ -216,6 +218,7 @@ fn builtin_sig(sigs: &[SolSig], id: &str) -> Option<Builtin> {
         "univ" => Some(Builtin::Univ),
         "Int" => Some(Builtin::Int),
         "seq/Int" => Some(Builtin::SeqInt),
+        "String" => Some(Builtin::Str),
         _ => None,
     }
 }

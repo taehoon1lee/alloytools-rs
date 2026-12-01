@@ -207,7 +207,7 @@ fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
             json!({
                 "atom": a.viz_name_no_theme(true),
                 "type": a.ty().name(),
-                "viz_name": a.viz_name_no_theme(true),
+                "viz_name": a.viz_name_default_theme(true),
                 "sets": inst.atom2sets(a).iter().map(set_key).collect::<Vec<String>>(),
             })
         })

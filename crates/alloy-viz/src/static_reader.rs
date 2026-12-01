@@ -70,8 +70,9 @@ pub fn read_non_meta(states: &[StateSolution], header: &RawHeader, state: usize)
 
     // Java: toplevels = PrimSigs whose parent is UNIV; atoms(...) for each one that is not builtin
     // (plus `Sig.STRING`). Builtin sigs have no XML atoms here, so only the non-builtin ones add atoms.
-    // Open: Java's atoms(sol, STRING, state) also reads the solution's string atoms (`RawSolution.strings`).
+    // `Sig.STRING` is the first toplevel in Java (builtins come first in getAllReachableSigs).
     let univ = st.sigs.iter().position(|s| s.raw.builtin && s.raw.label == "univ");
+    atoms.string_atoms(&st.strings, states.len());
     for idx in 0..st.sigs.len() {
         if univ.is_some() && st.sigs[idx].parent == univ && is_prim_sig(states, state, idx) {
             atoms.atoms(&mut types, states, state, idx);
@@ -197,6 +198,21 @@ mod tests {
         assert_eq!(p.sets.rels.len(), 1);
         assert_eq!(p.sets.rels[0].1.len(), 1);
         assert!(p.atoms.string2atom.contains_key("A$0"));
+    }
+
+    #[test]
+    fn string_atoms_come_from_the_solution_strings() {
+        // Java: STRING is a toplevel whose atoms are A4Solution.strings; "5" is an unnumbered-by-$ label.
+        let mut st = StateSolution {
+            sigs: vec![sig("univ", "univ", true, None, &[]), sig("String", "String", true, None, &[])],
+            ..StateSolution::default()
+        };
+        st.strings = ["\"a\"", "\"b\""].iter().map(|s| s.to_string()).collect();
+        let p = read_non_meta(std::slice::from_ref(&st), &header(0, 0), 0).unwrap();
+        assert_eq!(p.atoms.string2atom.len(), 2);
+        assert_eq!(p.atoms.string2atom["\"a\""].index(), i32::MAX);
+        assert_eq!(p.atoms.string2atom["\"a\""].ty(), &AlloyType::string());
+        assert!(p.atoms.nonempty_types.contains(&AlloyType::string()));
     }
 
     #[test]

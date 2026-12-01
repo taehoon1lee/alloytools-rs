@@ -1,8 +1,28 @@
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.Image;
+import java.awt.Paint;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.Stroke;
+import java.awt.font.FontRenderContext;
+import java.awt.font.GlyphVector;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.PathIterator;
+import java.awt.geom.Point2D;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImageOp;
+import java.awt.image.ImageObserver;
+import java.awt.image.RenderedImage;
+import java.awt.image.renderable.RenderableImage;
+import java.text.AttributedCharacterIterator;
 import java.awt.geom.CubicCurve2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
@@ -62,6 +82,7 @@ import kodkod.engine.satlab.SATFactory;
  * <li>model : the (projected) AlloyModel/AlloyInstance the theme sees</li>
  * <li>graph : nodes/edges/legends produced by StaticGraphMaker (before layout)</li>
  * <li>layout: coordinates after Graph.layout() + the DOT export text</li>
+ * <li>draw : what GraphViewer paints at its initial zoom (Graph.draw through a recording Graphics2D)</li>
  * </ol>
  * Font metrics are replaced by a fixed synthetic metric (see FakeMetrics) so the layout is
  * independent of installed fonts and of the OS; the Rust port must use the same metric in
@@ -609,6 +630,517 @@ public class VizOracle {
         return d;
     }
 
+    // ------------------------------------------------------------------ level 4: draw (what GraphViewer paints)
+
+    /**
+     * A Graphics2D that records what {@code Graph.draw} paints, in device coordinates (the current transform applied),
+     * with the colour and stroke in effect. State (transform, colour, stroke, font, clip, hints) lives in a real
+     * Graphics2D it delegates to. Ops: stroke_path / fill_path (Polygon, GeneralPath, CubicCurve2D via PathIterator),
+     * rect / fill_rect, round_rect / fill_round_rect (Rectangle2D / RoundRectangle2D), line, arc / fill_arc, text.
+     * Anything else is recorded as {@code unsupported:<method>} so a gap is visible instead of silently missing.
+     */
+    static final class Recorder extends Graphics2D {
+
+        final Graphics2D   g;
+        final List<Object> ops;
+
+        Recorder(Graphics2D g, List<Object> ops) {
+            this.g = g;
+            this.ops = ops;
+        }
+
+        private AffineTransform tx() {
+            AffineTransform t = g.getTransform();
+            if (t.getShearX() != 0 || t.getShearY() != 0)
+                throw new IllegalStateException("rotated or sheared transform while drawing");
+            return t;
+        }
+
+        private List<Object> pt(double x, double y) {
+            Point2D p = tx().transform(new Point2D.Double(x, y), null);
+            List<Object> l = new ArrayList<>();
+            l.add(p.getX());
+            l.add(p.getY());
+            return l;
+        }
+
+        private List<Object> box(double x, double y, double w, double h) {
+            AffineTransform t = tx();
+            List<Object> l = pt(x, y);
+            l.add(w * t.getScaleX());
+            l.add(h * t.getScaleY());
+            return l;
+        }
+
+        private Map<String,Object> strokeDoc() {
+            Stroke s = g.getStroke();
+            Map<String,Object> d = obj();
+            if (!(s instanceof BasicStroke)) {
+                d.put("kind", s.getClass().getName());
+                return d;
+            }
+            BasicStroke b = (BasicStroke) s;
+            d.put("width", (double) b.getLineWidth());
+            d.put("cap", b.getEndCap());
+            d.put("join", b.getLineJoin());
+            d.put("miter", (double) b.getMiterLimit());
+            float[] dash = b.getDashArray();
+            if (dash == null) {
+                d.put("dash", null);
+            } else {
+                List<Object> l = new ArrayList<>();
+                for (float f : dash)
+                    l.add((double) f);
+                d.put("dash", l);
+            }
+            d.put("phase", (double) b.getDashPhase());
+            return d;
+        }
+
+        private Map<String,Object> op(String kind, boolean stroked) {
+            Map<String,Object> d = obj();
+            d.put("op", kind);
+            d.put("color", hex(g.getColor()));
+            if (stroked)
+                d.put("stroke", strokeDoc());
+            ops.add(d);
+            return d;
+        }
+
+        private List<Object> path(Shape s) {
+            List<Object> segs = new ArrayList<>();
+            double[] c = new double[6];
+            for (PathIterator it = s.getPathIterator(tx()); !it.isDone(); it.next()) {
+                int type = it.currentSegment(c);
+                int n = type == PathIterator.SEG_MOVETO || type == PathIterator.SEG_LINETO ? 2 : type == PathIterator.SEG_QUADTO ? 4 : type == PathIterator.SEG_CUBICTO ? 6 : 0;
+                List<Object> seg = new ArrayList<>();
+                seg.add(new String[] {
+                                      "M", "L", "Q", "C", "Z"
+                }[type]);
+                for (int i = 0; i < n; i++)
+                    seg.add(c[i]);
+                segs.add(seg);
+            }
+            return segs;
+        }
+
+        private void shape(Shape s, boolean fill) {
+            if (s instanceof RoundRectangle2D) {
+                RoundRectangle2D r = (RoundRectangle2D) s;
+                Map<String,Object> d = op(fill ? "fill_round_rect" : "round_rect", !fill);
+                d.put("box", box(r.getX(), r.getY(), r.getWidth(), r.getHeight()));
+                d.put("arc", box(0, 0, r.getArcWidth(), r.getArcHeight()).subList(2, 4));
+            } else if (s instanceof Rectangle2D) {
+                Rectangle2D r = (Rectangle2D) s;
+                op(fill ? "fill_rect" : "rect", !fill).put("box", box(r.getX(), r.getY(), r.getWidth(), r.getHeight()));
+            } else {
+                op(fill ? "fill_path" : "stroke_path", !fill).put("path", path(s));
+            }
+        }
+
+        private void arc(boolean fill, int x, int y, int w, int h, int start, int extent) {
+            Map<String,Object> d = op(fill ? "fill_arc" : "arc", !fill);
+            d.put("box", box(x, y, w, h));
+            d.put("start", start);
+            d.put("extent", extent);
+        }
+
+        private void text(String s, double x, double y) {
+            Map<String,Object> d = op("text", false);
+            d.put("text", s);
+            d.put("at", pt(x, y));
+            Font f = g.getFont();
+            d.put("bold", f.isBold());
+            d.put("size", f.getSize2D() * tx().getScaleY());
+        }
+
+        private void unsupported(String what) {
+            op("unsupported:" + what, false);
+        }
+
+        // recorded drawing
+        @Override
+        public void draw(Shape s) {
+            shape(s, false);
+        }
+
+        @Override
+        public void fill(Shape s) {
+            shape(s, true);
+        }
+
+        @Override
+        public void drawLine(int x1, int y1, int x2, int y2) {
+            Map<String,Object> d = op("line", true);
+            d.put("from", pt(x1, y1));
+            d.put("to", pt(x2, y2));
+        }
+
+        @Override
+        public void drawArc(int x, int y, int w, int h, int start, int extent) {
+            arc(false, x, y, w, h, start, extent);
+        }
+
+        @Override
+        public void fillArc(int x, int y, int w, int h, int start, int extent) {
+            arc(true, x, y, w, h, start, extent);
+        }
+
+        @Override
+        public void drawString(String s, int x, int y) {
+            text(s, x, y);
+        }
+
+        @Override
+        public void drawString(String s, float x, float y) {
+            text(s, x, y);
+        }
+
+        // drawing Graph.draw does not use: recorded as unsupported
+        @Override
+        public void drawString(AttributedCharacterIterator it, int x, int y) {
+            unsupported("drawString(ACI)");
+        }
+
+        @Override
+        public void drawString(AttributedCharacterIterator it, float x, float y) {
+            unsupported("drawString(ACI)");
+        }
+
+        @Override
+        public void drawGlyphVector(GlyphVector gv, float x, float y) {
+            unsupported("drawGlyphVector");
+        }
+
+        @Override
+        public boolean drawImage(Image img, AffineTransform xform, ImageObserver obs) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public void drawImage(BufferedImage img, BufferedImageOp op, int x, int y) {
+            unsupported("drawImage");
+        }
+
+        @Override
+        public void drawRenderedImage(RenderedImage img, AffineTransform xform) {
+            unsupported("drawRenderedImage");
+        }
+
+        @Override
+        public void drawRenderableImage(RenderableImage img, AffineTransform xform) {
+            unsupported("drawRenderableImage");
+        }
+
+        @Override
+        public boolean drawImage(Image img, int x, int y, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public boolean drawImage(Image img, int x, int y, int w, int h, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public boolean drawImage(Image img, int x, int y, Color bg, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public boolean drawImage(Image img, int x, int y, int w, int h, Color bg, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public boolean drawImage(Image img, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public boolean drawImage(Image img, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2, Color bg, ImageObserver o) {
+            unsupported("drawImage");
+            return true;
+        }
+
+        @Override
+        public void fillRect(int x, int y, int w, int h) {
+            unsupported("fillRect");
+        }
+
+        @Override
+        public void clearRect(int x, int y, int w, int h) {
+            unsupported("clearRect");
+        }
+
+        @Override
+        public void drawRoundRect(int x, int y, int w, int h, int aw, int ah) {
+            unsupported("drawRoundRect");
+        }
+
+        @Override
+        public void fillRoundRect(int x, int y, int w, int h, int aw, int ah) {
+            unsupported("fillRoundRect");
+        }
+
+        @Override
+        public void drawOval(int x, int y, int w, int h) {
+            unsupported("drawOval");
+        }
+
+        @Override
+        public void fillOval(int x, int y, int w, int h) {
+            unsupported("fillOval");
+        }
+
+        @Override
+        public void drawPolyline(int[] xs, int[] ys, int n) {
+            unsupported("drawPolyline");
+        }
+
+        @Override
+        public void drawPolygon(int[] xs, int[] ys, int n) {
+            unsupported("drawPolygon");
+        }
+
+        @Override
+        public void fillPolygon(int[] xs, int[] ys, int n) {
+            unsupported("fillPolygon");
+        }
+
+        @Override
+        public void copyArea(int x, int y, int w, int h, int dx, int dy) {
+            unsupported("copyArea");
+        }
+
+        // state: delegated
+        @Override
+        public Graphics create() {
+            return new Recorder((Graphics2D) g.create(), ops);
+        }
+
+        @Override
+        public void dispose() {
+            g.dispose();
+        }
+
+        @Override
+        public boolean hit(Rectangle rect, Shape s, boolean onStroke) {
+            return g.hit(rect, s, onStroke);
+        }
+
+        @Override
+        public GraphicsConfiguration getDeviceConfiguration() {
+            return g.getDeviceConfiguration();
+        }
+
+        @Override
+        public void setComposite(Composite comp) {
+            g.setComposite(comp);
+        }
+
+        @Override
+        public void setPaint(Paint paint) {
+            g.setPaint(paint);
+        }
+
+        @Override
+        public void setStroke(Stroke s) {
+            g.setStroke(s);
+        }
+
+        @Override
+        public void setRenderingHint(RenderingHints.Key k, Object v) {
+            g.setRenderingHint(k, v);
+        }
+
+        @Override
+        public Object getRenderingHint(RenderingHints.Key k) {
+            return g.getRenderingHint(k);
+        }
+
+        @Override
+        public void setRenderingHints(Map< ? , ? > hints) {
+            g.setRenderingHints(hints);
+        }
+
+        @Override
+        public void addRenderingHints(Map< ? , ? > hints) {
+            g.addRenderingHints(hints);
+        }
+
+        @Override
+        public RenderingHints getRenderingHints() {
+            return g.getRenderingHints();
+        }
+
+        @Override
+        public void translate(int x, int y) {
+            g.translate(x, y);
+        }
+
+        @Override
+        public void translate(double x, double y) {
+            g.translate(x, y);
+        }
+
+        @Override
+        public void rotate(double theta) {
+            g.rotate(theta);
+        }
+
+        @Override
+        public void rotate(double theta, double x, double y) {
+            g.rotate(theta, x, y);
+        }
+
+        @Override
+        public void scale(double sx, double sy) {
+            g.scale(sx, sy);
+        }
+
+        @Override
+        public void shear(double shx, double shy) {
+            g.shear(shx, shy);
+        }
+
+        @Override
+        public void transform(AffineTransform t) {
+            g.transform(t);
+        }
+
+        @Override
+        public void setTransform(AffineTransform t) {
+            g.setTransform(t);
+        }
+
+        @Override
+        public AffineTransform getTransform() {
+            return g.getTransform();
+        }
+
+        @Override
+        public Paint getPaint() {
+            return g.getPaint();
+        }
+
+        @Override
+        public Composite getComposite() {
+            return g.getComposite();
+        }
+
+        @Override
+        public void setBackground(Color c) {
+            g.setBackground(c);
+        }
+
+        @Override
+        public Color getBackground() {
+            return g.getBackground();
+        }
+
+        @Override
+        public Stroke getStroke() {
+            return g.getStroke();
+        }
+
+        @Override
+        public void clip(Shape s) {
+            g.clip(s);
+        }
+
+        @Override
+        public FontRenderContext getFontRenderContext() {
+            return g.getFontRenderContext();
+        }
+
+        @Override
+        public Color getColor() {
+            return g.getColor();
+        }
+
+        @Override
+        public void setColor(Color c) {
+            g.setColor(c);
+        }
+
+        @Override
+        public void setPaintMode() {
+            g.setPaintMode();
+        }
+
+        @Override
+        public void setXORMode(Color c) {
+            g.setXORMode(c);
+        }
+
+        @Override
+        public Font getFont() {
+            return g.getFont();
+        }
+
+        @Override
+        public void setFont(Font f) {
+            g.setFont(f);
+        }
+
+        @Override
+        public FontMetrics getFontMetrics(Font f) {
+            return g.getFontMetrics(f);
+        }
+
+        @Override
+        public Rectangle getClipBounds() {
+            return g.getClipBounds();
+        }
+
+        @Override
+        public void clipRect(int x, int y, int w, int h) {
+            g.clipRect(x, y, w, h);
+        }
+
+        @Override
+        public void setClip(int x, int y, int w, int h) {
+            g.setClip(x, y, w, h);
+        }
+
+        @Override
+        public Shape getClip() {
+            return g.getClip();
+        }
+
+        @Override
+        public void setClip(Shape clip) {
+            g.setClip(clip);
+        }
+    }
+
+    /** GraphViewer.paintComponent at its initial zoom (scale = graph.defaultScale), no selection. */
+    static Map<String,Object> dumpDraw(Graph graph) throws Throwable {
+        double scale = (Double) get(graph, "defaultScale");
+        List<Object> ops = new ArrayList<>();
+        BufferedImage img = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        Recorder rec = new Recorder(img.createGraphics(), ops);
+        rec.scale(scale, scale);
+        Method draw = Graph.class.getDeclaredMethod("draw", Artist.class, double.class, Object.class, boolean.class);
+        draw.setAccessible(true);
+        try {
+            draw.invoke(graph, new Artist(rec), scale, null, true);
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+        Map<String,Object> d = obj();
+        d.put("scale", scale);
+        d.put("ops", ops);
+        return d;
+    }
+
     static final Class< ? >[] MAKER_CTOR = new Class< ? >[] {
                                                              Graph.class, AlloyInstance.class, VizState.class, AlloyProjection.class
     };
@@ -657,6 +1189,9 @@ public class VizOracle {
             stage = "layout";
             graph.layout(); // GraphViewer constructor
             doc.put("layout", dumpLayout(graph, nodeIds, edgeIds));
+
+            stage = "draw";
+            doc.put("draw", dumpDraw(graph));
         } catch (VirtualMachineError ex) {
             // StackOverflowError / OutOfMemoryError depend on -Xss/-Xmx and the machine: never a golden
             throw ex;

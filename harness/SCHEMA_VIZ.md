@@ -8,6 +8,7 @@ compared against Java here (see `docs/GUI_PORT.md` for how those are tested).
 instance XML ──StaticInstanceReader──► AlloyInstance ──VizState(theme)+AlloyProjection──► projected instance   = level "model"
                                                          StaticGraphMaker                ──► Graph (nodes/edges)  = level "graph"
                                                          Graph.layout()                  ──► coordinates + DOT    = level "layout"
+                                                         Graph.draw(Artist)              ──► paint operations     = level "draw"
 ```
 
 Both `harness/java-oracle/src/VizOracle.java` (Java 6.2.0 jar) and `alloy-rs viz --json` print ONE JSON document
@@ -69,6 +70,7 @@ A real GUI will plug in real font metrics.
 | `model` | present if the model stage succeeded |
 | `graph` | present if the graph stage succeeded |
 | `layout` | present if the layout stage succeeded |
+| `draw` | present if the draw stage succeeded |
 
 ### `model`
 `commandname`, `is_metamodel`, `tracelen`, `looplen`;
@@ -99,8 +101,28 @@ If no node is visible the 6.2.0 jar adds one node with labels
 `dot` = `Graph.toString()` (what "Export to DOT" writes).
 Nodes/edges created by the layout (dummy nodes for long edges, split edges) get the next ids in final list order.
 
+### `draw` (what the visualizer paints; added 2026-12-01)
+`GraphViewer.paintComponent` at its initial zoom without a selection: `g2.scale(s, s)` with `s = graph.defaultScale`,
+then `Graph.draw(new Artist(g2), s, null, true)` (legends shown). The oracle passes a recording Graphics2D and lists
+every paint call in order: `{scale, ops[]}`. Coordinates are device coordinates (the current transform applied; only
+translate/scale occur). Every op has `op` and `color` (`#rrggbb`, the colour in effect); stroked ops also have
+`stroke` = `{width, cap, join, miter, dash|null, phase}` (Java `BasicStroke`, floats widened to double: 1.3f →
+1.2999999523162842).
+
+| op | fields | Java source |
+|---|---|---|
+| `stroke_path` / `fill_path` | `path`: segments `["M",x,y]`, `["L",x,y]`, `["Q",x1,y1,x,y]`, `["C",x1,y1,x2,y2,x,y]`, `["Z"]` | `Graphics2D.draw/fill(Shape)` for `Polygon` (int coords), `GeneralPath` (**float** coords), `CubicCurve2D.Double`: `shape.getPathIterator(transform)` |
+| `rect` / `fill_rect` | `box` `[x, y, w, h]` | `Rectangle2D` |
+| `round_rect` / `fill_round_rect` | `box`, `arc` `[aw, ah]` | `RoundRectangle2D` (legend frame) |
+| `line` | `from`, `to` | `drawLine` |
+| `arc` / `fill_arc` | `box`, `start`, `extent` (degrees) | `drawArc` / `fillArc` (circle shapes) |
+| `text` | `text`, `at` (baseline start), `bold`, `size` (font size × scale) | `drawString` |
+
+Text positions come from the synthetic font metric, like the layout. A renderer (the Tauri app) maps these ops 1:1 to
+SVG; with real fonts it only swaps the metric.
+
 ## Scoring (`harness/check_viz.py`)
-Levels `model` ⊂ `graph` ⊂ `layout` (a level is only checked when the previous one passed). Comparison is
+Levels `model` ⊂ `graph` ⊂ `layout` ⊂ `draw` (a level is only checked when the previous one passed). Comparison is
 exact except where Java printed a double: those allow a relative tolerance of 1e-6 (`|j-r| <= 1e-6 * max(1, |j|)`).
 Where Java printed an int, Rust must print the same integer (`52.0` is accepted for `52`). If Java's status is
 `error` at stage S, the levels before S are compared normally and the levels from S on pass iff Rust reports

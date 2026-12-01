@@ -123,6 +123,19 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
       `Error reading the XML file: java.io.IOException: <msg>` (StaticInstanceReader.parseInstance), drop trailing empty
       `--project` items like Java `String.split`, and give the panic fallback document `tool`, `case` and the stage reached.
 
+## G3.8 — draw level (what the visualizer paints; added 2026-12-01, see harness/SCHEMA_VIZ.md "draw")
+Port the painting half of alloy4graph into `crates/alloy-viz/src/draw.rs`: a renderer-neutral list of paint ops in
+device coordinates, exactly as the oracle records them, emitted as the `draw` section of `alloy-rs viz --json`.
+- [ ] G3.8a Display-list types + an `Artist` port: `translate`, `set(DotStyle, scale)` (BasicStroke widths/dashes as
+      f32 like Java), `setColor`, `setFont(bold)`, `drawString`, `drawCircle`/`fillCircle` (arcs), `drawLine`,
+      `draw(Shape, fill)`, `draw(Curve)`, `drawSmoothly(Curve)`; Java2D path semantics: `Polygon` int coordinates,
+      `GeneralPath` float coordinates, `CubicCurve2D` segments; device coordinates = scale × (translate + point).
+- [ ] G3.8b `GraphNode.draw` (GraphNode.java:472): shape outlines/fills per `DotShape` (poly/poly2/poly3, circles,
+      Mdiamond/Msquare/Mcircle lines), styles, labels with `ad` line spacing, font colour rule.
+- [ ] G3.8c `GraphEdge.draw` (GraphEdge.java:459): path through virtual nodes, arrowheads, label box, highlight off.
+- [ ] G3.8d `Graph.draw` (Graph.java:1029) order of painting + legends (`drawLegends`, RoundRectangle2D frame); wire
+      the `draw` section into `viz_cmd.rs`. Goal: draw 849/849.
+
 ## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
@@ -148,7 +161,10 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
 - [x] G5.2 (2026-12-01) TS + Vite + CodeMirror 6 UI: open/save, Alloy highlighting, live analysis (commands or
       first error), Execute on the editor text (`alloy_core::parse_everything_from_text`, Java's snapshot), Java
       verdict sentences, instance as text per state. `gui/smoke.ps1` drives it end to end and compares with the CLI.
-- [ ] G5.2b Graph view of an instance (SVG from `alloy-viz` layout) — after G3; Stop/timeout for running commands.
+- [ ] G5.2a (loop task) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
+      state + theme + projection → model, graph, layout and draw ops, with the text metric as a parameter) and make
+      `viz_cmd.rs` a thin wrapper over it; the harness must stay unchanged. The Tauri backend will call the same function.
+- [ ] G5.2b (environment builder) Graph view in the app: SVG from the `draw` ops; real font metric from the webview.
 - [ ] G5.3 UI test harness: typed command layer + mock backend for Playwright; `tauri-driver` E2E smoke scenarios;
       gate wired into the driver.
 - [ ] G5.4 LSP port (`org.alloytools.alloy.lsp`) + transcript harness against the Java LSP; editor uses it.

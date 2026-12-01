@@ -21,7 +21,7 @@ VIZ_LATEST = RESULTS_DIR / "viz_latest.json"
 VIZ_BEST = RESULTS_DIR / "viz_best.json"
 VIZ_HISTORY = RESULTS_DIR / "viz_history.csv"
 ORACLE_SRC = HARNESS / "java-oracle" / "src" / "VizOracle.java"
-LEVELS = ("model", "graph", "layout")
+LEVELS = ("model", "graph", "layout", "draw")
 FLOAT_TOL = 1e-6
 
 

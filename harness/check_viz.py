@@ -16,6 +16,7 @@ Levels (each requires the previous one):
   graph   StaticGraphMaker output (nodes, edges, labels, colors, shapes, styles, legends) equals Java
   layout  Graph.layout() coordinates, layers, edge curves, label boxes and the DOT text equal Java
           (floats within 1e-6 relative; everything else exact)
+  draw    the paint operations of Graph.draw at the viewer's initial zoom (paths, text, colours, strokes) equal Java
 If Java reports an error at stage S, levels from S on pass iff Rust reports status "error" at the same stage.
 If Java succeeds, a level only counts when Rust's status is "ok" or Rust's error stage is a later level.
 """
@@ -85,8 +86,11 @@ def score(golden: dict, rust: dict) -> dict:
                 break
             continue
         if lvl not in rust or LEVELS.index(lvl) >= rust_limit:
-            rec["diff"] = (f"{lvl}: rust status={rust.get('status')} "
-                           f"({rerr.get('stage')}: {str(rerr.get('msg'))[:160]})")
+            if rust.get("status") == "ok":
+                rec["diff"] = f"{lvl}: section missing in the rust document"
+            else:
+                rec["diff"] = (f"{lvl}: rust status={rust.get('status')} "
+                               f"({rerr.get('stage')}: {str(rerr.get('msg'))[:160]})")
             break
         d = first_diff(golden[lvl], rust[lvl], lvl)
         if d:
@@ -200,7 +204,7 @@ def main() -> int:
     statuses = Counter(r["rust_status"] for r in recs)
     print("   rust status: " + ", ".join(f"{k}={v}" for k, v in statuses.most_common()))
 
-    fails = [r for r in recs if not r["layout"]]
+    fails = [r for r in recs if not r[LEVELS[-1]]]
     if fails:
         # group by the failing path (indices stripped) so the most common root cause is listed first
         def bucket(r):
@@ -230,6 +234,10 @@ def main() -> int:
         VIZ_LATEST.write_text(json.dumps({"time": datetime.now().isoformat(timespec="seconds"), "rev": git_rev(),
                                           "records": recs}, indent=1), encoding="utf-8")
     new_hist = not VIZ_HISTORY.exists()
+    if not new_hist and VIZ_HISTORY.open(encoding="utf-8").readline().strip().split(",")[4:4 + len(LEVELS)] != list(LEVELS):
+        # the level set changed: keep the old file, start a new one with the new columns
+        VIZ_HISTORY.replace(VIZ_HISTORY.with_name(f"viz_history.levels{len(LEVELS) - 1}.csv"))
+        new_hist = True
     with VIZ_HISTORY.open("a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new_hist:

@@ -95,7 +95,7 @@ function Get-Score {
     $vlast = Get-Content $vh | Where-Object { $_ -match ",full," } | Select-Object -Last 1
     if (-not $vlast) { return $cli }
     $v = $vlast.Split(",")
-    return "$cli | viz model $($v[4])/$($v[3]) graph $($v[5])/$($v[3]) layout $($v[6])/$($v[3])"
+    return "$cli | viz model $($v[4])/$($v[3]) graph $($v[5])/$($v[3]) layout $($v[6])/$($v[3]) draw $($v[7])/$($v[3])"
 }
 
 function Restore-Protected([string]$base, [int]$iter) {

@@ -495,3 +495,8 @@
 
 - (G5.4f-5) Field hover: Java `Field.explain` = `[private ]` + `tailThis(label)` + ` : ` + `tailThis(type.explain())`; the field type already includes the owner sig (`Book->Name->Addr`), so no join is needed (unlike `Sig.explain`). Field names come from `Decl.names[i]` / `name_spans[i]`; the model field is matched by owner sig name (module 0).
 - (env note) On this Windows box `python3` is the Store stub and silently does nothing in heredocs; use `python`.
+
+- (G5.4f-6) Hover resolves through the opens like definition (`resolve_in_world`); a sig declared in an opened module
+  explains as `sig <alias>/<Name>` (model label minus `this/`), fields printed as for root sigs. Other kinds outside the root
+  (fields, funs, preds of opened modules, e.g. `pred amemory/init [ m : {amemory/Memory} ]`) still answer null. Header
+  parameter sigs (`sig Data` in `checkFixedSize` line 24) are still null: they have no SigDecl in their module.

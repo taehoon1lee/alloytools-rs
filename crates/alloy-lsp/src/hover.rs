@@ -1,11 +1,11 @@
 //! Port of `AlloyTextDocumentService.hover` (G5.4f: sig references, with and without fields).
 //! Java: `module.find(pos)` -> `expr.referenced().explain()`, answered as markdown "```\n<text>\n```".
 //! Also: pred/fun (`Func.explain`, root module) and named asserts (`Assert.explain`).
-//! Also: root-module fields (`Field.explain`).
-//! Not ported yet: macro, opened-module and ExprBad/ExprConstant answers. Those answer null here.
+//! Also: root-module fields (`Field.explain`) and sigs of opened modules (`sig_hover_in_module`, label keeps the alias).
+//! Not ported yet: macro, opened-module fields/funs and ExprBad/ExprConstant answers. Those answer null here.
 
 use alloy_core::jtype::{self, field_join_text};
-use alloy_core::resolve::{assert_decl_of_name, field_decl_of_name, func_decl_of_name, resolve_at, sig_decl_of_name, DeclKind};
+use alloy_core::resolve::{assert_decl_of_name, field_decl_of_name, func_decl_of_name, resolve_in_world, sig_decl_of_name, DeclKind};
 use alloy_core::sema::{self, FieldId, FuncId, Model, SigId};
 use alloy_core::syntax::{Loc, SigDecl, SigExtends, Span};
 use alloy_core::World;
@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 /// adds ` {\n <field> : <type>,\n ... \n}` (the realFields loop; `model` supplies the field types).
 /// Returns None for shapes that are not ported (private/var sigs, subset sigs, var fields).
 // Java: Sig.explain
-fn sig_explain(s: &SigDecl, name: &str, model: Option<&Model>) -> Option<String> {
+fn sig_explain(s: &SigDecl, label: &str, name: &str, model: Option<&Model>, module: usize) -> Option<String> {
     let q = &s.quals;
     if q.is_private || q.var || matches!(s.extends, Some(SigExtends::In(_))) {
         return None;
@@ -34,12 +34,12 @@ fn sig_explain(s: &SigDecl, name: &str, model: Option<&Model>) -> Option<String>
         out.push_str("some ");
     }
     out.push_str("sig ");
-    out.push_str(name);
+    out.push_str(label);
     if s.fields.is_empty() {
         return Some(out);
     }
     let model = model?;
-    let sig_id = model.sigs.iter().position(|x| x.module == 0 && x.name == name)? as SigId;
+    let sig_id = model.sigs.iter().position(|x| x.module == module && x.name == name)? as SigId;
     let mut lines = Vec::new();
     for &f in &model.sigs[sig_id as usize].fields {
         let fd = &model.fields[f as usize];
@@ -52,6 +52,31 @@ fn sig_explain(s: &SigDecl, name: &str, model: Option<&Model>) -> Option<String>
     out.push_str(&lines.join(",\n"));
     out.push_str("\n}");
     Some(out)
+}
+
+/// Java: `Sig.explain()` of a sig declared in an opened module (`module` = index into `world.modules`). The label keeps
+/// the open's alias (`amemory/Memory`); field types print like the root's (`this/` stripped by `field_join_text`).
+fn sig_hover_in_module(world: &World, module: usize, name_span: Span) -> Value {
+    let Some(lm) = world.modules.get(module) else {
+        return Value::Null;
+    };
+    let Some((sig, i)) = sig_decl_of_name(&lm.module, name_span) else {
+        return Value::Null;
+    };
+    let Some(name) = sig.names.get(i) else {
+        return Value::Null;
+    };
+    let Ok(model) = sema::build(&world.modules) else {
+        return Value::Null;
+    };
+    let Some(sid) = model.sigs.iter().position(|x| x.module == module && x.name == *name) else {
+        return Value::Null;
+    };
+    let label = model.sigs[sid].label.replace("this/", "");
+    match sig_explain(sig, &label, name, Some(&model), module) {
+        Some(text) => md(&text),
+        None => Value::Null,
+    }
 }
 
 /// Java: `Func.explain()` of the root module's pred/fun declared at `name_span` (`func_explain_text`).
@@ -124,9 +149,16 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
         return Value::Null;
     };
     let pos = Loc { line: (line0 + 1) as i32, col: (char0 + 1) as i32 };
-    let Some(r) = resolve_at(&root.module, pos) else {
+    // Java: `find` resolves names through the opens (as `definition` does); only sigs are explained outside the root
+    let Some((module, r)) = resolve_in_world(&world.modules, 0, pos) else {
         return Value::Null;
     };
+    if module != 0 {
+        return match r.kind {
+            DeclKind::Sig => sig_hover_in_module(world, module, r.name_span),
+            _ => Value::Null,
+        };
+    }
     match r.kind {
         DeclKind::Sig => {}
         DeclKind::Field => return field_hover(world, r.name_span),
@@ -159,7 +191,7 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
             Err(_) => return Value::Null,
         }
     };
-    match sig_explain(sig, name, model.as_ref()) {
+    match sig_explain(sig, name, name, model.as_ref(), 0) {
         Some(text) => json!({"contents": {"kind": "markdown", "value": format!("```\n{text}\n```")}}),
         None => Value::Null,
     }

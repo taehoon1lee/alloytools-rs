@@ -489,3 +489,8 @@ Next: G5.4f fields (`Field.explain`, the largest hover gap: `addr : Book->Name->
 `Field.explain`: `private ` prefix, field name, ` : `, then the field's full type (owner sig first) via `Hier::explain`, `this/` stripped.
 Score: hover quick 311 -> 341/408; full 3280 -> 3816/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
 Next: G5.4f `let` variables / macros / opened-module hovers, or G5.4g references.
+
+## 2026-12-02 G5.4f-6 — hover for sigs of opened modules (alloy-lsp hover.rs, alloy-core resolve_in_world)
+Hover now resolves through the opens (`resolve_in_world`); a sig from an opened module explains as `sig amemory/Memory { data : {Addr->Data} }`.
+Score: hover quick 341 -> 353/408; full 3816 -> 3855/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: opened-module fields/preds (`pred amemory/init`), header-param sigs (`sig Data`), or G5.4g references.

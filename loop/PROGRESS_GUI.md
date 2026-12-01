@@ -213,3 +213,8 @@ Next: G3.3 x/y assignment (initial x per layer, 3 × `layout_xAssignment`, layer
 `layout_x_assignment` = Java `Graph.layout_xAssignment` (Block arena, `des`/`wt`, `(int)` truncation); `layout_positions` = initial X per layer, 3 refinement passes (layers > 1), Y from `layerPH`/`yJump`. `GraphNode` gains `x`/`y` (Java centerX/centerY). 3 hand-traced unit tests.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4 `relayout_edges` (straight/curved edges, self loops, arrow heads, label boxes) and `recalcBound`.
+
+## 2026-12-01 G3.4a — Curve (`curve.rs`)
+Port of `alloy4graph/Curve.java`: segments as `Rc<Cell<Cubic>>` so `join` shares segments like Java; `dup`, `line_to`, `cubic_to`, `bend_up/down`, `chop_start/end`, `get_x/get_y`, `get_x_at_y`, `divide`. 6 unit tests. No output change yet.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.4b `AvailableSpace` + `relayout_edges` (Graph.java:846, :942).

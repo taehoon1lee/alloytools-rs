@@ -5,6 +5,7 @@
 
 pub mod atoms;
 pub mod bounds;
+pub mod curve;
 pub mod dot;
 pub mod graph;
 pub mod layout;

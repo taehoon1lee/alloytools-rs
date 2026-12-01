@@ -515,3 +515,13 @@
 - (G5.4g-3) rename: Java `rename` = `module.find(pos)` then `expr.referenced()`: a null expr (no name at the position, e.g. the module name) throws NPE -> error -32603 `Internal error.`. A non-null builtin expr (e.g. `dom` in syncimpl#60) has no referenced(); its `pos.filename` is empty so the `parseEverything_fromFile` branch throws Err -> `showMessage` "Cannot rename symbol while there are errors" + null. Rust has no `find` port for builtins yet (open).
   Field label quirk: all names of `a, b, c: T` share the Decl span, so `find(referenced().pos())` answers the LAST field: rename of `Ain` edits the label of `Bout` (syncimpl#61). Mirrored in `rename.rs` `label_position`.
   Rename edits = distinct uses (`includeSelf=false`) then the label; compared as multisets by the harness.
+
+- (G5.4g-2) references/rename scan the directory: `Pos.equals` compares filename + x/y/x2/y2, so a target matches only the same file
+  AND span. Rust keys a module by `module_key(path)` (canonical path; `models/...` kept as is). Sibling files are read via
+  `comp_module` (their failing parse publishes diagnostics and is skipped for references, but aborts rename with the
+  "Cannot rename symbol while there are errors" warning, `continueOnError=false`). The document itself reuses the cached world.
+  Java's `posToLocation(libPos)` = `file:///D:/$alloy4$/models/<path>` (in-jar name, drive of the cwd); the harness normalizes
+  it to `file:///D:<lib>/<path>`, so references must emit that form, while definition/rename keep the temp-file uri.
+  Dir listing order: sorted case-insensitively (NTFS order), only matters for diagnostics order (judge compares multisets).
+  Open: a `module`/`open` path word targets `0:0-0:1` of the other file (syncimpl#55, stable_ringlead#55): Java's Pos quirk.
+

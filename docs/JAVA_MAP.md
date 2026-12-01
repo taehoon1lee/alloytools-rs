@@ -159,3 +159,13 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | Java | Rust |
 |---|---|
 | `AlloyTextDocumentService.rename` (single file, G5.4g-3) | `alloy-lsp/src/rename.rs` `rename`, `label_position`; `references.rs` `find_target` |
+
+## LSP (references, rename; G5.4g-1/2)
+| Java | Rust |
+|---|---|
+| `AlloyTextDocumentService.references` (target first, then each occurrence) | `crates/alloy-lsp/src/server.rs` `references` |
+| `findAllReferencesGlobally` over `alloyFilesInDir(dir)` (each file via `getCompModuleForFileUri`, `continueOnError`) | `crates/alloy-lsp/src/server.rs` `occurrences_globally`, `search_dir` |
+| `alloyFilesInDir` / `isAlloyMarkdownFile` | `crates/alloy-lsp/src/references.rs` `als_files_in_dir` |
+| `Pos.equals` (filename + span) for `referenced().pos()` | `crates/alloy-lsp/src/references.rs` `module_key`, `Target`, `occurrences` |
+| `posToLocation` of a library declaration (`file:///D:/$alloy4$/models/...`) | `crates/alloy-lsp/src/references.rs` `pos_uri` |
+| `AlloyTextDocumentService.rename` edits (`refs.distinct()` + label, grouped per file) | `crates/alloy-lsp/src/rename.rs` `changes`, `label_position`; `server.rs` `rename` |

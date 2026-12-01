@@ -79,14 +79,18 @@ pub fn definition(world: &World, uri: &str, text: &str, line0: i64, char0: i64) 
     };
     match resolve_in_world(&world.modules, 0, anchor) {
         Some((module, r)) => {
-            // Java: the declaration's `Pos.filename` -> file uri; the root module keeps the request uri
-            let target = match world.modules.get(module) {
-                Some(lm) if module != 0 => module_uri(&lm.path, &lm.source),
-                _ => uri.to_string(),
-            };
-            json!([{"uri": target, "range": range(r.decl_span.start, r.decl_span.end)}])
+            json!([{"uri": decl_uri(uri, world, module), "range": range(r.decl_span.start, r.decl_span.end)}])
         }
         None => json!([]),
+    }
+}
+
+/// Java: the declaration's `Pos.filename` -> file uri (`filePathToUri`); the root module (index 0) keeps the
+/// request uri, any other module is the file it was loaded from.
+pub fn decl_uri(root_uri: &str, world: &World, module: usize) -> String {
+    match world.modules.get(module) {
+        Some(lm) if module != 0 => module_uri(&lm.path, &lm.source),
+        _ => root_uri.to_string(),
     }
 }
 

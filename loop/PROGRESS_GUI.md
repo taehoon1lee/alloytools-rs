@@ -514,3 +514,9 @@ Next: G5.4g-2 sibling-file references, or G5.4f `ModuleReference` (open path wor
 `rename.rs`: distinct uses of the target in source order, then the target's name (Java `labelPos`); `Err` (no name at the position) = Java NPE = -32603 `Internal error.`; multi-name field label = the decl's last name (Java `find` quirk).
 Score: rename quick 0 -> 69/80; full 0 -> 676/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz/XML gates: see commit message. cargo test -p alloytools-rs-lsp green (16).
 Next: G5.4g-2 sibling-file references/rename (checkFixedSize#61 abstractMemory.als), or G5.4f leftovers (macros, ModuleReference, ExprConstant).
+
+## 2026-12-02 G5.4g-2 — sibling-file references and rename (alloy-lsp server.rs, references.rs, rename.rs, definition.rs)
+Java `findAllReferencesGlobally` over the directory: each `.als`/Alloy `.md` file goes through `comp_module`; a target matches by file key + declaration span; library targets use Java's `posToLocation` uri.
+Score: references quick 68 -> 71/80, rename quick 69 -> 72/80; full references 657 -> 674/794, rename 676 -> 691/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test -p alloytools-rs-lsp 17 green.
+Next: G5.4g-4 handshake visit order (1 step), then `module`/`open` path-word targets (syncimpl#55 expects sync.als 0:0-0:1), or G5.4h workspace/symbol.
+

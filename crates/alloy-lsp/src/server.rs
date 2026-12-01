@@ -8,15 +8,17 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
+use std::path::Path;
 use std::rc::Rc;
 
 use alloy_core::error::{AlloyError, ErrorKind, Pos};
-use alloy_core::syntax::Loc;
+use alloy_core::syntax::{Loc, Span};
 use alloy_core::World;
 use serde_json::{json, Value};
 
 use crate::rpc::{read_message, Out, METHOD_NOT_FOUND};
-use crate::uri::uri_to_path;
+use crate::references::{als_files_in_dir, location, module_key, occurrences, pos_uri, target_of, Target};
+use crate::uri::{path_to_uri, uri_to_path};
 
 /// `AlloyTextDocumentService` state.
 pub struct Server {
@@ -219,13 +221,26 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.references`. A parse error shows the warning and answers null (Java's
-    /// `catch (Err)`); otherwise `crate::references` (root module only, G5.4g-1).
+    /// `catch (Err)`); otherwise the target declaration first, then every occurrence in the directory.
     fn references(&mut self, params: &Value) -> Value {
         let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
         let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
         let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
-        match (self.comp_module(uri), self.file_contents.get(uri)) {
-            (Some(world), Some(text)) => crate::references::references(&world, uri, text, line, character),
+        match (self.comp_module(uri), self.file_contents.get(uri).cloned()) {
+            (Some(world), Some(text)) => {
+                let Some(anchor) = crate::definition::selection_anchor(&text, line, character) else {
+                    return json!([]);
+                };
+                let Some(target) = target_of(&world, anchor) else {
+                    return json!([]);
+                };
+                let mut out = vec![location(&pos_uri(uri, &world, target.module), target.span())];
+                // continueOnError = true: a file that fails to parse is skipped
+                for (file_uri, span) in self.occurrences_globally(uri, &world, &target, true).unwrap_or_default() {
+                    out.push(location(&file_uri, span));
+                }
+                Value::Array(out)
+            }
             (Some(_), None) => json!([]),
             (None, _) => {
                 self.show_warning("There are errors. Fix them first.");
@@ -235,21 +250,72 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.rename`: `getCompModuleForFileUri` failing is the `catch (Err)` warning
-    /// (answer null); a position that names nothing is Java's NullPointerException (internal error).
+    /// (answer null); a position that names nothing is Java's NullPointerException (internal error). A file of the
+    /// directory that fails to parse aborts the rename with the same warning (`continueOnError = false`).
     fn rename(&mut self, params: &Value) -> Result<Value, (i64, String)> {
         let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
         let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
         let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
         let new_name = params.get("newName").and_then(Value::as_str).unwrap_or("");
-        match (self.comp_module(uri), self.file_contents.get(uri)) {
-            (Some(world), Some(text)) => crate::rename::rename(&world, uri, text, line, character, new_name)
-                .map_err(|()| (crate::rpc::INTERNAL_ERROR, "Internal error.".to_string())),
-            (Some(_), None) => Err((crate::rpc::INTERNAL_ERROR, "Internal error.".to_string())),
+        let internal = || (crate::rpc::INTERNAL_ERROR, "Internal error.".to_string());
+        match (self.comp_module(uri), self.file_contents.get(uri).cloned()) {
+            (Some(world), Some(text)) => {
+                let anchor = crate::definition::selection_anchor(&text, line, character).ok_or_else(internal)?;
+                let target = target_of(&world, anchor).ok_or_else(internal)?;
+                let Ok(refs) = self.occurrences_globally(uri, &world, &target, false) else {
+                    self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
+                    return Ok(Value::Null);
+                };
+                let label_uri = crate::definition::decl_uri(uri, &world, target.module);
+                let label = (label_uri, crate::rename::label_position(&world, &target));
+                Ok(crate::rename::changes(&refs, label, new_name))
+            }
+            (Some(_), None) => Err(internal()),
             (None, _) => {
                 self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
                 Ok(Value::Null)
             }
         }
+    }
+
+    /// Java: `findAllReferencesGlobally` after the target is known: the occurrences of `target` in every `.als` /
+    /// Alloy `.md` file of the workspace directory (or of the document's folder), as (file uri, span). Each file is
+    /// read through `comp_module` (cache and diagnostics side effects); the document itself reuses `world`.
+    /// `Err(())` = a file failed to parse while `continue_on_error` is false (Java rethrows the `Err`).
+    fn occurrences_globally(
+        &mut self,
+        uri: &str,
+        world: &Rc<World>,
+        target: &Target,
+        continue_on_error: bool,
+    ) -> Result<Vec<(String, Span)>, ()> {
+        let Some(dir) = self.search_dir(uri) else {
+            return Ok(Vec::new());
+        };
+        let root_key = world.modules.first().map(|m| module_key(&m.path));
+        let mut out = Vec::new();
+        for path in als_files_in_dir(&dir) {
+            let child_uri = path_to_uri(&path);
+            let parsed = if root_key.as_deref() == Some(module_key(&path).as_str()) {
+                Some((uri.to_string(), Rc::clone(world)))
+            } else {
+                self.comp_module(&child_uri).map(|w| (child_uri, w))
+            };
+            match parsed {
+                Some((file_uri, w)) => out.extend(occurrences(&w, target).into_iter().map(|s| (file_uri.clone(), s))),
+                None if !continue_on_error => return Err(()),
+                None => {}
+            }
+        }
+        Ok(out)
+    }
+
+    /// Java: `this.directory != null ? this.directory : new File(path).getParent()`.
+    fn search_dir(&self, uri: &str) -> Option<String> {
+        self.directory.clone().or_else(|| {
+            let path = uri_to_path(uri)?;
+            Path::new(&path).parent().map(|p| p.to_string_lossy().into_owned())
+        })
     }
 
     /// Java: `client.showMessage(newMessageParams(text, MessageType.Warning))`.

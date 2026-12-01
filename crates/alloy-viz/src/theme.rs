@@ -495,6 +495,18 @@ impl VizTheme {
         if let Some(b) = get_bool(x, "hideSkolem") {
             self.hide_skolem = b;
         }
+        // Java: parseView -> now.setNodePalette(parseDotPalette(x, "nodetheme")); a null parse is ignored
+        // by VizState.setNodePalette, so only a known palette name changes the value.
+        if has(x, "nodetheme") {
+            if let Some(p) = DotPalette::parse(x.get_attribute("nodetheme")) {
+                self.node_palette = p;
+            }
+        }
+        if has(x, "edgetheme") {
+            if let Some(p) = DotPalette::parse(x.get_attribute("edgetheme")) {
+                self.edge_palette = p;
+            }
+        }
         for xml in x.children() {
             if xml.is("defaultnode") {
                 self.parse_node_viz(xml, None);

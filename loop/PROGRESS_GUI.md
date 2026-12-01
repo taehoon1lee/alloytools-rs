@@ -168,3 +168,8 @@ Next: G2.3d-b magic node shape + skolemColour (BOLD style, label after last `_`)
 `MagicColor.nodeShape` (FAMILIES, exact then closest-larger family, `assignNodeShape`) and `skolemColour` (BOLD style on every set, label after last `_`, stored in a new set-keyed label map `VizTheme::put_set_label`). Shared helpers `visible_user_types` and `partially_visible_user_top_level_types`.
 Score: model 789/789 | graph 436/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3d-c "every atom hidden" node and the `thm:` variant paths (thm graph 0/8 in quick); then DASHED default set style (`buffer#0` default) and edge label `adjs` (magic).
+
+## 2026-12-01 G2.3d-c1 — view palettes from thm (`theme.rs::parse_view`)
+`<view nodetheme=..>` / `edgetheme=..` now set the node/edge DotPalette (Java `parseView`, null parse ignored). Fixes the Yellow/Red colours of Martha/Standard thm files.
+Score: model 789/789 | graph 447/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test all green).
+Next: G2.3d-c2 (`<node color>` set colours in thm, "every atom hidden" node, thm node order).

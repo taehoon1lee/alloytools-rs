@@ -320,3 +320,8 @@ Next: G3.7d-b viz_cmd.rs nits (theme name after instance load, ErrorFatal for XM
 `viz_cmd::run_case` checks the theme name after `parseInstance` (Java order); XML read failures are `ErrorFatal` "Error reading the XML file: java.io.IOException: ..."; trailing empty `--project` items dropped (`java_split_comma`); panic fallback has `tool`, `case` and the stage reached (`STAGE`). `edgepath.rs` file-wide allow → two method-level allows; stale "not ported" comments in static_graph.rs fixed.
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
 Next: G3.8a display-list types + Artist port (draw level, `crates/alloy-viz/src/draw.rs`).
+
+## 2026-12-01 G3.8a — display-list types + Artist (draw.rs)
+`draw.rs`: `Artist` records `PaintOp{color, op}` in device coords (`s*x + m02`, translate updates m02 like AffineTransform); `set(DotStyle)` = Java BasicStroke rules; `draw_shape`/`draw_curve`/`draw_smoothly` port drawSmoothly; empty strings paint nothing. 6 unit tests.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.8b `GraphNode.draw` (GraphNode.java:472) shapes/labels.

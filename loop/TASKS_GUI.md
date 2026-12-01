@@ -129,7 +129,7 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
 ## G3.8 — draw level (what the visualizer paints; added 2026-12-01, see harness/SCHEMA_VIZ.md "draw")
 Port the painting half of alloy4graph into `crates/alloy-viz/src/draw.rs`: a renderer-neutral list of paint ops in
 device coordinates, exactly as the oracle records them, emitted as the `draw` section of `alloy-rs viz --json`.
-- [ ] G3.8a Display-list types + an `Artist` port: `translate`, `set(DotStyle, scale)` (BasicStroke widths/dashes as
+- [x] G3.8a (2026-12-01, `draw.rs`, 6 unit tests) Display-list types + an `Artist` port: `translate`, `set(DotStyle, scale)` (BasicStroke widths/dashes as
       f32 like Java), `setColor`, `setFont(bold)`, `drawString`, `drawCircle`/`fillCircle` (arcs), `drawLine`,
       `draw(Shape, fill)`, `draw(Curve)`, `drawSmoothly(Curve)`; Java2D path semantics: `Polygon` int coordinates,
       `GeneralPath` float coordinates, `CubicCurve2D` segments; device coordinates = scale × (translate + point).

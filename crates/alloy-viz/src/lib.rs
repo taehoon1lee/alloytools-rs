@@ -4,6 +4,7 @@
 //! the same crate serves the harness, the Tauri backend and a future WASM build.
 
 pub mod element;
+pub mod instance;
 pub mod model;
 pub mod relation;
 pub mod tuple;

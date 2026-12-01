@@ -55,7 +55,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `CORE/alloy4/Util.java` (slashComparator) | — | `crates/alloy-viz/src/util.rs` | ported (G1.2a): Java compareTo / compareToIgnoreCase on UTF-16 units |
 | `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | `src/element.rs` (Type, Atom), `src/relation.rs` (Element enum, Set, Relation), `src/tuple.rs` (Tuple), `src/util.rs` (`slash_comparator`) | G1.2a/b ported: AlloyType, AlloyAtom, AlloySet, AlloyRelation, AlloyTuple (compare/toString/project); theme-name branch pending (G1.6) |
 | `VIZ/AlloyModel.java` | 349 | `crates/alloy-viz/src/model.rs` | ported (G1.2c): sorted types/sets/relations (TreeSet dedup), hierarchy, subtype queries, lookups |
-| `VIZ/AlloyInstance.java` | 348 | — | atom2sets, rel2tuples (G1.2d) |
+| `VIZ/AlloyInstance.java` | 348 | `crates/alloy-viz/src/instance.rs` | ported (G1.2d): constructor filters, atom2sets/set2atoms/type2atoms/rel2tuples, accessors; `originalA4` not ported |
 | `VIZ/StaticInstanceReader.java` | 549 | — | XML (one state) → AlloyInstance; level `model` |
 | `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | — | projection over top-level types |
 | `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |

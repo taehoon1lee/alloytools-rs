@@ -29,3 +29,8 @@ Next: G1.2c AlloyModel (hierarchy, getSuperType, sorted sets) and AlloyInstance 
 univ dropped from hierarchy; getSuperType/topmost/sub/direct/isEqualOrSubtype and hasType/hasSet/hasRelation. 5 new unit tests (23 total).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate: no regressions; baseline updated).
 Next: G1.2d AlloyInstance (atom2sets, rel2tuples), then G1.3 instance XML reader.
+
+## 2026-12-01 G1.2d — AlloyInstance (atom2sets, set2atoms, type2atoms, rel2tuples)
+`instance.rs`: constructor filters as Java (atom type in model, sets in model and supertype-compatible, relation in model, tuple arity and column subtype checks), TreeMap replace-on-equal for atom2sets, accessors. 3 new unit tests (26 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.3 instance side of the XML (`A4SolutionReader` → sigs, atoms, fields/skolems tuples) feeding AlloyInstance.

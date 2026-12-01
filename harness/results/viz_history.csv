@@ -62,3 +62,4 @@ time,rev,scope,cases,model,graph,layout,rust_s,regressions
 2026-12-01T17:37:45,fd2ff71,partial,225,211,0,0,10.11,0
 2026-12-01T17:38:04,fd2ff71,full,789,211,0,0,41.86,0
 2026-12-01T17:40:22,fd2ff71,full,789,211,0,0,741.83,0
+2026-12-01T17:40:53,bc01c71,full,789,211,0,0,35.19,0

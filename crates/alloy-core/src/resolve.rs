@@ -6,8 +6,10 @@
 //! done by `CompModule.resolveAll`. Scope rules implemented here: locals (quantifier/comprehension
 //! declarations, `let`, function and predicate parameters) shadow global names; globals are the sigs,
 //! fields, functions, predicates, macros and assertions declared in the root module.
-//! Not yet: names from `open`ed modules, enum values, macro parameters (they resolve to nothing).
+//! Names of the direct `open`s are resolved by `resolve_in_world` (unqualified, and `alias/name`).
+//! Not yet: enum values, module header parameters (no spans in the AST), macro parameters (they resolve to nothing).
 
+use crate::loader::LoadedModule;
 use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, SigDecl, Span, SigExtends};
 
 /// What a name refers to (subset of Java `Sig`/`Field`/`Func`/`Macro`/`Assert`/`ExprVar` classes).
@@ -34,15 +36,16 @@ pub struct Resolved {
     pub decl_span: Span,
 }
 
-/// Global declarations of the root module in source order: (name, kind, name span, declaration span).
+/// Global declarations in source order: (name, kind, name span, declaration span, module index).
 struct Globals {
-    entries: Vec<(String, DeclKind, Span, Span)>,
+    entries: Vec<(String, DeclKind, Span, Span, usize)>,
 }
 
 impl Globals {
     /// Java precedence when several globals share a name is not modelled; sigs win over fields,
     /// fields over functions, and so on. Within one kind the first declaration wins.
-    fn lookup(&self, name: &str) -> Option<Resolved> {
+    /// `only`: restrict to the declarations of one module (qualified `alias/name`).
+    fn lookup(&self, name: &str, only: Option<usize>) -> Option<(usize, Resolved)> {
         let rank = |k: DeclKind| match k {
             DeclKind::Sig => 0,
             DeclKind::Field => 1,
@@ -51,20 +54,23 @@ impl Globals {
             DeclKind::Assert => 4,
             DeclKind::Local => 5,
         };
-        let mut best: Option<(u8, Resolved)> = None;
-        for (n, k, sp, decl) in &self.entries {
+        let mut best: Option<(u8, usize, Resolved)> = None;
+        for (n, k, sp, decl, module) in &self.entries {
+            if only.map_or(false, |t| t != *module) {
+                continue;
+            }
             // Java: macro invocations (`overlap[a, b]`) are expanded before name resolution, so they have no referenced()
             if *k == DeclKind::Macro {
                 continue;
             }
             if n == name {
                 let r = rank(*k);
-                if best.map_or(true, |(b, _)| r < b) {
-                    best = Some((r, Resolved { kind: *k, name_span: *sp, decl_span: *decl }));
+                if best.map_or(true, |(b, _, _)| r < b) {
+                    best = Some((r, *module, Resolved { kind: *k, name_span: *sp, decl_span: *decl }));
                 }
             }
         }
-        best.map(|(_, r)| r)
+        best.map(|(_, m, r)| (m, r))
     }
 }
 
@@ -74,8 +80,32 @@ type Env = Vec<(String, Option<Span>)>;
 /// The declaration of the innermost `Name` expression of `m` that contains `pos` (1-based Java `Pos`).
 /// `None` if no name is at `pos`, or the name is not declared in the root module.
 pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
-    let globals = collect_globals(m);
-    let mut w = Walker { pos, globals: &globals, env: Vec::new(), found: None, done: false };
+    let globals = collect_globals(m, 0);
+    resolve_walk(m, &globals, &[], pos).map(|(_, r)| r)
+}
+
+/// `resolve_at` for `modules[root]` with the names of the modules it `open`s in scope (Java: the root's
+/// declarations first, then each direct open's declarations; an opened module's own opens are not in scope).
+/// Returns the index into `modules` of the module that declares the name, with the declaration.
+pub fn resolve_in_world(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<(usize, Resolved)> {
+    let lm = modules.get(root)?;
+    let mut globals = collect_globals(&lm.module, root);
+    // Explicit opens before the implicit `open util/integer` (whose `next` would otherwise win; Java answers the
+    // explicit module for `t1.next` under `open util/ordering [Time] as timeOrder`)
+    let explicit = lm.opens.iter().filter(|o| o.paragraph.is_some());
+    let implicit = lm.opens.iter().filter(|o| o.paragraph.is_none());
+    for o in explicit.chain(implicit) {
+        if let Some(opened) = modules.get(o.target) {
+            globals.entries.extend(collect_globals(&opened.module, o.target).entries);
+        }
+    }
+    // Java: `alias/name` names the declarations of the module opened under that alias
+    let aliases: Vec<(String, usize)> = lm.opens.iter().map(|o| (o.alias.clone(), o.target)).collect();
+    resolve_walk(&lm.module, &globals, &aliases, pos)
+}
+
+fn resolve_walk(m: &Module, globals: &Globals, aliases: &[(String, usize)], pos: Loc) -> Option<(usize, Resolved)> {
+    let mut w = Walker { pos, globals, aliases, env: Vec::new(), found: None, done: false };
     for p in &m.paragraphs {
         if w.done {
             break;
@@ -100,7 +130,7 @@ pub fn sig_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, usize)
     None
 }
 
-fn collect_globals(m: &Module) -> Globals {
+fn collect_globals(m: &Module, module: usize) -> Globals {
     let mut entries = Vec::new();
     for p in &m.paragraphs {
         match p {
@@ -130,7 +160,7 @@ fn collect_globals(m: &Module) -> Globals {
             Paragraph::Open(_) | Paragraph::Enum(_) | Paragraph::Fact(_) | Paragraph::Command(_) => {}
         }
     }
-    Globals { entries }
+    Globals { entries: entries.into_iter().map(|(n, k, s, d)| (n, k, s, d, module)).collect() }
 }
 
 /// Java: `Func.pos` = `pred`/`fun` keyword .. body end.
@@ -150,8 +180,10 @@ fn push_decl_names(entries: &mut Vec<(String, DeclKind, Span, Span)>, d: &Decl, 
 struct Walker<'g> {
     pos: Loc,
     globals: &'g Globals,
+    /// Direct opens: (alias, module index) for qualified names.
+    aliases: &'g [(String, usize)],
     env: Env,
-    found: Option<Resolved>,
+    found: Option<(usize, Resolved)>,
     /// Set once the name at `pos` was reached (its result is in `found`, possibly `None`).
     done: bool,
 }
@@ -288,20 +320,25 @@ impl Walker<'_> {
         }
     }
 
-    /// Java: a bare name is a local if one is in scope, otherwise a root-module declaration.
-    /// `this/` and `@` prefixes are dropped; any other qualified name (`util/ordering`) is not resolved here.
-    fn resolve(&self, raw: &str) -> Option<Resolved> {
+    /// Java: a bare name is a local if one is in scope, otherwise a declaration of the module or of its direct opens.
+    /// `this/` and `@` prefixes are dropped; `alias/name` looks in the module opened as `alias`; other qualified names
+    /// (`util/ordering`) are not resolved here.
+    fn resolve(&self, raw: &str) -> Option<(usize, Resolved)> {
         let mut n = raw.strip_prefix('@').unwrap_or(raw);
         n = n.strip_prefix("this/").unwrap_or(n);
-        if n.contains('/') {
-            return None;
+        if let Some((prefix, rest)) = n.split_once('/') {
+            if rest.contains('/') {
+                return None;
+            }
+            let (_, target) = self.aliases.iter().find(|(a, _)| a == prefix)?;
+            return self.globals.lookup(rest, Some(*target));
         }
         for (name, sp) in self.env.iter().rev() {
             if name == n {
-                return sp.map(|s| Resolved { kind: DeclKind::Local, name_span: s, decl_span: s });
+                return sp.map(|s| (0, Resolved { kind: DeclKind::Local, name_span: s, decl_span: s }));
             }
         }
-        self.globals.lookup(n)
+        self.globals.lookup(n, None)
     }
 }
 
@@ -349,3 +386,26 @@ sig In in Name {}
         assert_eq!(at(src, 3, 9), None);
     }
 }
+
+#[cfg(test)]
+mod opened_tests {
+    use super::*;
+
+    #[test]
+    fn resolves_names_of_direct_opens_unqualified_and_by_alias() {
+        // `o/first` (line 3, col 15) is `first` of util/ordering, opened as `o`; `A.next` finds its `next`
+        let src = "open util/ordering[A] as o
+sig A {}
+fact { some o/first and some A.next }
+";
+        let mods = crate::loader::load_root_source(std::path::Path::new("t.als"), src).unwrap();
+        let (m, r) = resolve_in_world(&mods, 0, Loc { line: 3, col: 15 }).expect("o/first resolves");
+        assert_eq!(r.kind, DeclKind::Fun);
+        assert_eq!(mods[m].path, "models/util/ordering.als");
+        let (m2, r2) = resolve_in_world(&mods, 0, Loc { line: 3, col: 32 }).expect("A.next resolves");
+        assert_eq!((m2, r2.kind), (m, DeclKind::Fun));
+        // the root's own sig still resolves to the root module
+        assert_eq!(resolve_in_world(&mods, 0, Loc { line: 3, col: 30 }).map(|(m, r)| (m, r.kind)), Some((0, DeclKind::Sig)));
+    }
+}
+

@@ -449,3 +449,8 @@ Next: G5.4f-2 hover for sigs with fields and fields/funs (type printing via Type
 `expected 'sig'`, `expected expression`, `expected '|' or '{'`, quantifier and `/` name sites now call `err_expected` with honest token sets (`SIG_START`, `EXPR_START`), so diagnostics read "There are N possible tokens that can appear here:" like Java.
 Score: diagnostics 136 -> 181/185 quick (diag_exact 76 -> 88/185); full diagnostics 1905/1933; hover/definition unchanged. LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green. lsp_best.json updated.
 Next: G5.4e-3 definition into opened library modules (largest definition failure), or G5.4g references.
+
+## 2026-12-02 G5.4e-3 — definition into opened modules (alloy-core resolve.rs, alloy-lsp definition.rs)
+`resolve_in_world(modules, root, pos)`: root declarations, then direct opens (explicit before implicit `util/integer`); `alias/name` resolves inside the module opened as `alias`. Answer uri = declaring module: root keeps the request uri, embedded `models/...` written under `<temp>/alloy-tmp/`, sibling files by path.
+Score: definition quick 350 -> 378/408; full 3942 -> 4102/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: G5.4e-3b module header parameter spans (`Data` in `checkFixedSize [Addr, Data]`), then G5.4e-3c (`open` path word quirk) or G5.4g references.

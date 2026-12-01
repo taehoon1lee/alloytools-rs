@@ -1,7 +1,7 @@
 //! Port of `AlloyTextDocumentService.definition` and the word selection it uses
 //! (`getCurrentWordSelectionAsPos`, `getCurrentWordSelection`, `inWord` from OurSyntaxWidget).
 
-use alloy_core::resolve::resolve_at;
+use alloy_core::resolve::resolve_in_world;
 use alloy_core::syntax::Loc;
 use alloy_core::World;
 use serde_json::{json, Value};
@@ -77,13 +77,34 @@ pub fn definition(world: &World, uri: &str, text: &str, line0: i64, char0: i64) 
     let Some(anchor) = selection_anchor(text, line0, char0) else {
         return json!([]);
     };
-    let Some(root) = world.modules.first() else {
-        return json!([]);
-    };
-    match resolve_at(&root.module, anchor) {
-        Some(r) => json!([{"uri": uri, "range": range(r.decl_span.start, r.decl_span.end)}]),
+    match resolve_in_world(&world.modules, 0, anchor) {
+        Some((module, r)) => {
+            // Java: the declaration's `Pos.filename` -> file uri; the root module keeps the request uri
+            let target = match world.modules.get(module) {
+                Some(lm) if module != 0 => module_uri(&lm.path, &lm.source),
+                _ => uri.to_string(),
+            };
+            json!([{"uri": target, "range": range(r.decl_span.start, r.decl_span.end)}])
+        }
         None => json!([]),
     }
+}
+
+/// File uri of a module loaded for `open`. Embedded library modules (`models/<path>.als`) are written under the
+/// temp folder (`alloy-tmp/models/...`, standing in for Java's alloy home) so an editor can open them; any other
+/// module is the file it was loaded from. Write failures are ignored: the uri is still the answer.
+fn module_uri(path: &str, source: &str) -> String {
+    if path.starts_with("models/") {
+        let file = std::env::temp_dir().join("alloy-tmp").join(path);
+        if std::fs::read_to_string(&file).map_or(true, |old| old != source) {
+            if let Some(dir) = file.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&file, source);
+        }
+        return crate::uri::path_to_uri(&file.to_string_lossy());
+    }
+    crate::uri::path_to_uri(path)
 }
 
 #[cfg(test)]

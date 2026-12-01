@@ -225,6 +225,9 @@
   `name : <type.join(f.type)>` with `->`-joined columns (needs type inference, not ported), funs print `fun f/g ⟶ {...}`. Java hover pos is raw
   (no word selection); Rust uses Loc{line0+1, char0+1} (UTF-16 column not converted).
 - (G5.4d leftovers) generic `err(msg)` syntax texts need CUP's LALR expected-token lists; still blocked on G5.4k.
+- (G5.4e-3) Java answers library definitions under `<temp>/alloy-tmp-<user>/models/util/ordering.als`; the harness normalizes any file uri whose path has `/models/`, so Rust writes the embedded text to `<temp>/alloy-tmp/models/...`.
+  Name scope: root decls, then direct opens only (not an opened module's own opens). Unqualified names of an `open m [..] as a` still resolve (Java answers `t1.next` to ordering), and the implicit `open util/integer` must come AFTER the explicit opens: integer declares its own `fun next`.
+  Qualified `alias/name` (`amemory/Memory`) looks only in the module opened as `alias`. Still missing: module header parameters (`[Addr, Data]`: no spans in the AST).
 
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,

@@ -213,6 +213,10 @@
   Java sends `alloy/commandsListResult` even when the parse fails (empty list). Leftover commands failures: Java rejects
   `models/ietf-rfcs/rfc7617-BasicAuth/basic-auth` and `integer` under resolution mode 2 (no commands), Rust parses them.
 
+- Expr spans (G5.4e-0): only primary expressions (names, consts, parens, `{...}` via the primary path) have an exact
+  `Expr.span`; binary/unary/join nodes keep `loc..loc`, so `name_at` only finds names. `alloy-translate` gui_macros test
+  `tuples_of_relation_function_match_its_sig_atoms` failed once in a full `cargo test` and passed on 4 reruns: treat as flaky, not caused by spans.
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

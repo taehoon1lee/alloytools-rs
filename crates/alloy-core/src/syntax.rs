@@ -352,6 +352,9 @@ pub struct LetBind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Expr {
     pub loc: Loc,
+    /// Source range (Java `Pos` x..x2). Primary expressions get their exact end from the parser;
+    /// other forms keep `loc..loc` (G5.4e).
+    pub span: Span,
     pub kind: ExprKind,
 }
 
@@ -383,7 +386,94 @@ pub enum ExprKind {
 
 impl Expr {
     pub fn new(loc: Loc, kind: ExprKind) -> Self {
-        Expr { loc, kind }
+        Expr { loc, span: Span { start: loc, end: loc }, kind }
+    }
+}
+
+/// Innermost `Name` expression of `m` whose span contains `pos` (start inclusive, end exclusive).
+/// Java: `CompModule.find(pos)` restricted to name references; the walk visits every expression
+/// container of the module (sig fields and facts, preds/funs, asserts, macros, command blocks).
+pub fn name_at<'m>(m: &'m Module, pos: Loc) -> Option<&'m Expr> {
+    let mut found: Option<&'m Expr> = None;
+    let mut visit = |e: &'m Expr| {
+        if matches!(e.kind, ExprKind::Name(_)) && contains(e.span, pos) {
+            found = Some(e);
+        }
+    };
+    for p in &m.paragraphs {
+        match p {
+            Paragraph::Sig(s) => {
+                for d in &s.fields {
+                    all_exprs(std::slice::from_ref(&d.expr), &mut visit);
+                }
+                match &s.extends {
+                    Some(SigExtends::Extends(e)) => all_exprs(std::slice::from_ref(e), &mut visit),
+                    Some(SigExtends::In(v)) | Some(SigExtends::Equal(v)) => all_exprs(v, &mut visit),
+                    None => {}
+                }
+                if let Some(f) = &s.appended_fact {
+                    all_exprs(f, &mut visit);
+                }
+            }
+            Paragraph::Fact(f) => all_exprs(&f.body, &mut visit),
+            Paragraph::Pred(f) | Paragraph::Fun(f) => {
+                for d in &f.params {
+                    all_exprs(std::slice::from_ref(&d.expr), &mut visit);
+                }
+                if let Some(r) = &f.ret {
+                    all_exprs(std::slice::from_ref(r), &mut visit);
+                }
+                all_exprs(std::slice::from_ref(&f.body), &mut visit);
+            }
+            Paragraph::Assert(a) => all_exprs(&a.body, &mut visit),
+            Paragraph::Macro(mc) => all_exprs(std::slice::from_ref(&mc.body), &mut visit),
+            Paragraph::Command(c) => {
+                if let CommandTarget::Block(v) = &c.target {
+                    all_exprs(v, &mut visit);
+                }
+            }
+            Paragraph::Open(_) | Paragraph::Enum(_) => {}
+        }
+    }
+    found
+}
+
+fn contains(s: Span, p: Loc) -> bool {
+    let at = |l: Loc| (l.line, l.col);
+    at(s.start) <= at(p) && at(p) < at(s.end)
+}
+
+/// Depth-first, pre-order walk over `items` and all their sub-expressions (declarations included).
+fn all_exprs<'a>(items: &'a [Expr], visit: &mut impl FnMut(&'a Expr)) {
+    let mut stack: Vec<&'a Expr> = items.iter().rev().collect();
+    while let Some(e) = stack.pop() {
+        visit(e);
+        match &e.kind {
+            ExprKind::Unary(_, a) | ExprKind::Paren(a) => stack.push(a),
+            ExprKind::Binary(_, a, b) => {
+                stack.push(b);
+                stack.push(a);
+            }
+            ExprKind::BoxJoin(a, args) => {
+                stack.extend(args.iter().rev());
+                stack.push(a);
+            }
+            ExprKind::Quant(_, decls, body) | ExprKind::Compr(decls, body) => {
+                stack.push(body);
+                stack.extend(decls.iter().rev().map(|d| &d.expr));
+            }
+            ExprKind::Let(binds, body) => {
+                stack.push(body);
+                stack.extend(binds.iter().rev().map(|b| &b.expr));
+            }
+            ExprKind::IfElse(a, b, c) => {
+                stack.push(c);
+                stack.push(b);
+                stack.push(a);
+            }
+            ExprKind::Block(v) => stack.extend(v.iter().rev()),
+            ExprKind::Name(_) | ExprKind::Const(_) | ExprKind::Num(_) | ExprKind::Str(_) => {}
+        }
     }
 }
 

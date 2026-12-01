@@ -411,3 +411,9 @@ Next: G5.4k CUP expected-token text is the blocker for diagnostics (0/1933); oth
 `module_side_effects` (hover, definition), `references`/`rename` answer null + `window/showMessage` warning on a parse error (Java `catch (Err)`); answers themselves still TODO (G5.4e-g, G5.4f).
 Score: diagnostics notes-length failures 74 -> 0 (only CUP message text left, 108 steps = G5.4k); hover 130/408, definition 130/408 on quick (unchanged, no regressions in lsp gate, lsp gate exit 0). LSP gate exit 0; CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green; no new warnings.
 Next: G5.4e definition (`CompModule.find(pos)` over `visitExpressionsResilient`, needs expression spans in alloy-core).
+
+## 2026-12-02 G5.4e-0 — expression spans + name lookup (alloy-core syntax.rs, parser.rs, loader.rs)
+`Expr.span` (primary expressions get the exact end from `prev_end`); `syntax::name_at(module, pos)` = innermost `Name` containing the position, walking every expression container. Unit test `name_at_finds_innermost_name_span`.
+Score: unchanged — lsp quick 15/20 symbols 17/20 commands 57/60 hover 130/408 definition 130/408 (no judged category moves; this is the prerequisite for G5.4e-1/-2).
+Gates: LSP exit 0; CLI exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green (one flaky gui_macros test seen once, passes on reruns).
+Next: G5.4e-1 link a name reference to its declaration (sema), then G5.4e-2 definition answer.

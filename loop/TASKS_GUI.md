@@ -217,10 +217,14 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 - [ ] G5.4d (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
       the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
       is masked in this category (`diag_exact` is the stretch goal, G5.4k).
-- [ ] G5.4e definition: `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
+- [ ] G5.4e definition (split; G5.4e-0 done 2026-12-02): `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
       contains the position, preferring expressions with `referenced() != null`), `Expr.referenced()` for
       sig/field/func/var/macro references, `getCurrentWordSelectionAsPos`, target = `referenced().pos()`; library
       targets need a file URI (`filePathResolved`: write the embedded `util/*.als` under a cache dir, see SCHEMA_LSP).
+  - [x] G5.4e-0 (2026-12-02) expression spans: `Expr.span` (primary exprs get exact end in `parser.rs`), `syntax::name_at(module, pos)`
+    = innermost `Name` whose span contains the position (walk over all paragraphs). Unit test `name_at_finds_innermost_name_span`. No judged category moves.
+  - [ ] G5.4e-1 link a name reference to its declaration (sema: Name -> Sym -> sig/field/func/macro decl pos + label span); unit test.
+  - [ ] G5.4e-2 `textDocument/definition` answer: `getCurrentWordSelectionAsPos` -> `name_at` -> `Location` of the target (same module first; library targets via `filePathResolved`).
 - [ ] G5.4f hover: `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...

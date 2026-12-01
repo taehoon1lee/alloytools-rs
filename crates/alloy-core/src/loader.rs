@@ -370,7 +370,7 @@ fn load_one(
 pub fn open_args(m: &Module, k: usize) -> Option<(Loc, Vec<Expr>)> {
     match m.paragraphs.get(k)? {
         Paragraph::Open(o) => Some((o.loc, o.args.clone())),
-        Paragraph::Enum(e) => Some((e.loc, vec![Expr { loc: e.loc, kind: ExprKind::Name(format!("this/{}", e.name)) }])),
+        Paragraph::Enum(e) => Some((e.loc, vec![Expr::new(e.loc, ExprKind::Name(format!("this/{}", e.name)))])),
         _ => None,
     }
 }

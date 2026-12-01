@@ -628,7 +628,10 @@ impl Parser {
             }
             _ => return self.err("expected expression"),
         };
-        Ok(Expr::new(loc, kind))
+        // Primary expressions get their exact source range (Java `Pos.merge` of the production's tokens).
+        let mut e = Expr::new(loc, kind);
+        e.span.end = self.prev_end();
+        Ok(e)
     }
 
     /// `pred/totalOrder [`
@@ -2085,5 +2088,23 @@ fun f: univ { univ }
             Paragraph::Fun(f) => assert_eq!(f.end, Loc { line: 4, col: 21 }),
             other => panic!("{other:?}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod name_at_tests {
+    use crate::syntax::{name_at, ExprKind, Loc};
+
+    #[test]
+    fn name_at_finds_innermost_name_span() {
+        let m = super::parse_module("t.als", "sig A { f: set B }\nfact { all x: A | x.f in A }\n").unwrap();
+        let name = |line, col| name_at(&m, Loc { line, col }).map(|e| e.kind.clone());
+        // `fact { all x: A | x.f in A }`: `x` at col 19, `f` at col 21, the space at col 22.
+        assert_eq!(name(2, 19), Some(ExprKind::Name("x".into())));
+        assert_eq!(name(2, 21), Some(ExprKind::Name("f".into())));
+        assert_eq!(name(2, 22), None);
+        // exclusive end: the `A` at col 26 is the last column of its name, col 27 is past it
+        assert_eq!(name(2, 26), Some(ExprKind::Name("A".into())));
+        assert_eq!(name(2, 27), None);
     }
 }

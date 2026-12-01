@@ -550,6 +550,13 @@ impl Typer<'_> {
 /// union of the candidates' own types (`ExprUnary.resolve`), so every candidate that has a tuple matches, and two or
 /// more of them with the smallest weight make the name ambiguous. Other positions need the parent's relevant type
 /// and are not checked here.
+/// Return type of every function, typed like `returnDecl.type()` (`None` for predicates and untypable returns).
+/// Java: `Func.call().type()`, which `A4SolutionWriter.writeInstance` tests with `hasTuple()`.
+pub fn func_return_types(model: &Model) -> Vec<Option<JType>> {
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    (0..model.funcs.len()).map(|f| t.ret(f as FuncId)).collect()
+}
+
 pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(), AlloyError> {
     let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
     for (pos, cands) in &model.set_operand_names {

@@ -9,6 +9,7 @@
 //! Single pure-MIT pipeline: Alloy -> Pardinus AST (`exact`) -> `pardinus` Boolean circuit / CNF -> `batsat`.
 
 pub mod eval;
+pub mod gui_macros;
 pub mod exact;
 pub mod xml;
 pub use eval::{

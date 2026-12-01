@@ -278,3 +278,8 @@ Next: G4.1 `--gui-macros` zero-argument user functions as `$name` skolems in the
 Checked Java `writeInstance`/`writeExpr`/`getAllReachableUserDefinedFunc` and the Rust evaluator (`eval::TraceEnv::from_instance`, `eval_expr`). G4.1 is too big for one iteration, so it is split into G4.1a–d in TASKS_GUI.md; findings in NOTES "GUI / visualizer".
 Score: unchanged (model 789/789 | graph 789/789 | layout 789/789).
 Next: G4.1a `gui_macro_funcs` candidate list with unit tests.
+
+## 2026-12-01 G4.1a — candidate list (`crates/alloy-translate/src/gui_macros.rs`)
+`gui_macro_funcs(modules, model)` = `writeInstance` filter over `getAllReachableUserDefinedFunc` (`getHelper` order: root, then opens depth-first, each module once; `util/integer` skipped). Keeps `nparams==0` and return type `hasTuple()` (new `jtype::func_return_types`); label `$` + stripped name; `is_private`. 3 unit tests.
+Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no XML output change yet).
+Next: G4.1b per-state tuples for each candidate (`TraceEnv::from_instance` + `eval_expr`, Java `writeExpr`).

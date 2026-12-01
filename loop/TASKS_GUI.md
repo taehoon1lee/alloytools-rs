@@ -107,7 +107,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
       Check with `python tools/xml_check/run_all.py` (must stay 215/215). (Split 2026-12-01; too big for one iteration.)
-  - [ ] G4.1a Candidate list: `gui_macro_funcs(model)` = `getAllReachableUserDefinedFunc()` order (reachable modules,
+  - [x] G4.1a (2026-12-01, `alloy-translate/src/gui_macros.rs`, 3 unit tests) Candidate list: `gui_macro_funcs(model)` = `getAllReachableUserDefinedFunc()` order (reachable modules,
         skip `util/integer`, per-module `funcs` in LinkedHashMap insertion order) filtered by `count()==0` and return
         type `hasTuple()`; label: strip leading `$`, prefix `$`; `private` flag from `isPrivate`. Unit tests only.
         Needs: module order (`alloy_core::World.modules`, `Func.module`), `hasTuple` on the return type.

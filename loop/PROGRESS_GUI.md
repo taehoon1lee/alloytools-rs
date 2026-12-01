@@ -463,3 +463,8 @@ Next: G5.4e-3c (`open util/ordering` path-word quirk), or G5.4e-4 / G5.4g refere
 ## 2026-12-02 G5.4e-3c — open path words in definition (no commit, reverted)
 Java answers `open` path words with the opened file at 0:0-0:1 (ringlead: definition 24/24 quick). But checkFixedSize's second open answers nothing, and single-open variants depend on the rest of the file, so the naive rule (full definition 4151 -> 4192) regresses checkFixedSize#34 and fails the LSP gate. Code reverted; evidence + next step in loop/NOTES.md (LSP).
 Score unchanged: definition quick 380/408 (lsp_best.json untouched). Next: find Java's rule in CompUtil.parseEverything's open loop, or move to G5.4e-4 / G5.4g.
+
+## 2026-12-02 G5.4e-3c — re-read of the open path-word quirk (no commit, no code change)
+Read Java `CompModule.visitExpressionsResilient`/`find`, `CompUtil.parseRecursively` (setResolvedFilePath) and `addOpen` alias keying; ruled out sig-visit exception and duplicate aliases as causes (details in loop/NOTES.md LSP).
+Score unchanged: definition quick 380/408, full 4151/4444. lsp_best.json untouched.
+Next: scratch Java probe of `CompModule.find` on checkFixedSize line 3 (tmp/, not harness), then the naive rule or G5.4e-4.

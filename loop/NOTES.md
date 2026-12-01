@@ -459,3 +459,17 @@
 - (G5.4d-4) Diagnostics category compares only "There are # possible tokens...:
 #" (count and tokens masked), so any non-empty CUP-format list passes; Java's empty set gives "" (`cup_syntax_message`). The exact token lists are the remaining `diag_exact` gap (G5.4k). CLI goldens do not contain syntax texts, so parser message text is free to change.
 - (G5.4e-3b) Header params of the root module answer the header name (Java sig of the param, decl = name span). Opened modules' params are NOT in the opener's scope.
+
+- (G5.4e-3c, re-read 2026-12-02, no code change) Java facts that narrow the `open` quirk:
+  - `CompModule.visitExpressionsResilient` (CompModule.java:2578) visits sigs first WITHOUT `tryIgnore` around `s.accept`, then
+    `opens.values()` expressions `[name, args..., alias]` each under `tryIgnore`. `find` (2647) skips `Pos.UNKNOWN`, keeps the
+    narrowest expr containing pos; a candidate with `referenced()!=null` always beats a holder with `referenced()==null`.
+  - `CompUtil.parseRecursively` (CompUtil.java:277) calls `setResolvedFilePath(cp)` on `expressions.get(0)` (the name ExprVar)
+    for EVERY open before recursing, so the module name always gets a ModuleReference. `opens` is a LinkedHashMap keyed by alias
+    (CompModule.java:226, 1363); checkFixedSize's aliases are distinct (`fmemory`, `amemory`), so duplicate-alias is ruled out.
+  - A sig-visit exception is ruled out too: it would hit every position, but checkFixedSize line 2 answers.
+  - So for line 3 `find` must return some other expr (or null) whose referenced() is null, meaning the name ExprVar was either
+    skipped (`pos` UNKNOWN / not containing pos) or beaten. Not yet known which.
+  Next step (concrete): write a scratch Java class under `tmp/` (NOT in harness/), compile against
+  `reference/bin/org.alloytools.alloy.dist.jar`, call `CompUtil.parseEverything_fromFile` on checkFixedSize.als and print
+  `root.find(new Pos(file, 3, col, 3, col))` (+ its class, pos, referenced()) for cols 20 and 45 of line 3; then decide the rule.

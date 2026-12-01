@@ -32,7 +32,7 @@ impl AtomTable {
 
     /// Java `atom2sets.put(at, new LinkedHashSet<AlloySet>()); string2atom.put(label, at);`
     // Java: StaticInstanceReader.atoms (the two puts)
-    fn put_atom(&mut self, at: AlloyAtom, label: &str) {
+    pub fn put_atom(&mut self, at: AlloyAtom, label: &str) {
         match self.atom_pos.get(&at) {
             Some(&pos) => self.atom2sets[pos].1.clear(),
             None => {

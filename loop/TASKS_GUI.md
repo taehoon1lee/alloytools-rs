@@ -34,7 +34,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       `ts.size()==1` unnumbered rule, `atom2sets`/`string2atom`, `nonempty` over trace states). Open: `String` builtin atoms (Java calls
       `atoms` for `Sig.STRING` too), `nonempty_types` not yet merged into `AlloyElement`.
 - [x] G1.4b-2 `sets.rs` `setOrRel` (one AlloySet per single-column product, one AlloyRelation per multi-column product, `atom2sets` fill, nonempty; `makeSet`/`makeRel`; `Util.tail` added to util.rs).
-- [ ] G1.4b-3 Int/seq atoms loop and sig/sigMETA; then wire `viz_cmd.rs`. Original G1.4b text: atoms/sets/relations half of `StaticInstanceReader` (`sig2atom`, `atoms()`, `setOrRel`, Int loop) on top of G1.3 + G1.4a: `sig`/`sigMETA` (types, `exts`/`mems`, the
+- [x] G1.4b-3a non-meta driver (`static_reader.rs::read_non_meta`): Int/seq atoms loop, sig types, top-level atoms, subset sets, fields, skolems. (4 unit tests)
+- [ ] G1.4b-3b meta branch (`sigMETA`, meta sets, `exts`/`mems`/`ins`/`eqs` tail, builtin-atom pruning) on top of 3a; then wire `viz_cmd.rs`. Original G1.4b text: atoms/sets/relations half of `StaticInstanceReader` (`sig2atom`, `atoms()`, `setOrRel`, Int loop) on top of G1.3 + G1.4a: `sig`/`sigMETA` (types, `exts`/`mems`, the
       abstract/one/lone/some/var/enum meta sets), `atoms()` (state `s` minus children; `nonempty` scans **every**
       trace state), `setOrRel()` (one AlloySet/AlloyRelation per folded column list, nonempty across states), the
       Int/seq atoms loop (l.401), metamodel mode. Wire `viz_cmd.rs::run_case` to emit `model` for `default`

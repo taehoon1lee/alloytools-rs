@@ -137,6 +137,10 @@
   AlloyInstance sorts rel2tuples. Missing atoms in `setOrRel` return ErrorFatal (Java would NPE). Subset-sig alternatives must be
   supplied by the caller as `[[parent] ...]` (Java fold of `SubsetSig.type()`), not yet wired.
 
+- G1.4b-3a (`static_reader.rs`): the Java constructor's `!isMeta` block ends after skolems (no further non-meta tail); `exts`/`mems` are meta-only.
+  Java `atoms(sol, String)` also emits the solution's string atoms; Rust passes `String` through the top-level loop with no atoms yet (open).
+  Subset sigs: Java `SubsetSig.type().fold()` gives one alternative per parent, so `setOrRel` makes one set per parent (labels get `'`).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

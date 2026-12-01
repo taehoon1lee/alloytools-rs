@@ -61,3 +61,8 @@ Next: G1.4b-2 `setOrRel` (sets from single-column products, relations from multi
 `SetTable::set_or_rel`: unary alternatives -> AlloySet (+ atom2sets fill), multi-column -> AlloyRelation with filtered tuples; `makeSet`/`makeRel` labels via new `util::tail` (Java Util.tail). `AtomTable::add_set` (LinkedHashSet semantics). 4 new unit tests (42 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-3 driver: subset sigs -> fields (per sig, XML order) -> skolems per state, then Int/seq atoms loop and sig/sigMETA; wire viz_cmd.rs.
+
+## 2026-12-01 G1.4b-3a — non-meta driver (`static_reader.rs`)
+`read_non_meta`: Int/seq atoms over `Util.min/max(bitwidth)` (Java int arithmetic), prim sig types, top-level atoms (UNIV parent), subset-sig `setOrRel` (one alternative per `<type>` parent), fields per owner, skolems. `AtomTable::put_atom` made pub. 4 new unit tests (46 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-3b meta branch (sigMETA, meta sets, exts/mems/ins/eqs, builtin pruning), then wire viz_cmd.rs. Open: String builtin atoms (`RawSolution.strings`) not read yet.

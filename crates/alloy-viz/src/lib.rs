@@ -9,6 +9,7 @@ pub mod instance;
 pub mod model;
 pub mod raw;
 pub mod sets;
+pub mod static_reader;
 pub mod relation;
 pub mod solution;
 pub mod tuple;

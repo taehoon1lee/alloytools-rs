@@ -417,3 +417,8 @@ Next: G5.4e definition (`CompModule.find(pos)` over `visitExpressionsResilient`,
 Score: unchanged — lsp quick 15/20 symbols 17/20 commands 57/60 hover 130/408 definition 130/408 (no judged category moves; this is the prerequisite for G5.4e-1/-2).
 Gates: LSP exit 0; CLI exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green (one flaky gui_macros test seen once, passes on reruns).
 Next: G5.4e-1 link a name reference to its declaration (sema), then G5.4e-2 definition answer.
+
+## 2026-12-02 G5.4e-1 — name -> declaration (alloy-core resolve.rs)
+`resolve::resolve_at(module, pos)`: innermost Name at pos, scope-aware (locals from quantifiers/comprehensions/let/params shadow root-module sigs, fields, funs, preds, macros, asserts; `this/` and `@` stripped; qualified names unresolved). Returns kind + name span. 2 unit tests.
+Score: unchanged (lsp quick definition 130/408, hover 130/408). LSP gate exit 0 (no regressions); CLI gate exit 0; viz gate exit 0; XML gate exit 0; cargo build/test green, no new warnings.
+Next: G5.4e-2 definition answer (`getCurrentWordSelectionAsPos` -> resolve_at -> Location; check Java target range vs golden first).

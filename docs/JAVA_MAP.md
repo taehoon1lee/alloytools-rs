@@ -87,6 +87,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `AlloyTextDocumentService.moduleSymbols` + `Lsp4jUtil.newSymbolInformation` + `posToLocation` | `alloy-lsp/src/symbols.rs` `module_symbols` (root module only) |
 | `AlloyTextDocumentService.documentSymbol` + `getCompModuleForFileUri` (cache, publish on error, `latestFileUrisWithSyntaxError`) | `alloy-lsp/src/server.rs` `document_symbol`, `comp_module`, `diagnostic`, `token_end` |
 | `AlloyTextDocumentService.getCommands` + `codeLens` + `documentLink` + `ListAlloyCommands` (`commandsListResult`), `CompModule.addDefaultCommand` (`Default` at `Pos.UNKNOWN`) | `alloy-lsp/src/commands.rs` (`get_commands`, `code_lenses`, `document_links`, `commands_list_result`, `unknown_pos`); `server.rs` `commands_of` |
+| `CompModule.find` name case + `Expr.referenced()` for root-module names (locals shadow sigs/fields/funs/macros/asserts) | `alloy-core/src/resolve.rs` `resolve_at` (surface tree; opens and enum values not yet) |
 | `AlloyTextDocumentService.hover/definition/references/rename` (the `getCompModuleForFileUri` call and its `Err` branches: `showMessage` warnings) | `alloy-lsp/src/server.rs` `module_side_effects`, `references`, `rename`, `show_warning` (answers still TODO) |
 
 ## Where things actually live now (2026-11-24)

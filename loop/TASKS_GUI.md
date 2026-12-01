@@ -234,7 +234,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       targets need a file URI (`filePathResolved`: write the embedded `util/*.als` under a cache dir, see SCHEMA_LSP).
   - [x] G5.4e-0 (2026-12-02) expression spans: `Expr.span` (primary exprs get exact end in `parser.rs`), `syntax::name_at(module, pos)`
     = innermost `Name` whose span contains the position (walk over all paragraphs). Unit test `name_at_finds_innermost_name_span`. No judged category moves.
-  - [ ] G5.4e-1 link a name reference to its declaration (sema: Name -> Sym -> sig/field/func/macro decl pos + label span); unit test.
+  - [x] G5.4e-1 (2026-12-02) name -> declaration: `alloy-core/src/resolve.rs` `resolve_at(module, pos)` (surface tree, scope-aware: locals shadow root-module sigs/fields/funs/preds/macros/asserts; returns kind + name span). Unit tests `resolves_sigs_fields_params_and_quantifier_vars`, `unknown_and_qualified_names_do_not_resolve`. Left: opened modules, enum values, macro params (resolve to nothing).
   - [ ] G5.4e-2 `textDocument/definition` answer: `getCurrentWordSelectionAsPos` -> `name_at` -> `Location` of the target (same module first; library targets via `filePathResolved`).
 - [ ] G5.4f hover: `Clause.explain()` texts (`Sig`, `Field`, `Func`, `ExprVar`, `Assert`, `Macro`, `ModuleReference`,
       `CompModule`) and the `ExprConstant` rule, inside "```

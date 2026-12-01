@@ -438,7 +438,7 @@ pub fn name_at<'m>(m: &'m Module, pos: Loc) -> Option<&'m Expr> {
     found
 }
 
-fn contains(s: Span, p: Loc) -> bool {
+pub(crate) fn contains(s: Span, p: Loc) -> bool {
     let at = |l: Loc| (l.line, l.col);
     at(s.start) <= at(p) && at(p) < at(s.end)
 }

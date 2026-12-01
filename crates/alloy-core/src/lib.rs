@@ -12,6 +12,7 @@ pub mod jtype;
 pub mod lexer;
 pub mod loader;
 pub mod parser;
+pub mod resolve;
 pub mod sema;
 pub mod stdlib;
 pub mod syntax;

@@ -1,0 +1,290 @@
+//! Port of the name-reference part of `CompModule.find(pos)` + `Expr.referenced()` on the *surface* tree
+//! (before semantic resolution), restricted to the root module. Used by the language server's
+//! `textDocument/definition` (G5.4e).
+//!
+//! Java counterparts: `CompModule.find` (the `Name` at a position), `ExprVar`/`ExprBADJOIN` resolution
+//! done by `CompModule.resolveAll`. Scope rules implemented here: locals (quantifier/comprehension
+//! declarations, `let`, function and predicate parameters) shadow global names; globals are the sigs,
+//! fields, functions, predicates, macros and assertions declared in the root module.
+//! Not yet: names from `open`ed modules, enum values, macro parameters (they resolve to nothing).
+
+use crate::syntax::{contains, CommandTarget, Decl, Expr, ExprKind, Loc, Module, Paragraph, Span, SigExtends};
+
+/// What a name refers to (subset of Java `Sig`/`Field`/`Func`/`Macro`/`Assert`/`ExprVar` classes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeclKind {
+    Sig,
+    Field,
+    Fun,
+    Pred,
+    Macro,
+    Assert,
+    /// Quantifier, comprehension, `let` or parameter variable.
+    Local,
+}
+
+/// The declaration a name reference resolves to: its kind and the source range of its name
+/// (Java `referenced().pos()`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Resolved {
+    pub kind: DeclKind,
+    pub name_span: Span,
+}
+
+/// Global declarations of the root module in source order: (name, kind, name span).
+struct Globals {
+    entries: Vec<(String, DeclKind, Span)>,
+}
+
+impl Globals {
+    /// Java precedence when several globals share a name is not modelled; sigs win over fields,
+    /// fields over functions, and so on. Within one kind the first declaration wins.
+    fn lookup(&self, name: &str) -> Option<Resolved> {
+        let rank = |k: DeclKind| match k {
+            DeclKind::Sig => 0,
+            DeclKind::Field => 1,
+            DeclKind::Fun | DeclKind::Pred => 2,
+            DeclKind::Macro => 3,
+            DeclKind::Assert => 4,
+            DeclKind::Local => 5,
+        };
+        let mut best: Option<(u8, Resolved)> = None;
+        for (n, k, sp) in &self.entries {
+            if n == name {
+                let r = rank(*k);
+                if best.map_or(true, |(b, _)| r < b) {
+                    best = Some((r, Resolved { kind: *k, name_span: *sp }));
+                }
+            }
+        }
+        best.map(|(_, r)| r)
+    }
+}
+
+/// Local variables in scope; `None` = a local whose declaration has no usable span (macro parameter).
+type Env = Vec<(String, Option<Span>)>;
+
+/// The declaration of the innermost `Name` expression of `m` that contains `pos` (1-based Java `Pos`).
+/// `None` if no name is at `pos`, or the name is not declared in the root module.
+pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
+    let globals = collect_globals(m);
+    let mut w = Walker { pos, globals: &globals, env: Vec::new(), found: None, done: false };
+    for p in &m.paragraphs {
+        if w.done {
+            break;
+        }
+        w.paragraph(p);
+    }
+    w.found
+}
+
+fn collect_globals(m: &Module) -> Globals {
+    let mut entries = Vec::new();
+    for p in &m.paragraphs {
+        match p {
+            Paragraph::Sig(s) => {
+                for (i, n) in s.names.iter().enumerate() {
+                    if let Some(sp) = s.name_spans.get(i) {
+                        entries.push((n.clone(), DeclKind::Sig, *sp));
+                    }
+                }
+                for d in &s.fields {
+                    push_decl_names(&mut entries, d, DeclKind::Field);
+                }
+            }
+            Paragraph::Pred(f) => entries.push((f.name.clone(), DeclKind::Pred, f.name_span)),
+            Paragraph::Fun(f) => entries.push((f.name.clone(), DeclKind::Fun, f.name_span)),
+            Paragraph::Macro(mc) => entries.push((mc.name.clone(), DeclKind::Macro, mc.name_span)),
+            Paragraph::Assert(a) => {
+                if let (Some(n), Some(sp)) = (&a.name, a.name_span) {
+                    entries.push((n.clone(), DeclKind::Assert, sp));
+                }
+            }
+            Paragraph::Open(_) | Paragraph::Enum(_) | Paragraph::Fact(_) | Paragraph::Command(_) => {}
+        }
+    }
+    Globals { entries }
+}
+
+fn push_decl_names(entries: &mut Vec<(String, DeclKind, Span)>, d: &Decl, kind: DeclKind) {
+    for (i, n) in d.names.iter().enumerate() {
+        if let Some(sp) = d.name_spans.get(i) {
+            entries.push((n.clone(), kind, *sp));
+        }
+    }
+}
+
+struct Walker<'g> {
+    pos: Loc,
+    globals: &'g Globals,
+    env: Env,
+    found: Option<Resolved>,
+    /// Set once the name at `pos` was reached (its result is in `found`, possibly `None`).
+    done: bool,
+}
+
+impl Walker<'_> {
+    fn paragraph(&mut self, p: &Paragraph) {
+        match p {
+            Paragraph::Sig(s) => {
+                // Field declarations bind nothing: their names are globals, not locals.
+                for d in &s.fields {
+                    self.expr(&d.expr);
+                }
+                match &s.extends {
+                    Some(SigExtends::Extends(e)) => self.expr(e),
+                    Some(SigExtends::In(v)) | Some(SigExtends::Equal(v)) => self.exprs(v),
+                    None => {}
+                }
+                if let Some(f) = &s.appended_fact {
+                    self.exprs(f);
+                }
+            }
+            Paragraph::Fact(f) => self.exprs(&f.body),
+            Paragraph::Pred(f) | Paragraph::Fun(f) => {
+                let mark = self.env.len();
+                for d in &f.params {
+                    self.decl(d);
+                }
+                // Parameters are in scope for the result type and the body; bind them after walking
+                // their bounds (`decl` binds as it goes, so the bounds see earlier parameters too).
+                if let Some(r) = &f.ret {
+                    self.expr(r);
+                }
+                self.expr(&f.body);
+                self.env.truncate(mark);
+            }
+            Paragraph::Assert(a) => self.exprs(&a.body),
+            Paragraph::Macro(mc) => {
+                let mark = self.env.len();
+                for n in &mc.params {
+                    self.env.push((n.clone(), None));
+                }
+                self.expr(&mc.body);
+                self.env.truncate(mark);
+            }
+            Paragraph::Command(c) => {
+                if let CommandTarget::Block(v) = &c.target {
+                    self.exprs(v);
+                }
+            }
+            Paragraph::Open(o) => self.exprs(&o.args),
+            Paragraph::Enum(_) => {}
+        }
+    }
+
+    /// Walks a declaration's bound, then brings its names into scope (for the rest of the enclosing scope).
+    fn decl(&mut self, d: &Decl) {
+        self.expr(&d.expr);
+        for (i, n) in d.names.iter().enumerate() {
+            self.env.push((n.clone(), d.name_spans.get(i).copied()));
+        }
+    }
+
+    fn exprs(&mut self, v: &[Expr]) {
+        for e in v {
+            if self.done {
+                return;
+            }
+            self.expr(e);
+        }
+    }
+
+    fn expr(&mut self, e: &Expr) {
+        if self.done {
+            return;
+        }
+        match &e.kind {
+            ExprKind::Name(n) => {
+                if contains(e.span, self.pos) {
+                    self.found = self.resolve(n);
+                    self.done = true;
+                }
+            }
+            ExprKind::Const(_) | ExprKind::Num(_) | ExprKind::Str(_) => {}
+            ExprKind::Unary(_, a) | ExprKind::Paren(a) => self.expr(a),
+            ExprKind::Binary(_, a, b) => {
+                self.expr(a);
+                self.expr(b);
+            }
+            ExprKind::BoxJoin(a, args) => {
+                self.expr(a);
+                self.exprs(args);
+            }
+            ExprKind::Quant(_, decls, body) | ExprKind::Compr(decls, body) => {
+                let mark = self.env.len();
+                for d in decls {
+                    self.decl(d);
+                }
+                self.expr(body);
+                self.env.truncate(mark);
+            }
+            ExprKind::Let(binds, body) => {
+                let mark = self.env.len();
+                for b in binds {
+                    self.expr(&b.expr);
+                    let len = b.name.chars().count() as i32;
+                    let sp = Span { start: b.loc, end: Loc { line: b.loc.line, col: b.loc.col + len } };
+                    self.env.push((b.name.clone(), Some(sp)));
+                }
+                self.expr(body);
+                self.env.truncate(mark);
+            }
+            ExprKind::IfElse(a, b, c) => {
+                self.expr(a);
+                self.expr(b);
+                self.expr(c);
+            }
+            ExprKind::Block(v) => self.exprs(v),
+        }
+    }
+
+    /// Java: a bare name is a local if one is in scope, otherwise a root-module declaration.
+    /// `this/` and `@` prefixes are dropped; any other qualified name (`util/ordering`) is not resolved here.
+    fn resolve(&self, raw: &str) -> Option<Resolved> {
+        let mut n = raw.strip_prefix('@').unwrap_or(raw);
+        n = n.strip_prefix("this/").unwrap_or(n);
+        if n.contains('/') {
+            return None;
+        }
+        for (name, sp) in self.env.iter().rev() {
+            if name == n {
+                return sp.map(|s| Resolved { kind: DeclKind::Local, name_span: s });
+            }
+        }
+        self.globals.lookup(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(src: &str, line: i32, col: i32) -> Option<Resolved> {
+        let m = crate::parser::parse_module("t.als", src).unwrap();
+        resolve_at(&m, Loc { line, col })
+    }
+
+    #[test]
+    fn resolves_sigs_fields_params_and_quantifier_vars() {
+        let src = "sig A { f: set B }\nsig B {}\nfun g[x: A]: set B { x.f }\nfact { all y: A | y.f in B }\n";
+        let sp = |l, c| Span { start: Loc { line: l, col: c }, end: Loc { line: l, col: c + 1 } };
+        // `set B` in the field declaration -> sig B (line 2, col 5)
+        assert_eq!(at(src, 1, 16), Some(Resolved { kind: DeclKind::Sig, name_span: sp(2, 5) }));
+        // `x` in the body -> the parameter (line 3, col 7)
+        assert_eq!(at(src, 3, 22), Some(Resolved { kind: DeclKind::Local, name_span: sp(3, 7) }));
+        // `f` in the body -> field f (line 1, col 9)
+        assert_eq!(at(src, 3, 24), Some(Resolved { kind: DeclKind::Field, name_span: sp(1, 9) }));
+        // `y` in the fact body -> the quantifier variable (line 4, col 12)
+        assert_eq!(at(src, 4, 19), Some(Resolved { kind: DeclKind::Local, name_span: sp(4, 12) }));
+        // a space between names resolves to nothing
+        assert_eq!(at(src, 3, 21), None);
+    }
+
+    #[test]
+    fn unknown_and_qualified_names_do_not_resolve() {
+        let src = "sig A {}\nfact { all x: A | x in Nope }\nfact { util/ordering in A }\n";
+        assert_eq!(at(src, 2, 27), None);
+        assert_eq!(at(src, 3, 9), None);
+    }
+}

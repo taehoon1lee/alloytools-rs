@@ -2,13 +2,14 @@
 // The visualizer graph arrives once crates/alloy-viz exists (TASKS_GUI G1–G3).
 import { EditorView, basicSetup } from "codemirror";
 import { EditorSelection, type Text } from "@codemirror/state";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { alloyLanguage } from "./alloyLanguage";
 import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto } from "./backend";
 import { stateLabel, stateText, timing, verdict } from "./present";
 import "./style.css";
 
-const backend: Backend = tauriBackend;
+// The UI reaches the analyzer only through `backend`. UI tests (gui/tests, dev server with `?mock`) swap in a
+// scripted mock; `import.meta.env.DEV` is false in production builds, so that branch is not bundled.
+let backend: Backend = tauriBackend;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fileLabel = $<HTMLSpanElement>("file");
@@ -196,6 +197,7 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
       );
       return null;
     }
+    setStatus(`Executing ${label}…`); // the re-analysis above reported "N command(s)"
     const r = await backend.execute(p, snapshot, target.index);
     if (gen !== fileGen) return null; // another file was opened meanwhile
     renderResult(r);
@@ -254,10 +256,6 @@ window.addEventListener("keydown", (ev) => {
     $<HTMLButtonElement>("save").click();
   }
 });
-// Java SimpleGUI asks before quitting with modified text. Not preventing lets the handler destroy the window.
-void getCurrentWindow().onCloseRequested(async (event) => {
-  if (!(await confirmDiscard())) event.preventDefault();
-});
 
 // Smoke mode (gui/smoke.ps1): drive the same functions a user would, then report and let the app exit.
 async function smoke(model: string) {
@@ -280,6 +278,12 @@ async function smoke(model: string) {
 }
 
 async function start() {
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("mock")) {
+    const { createMockBackend } = await import("./testing/mockBackend");
+    backend = createMockBackend((window as unknown as { __alloyMockScript?: object }).__alloyMockScript ?? {});
+  }
+  // Java SimpleGUI asks before quitting with modified text.
+  await backend.onCloseRequested(confirmDiscard);
   setDirty(false);
   renderCommands();
   const model = await backend.smokeModel();

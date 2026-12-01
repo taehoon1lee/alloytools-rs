@@ -7,7 +7,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "dev": "vite"
+    "dev": "vite",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@codemirror/language": "^6.13.1",
@@ -18,6 +19,7 @@
     "codemirror": "^6.0.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

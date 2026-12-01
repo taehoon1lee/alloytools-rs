@@ -4,3 +4,5 @@
 /src-tauri/target/
 /src-tauri/gen/
 /tools/*/target/
+/test-results/
+/playwright-report/

@@ -1,6 +1,7 @@
 // IPC contract with the Rust side (gui/src-tauri/src/backend.rs + main.rs). The UI talks to the analyzer only
 // through the `Backend` interface, so UI tests can swap in a mock implementation (TASKS_GUI G5.3).
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 
 export interface ErrorDto {
@@ -48,6 +49,8 @@ export interface Backend {
   pickOpen(): Promise<string | null>;
   pickSave(defaultPath?: string): Promise<string | null>;
   confirm(message: string): Promise<boolean>;
+  /** Calls `allow` when the user closes the window; the window closes only if it resolves to true. */
+  onCloseRequested(allow: () => Promise<boolean>): Promise<void>;
   ready(userAgent: string): Promise<string>;
   smokeModel(): Promise<string | null>;
   smokeReport(report: Record<string, unknown>): Promise<void>;
@@ -66,6 +69,12 @@ export const tauriBackend: Backend = {
   },
   pickSave: async (defaultPath) => (await save({ defaultPath, filters: alloyFilter })) ?? null,
   confirm: (message) => ask(message, { title: "Alloy (Rust)", kind: "warning" }),
+  onCloseRequested: async (allow) => {
+    // Not preventing lets Tauri's handler destroy the window (needs core:window:allow-destroy).
+    await getCurrentWindow().onCloseRequested(async (event) => {
+      if (!(await allow())) event.preventDefault();
+    });
+  },
   ready: (userAgent) => invoke<string>("ready", { userAgent }),
   smokeModel: () => invoke<string | null>("smoke_model"),
   smokeReport: (report) => invoke<void>("smoke_report", { report }),

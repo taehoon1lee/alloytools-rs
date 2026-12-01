@@ -55,6 +55,16 @@ Verified: debug and release builds; the launched app loads the page in WebView2 
 reaches Rust (`smoke.ps1`). Not yet checked: bundling installers (`tauri build` / NSIS / MSI), which would need
 the Tauri CLI and is out of scope until there is something to ship.
 
+## UI tests (G5.3)
+```powershell
+cd gui; npm run test:ui     # Playwright in the system Edge (channel msedge; no browser download), dev server /?mock
+```
+The UI reaches the analyzer only through `Backend` (src/backend.ts). With `?mock` on the dev server it uses
+`src/testing/mockBackend.ts` (scripted files/dialogs/analyzer; `import.meta.env.DEV` keeps it out of production
+builds), so tests/ui.spec.ts pins down UI behaviour: opening, verdict sentences, traces, error display, Execute after
+edits, unsaved-change prompts (Open and window close), Save/Ctrl+S, late results after a file switch. The real
+backend is covered by `smoke.ps1`; analyzer correctness by harness/check.py and check_viz.py.
+
 ## Next (TASKS_GUI G5.3+)
 UI test harness (mock `Backend` + Playwright on the web UI, `tauri-driver` E2E on the real app); the graph view
 once `alloy-viz` exists; Stop/timeout for long commands.

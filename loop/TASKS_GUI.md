@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 735/789 (default 225/225, thm 126/126, proj 213/213, magic 171/225), layout 0/789 (G1.1–G1.8 done; G1.6b done; G1.7b open; G2.1–G2.3d-c2b done; graph section wired)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), layout 0/789 (G1.1–G1.8 done; G1.6b done; G1.7b open; G2.1–G2.3d-c2b done; graph section wired)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -73,9 +73,9 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3d-c2a (2026-12-01) 6.2.0 "every atom is hidden" node (`static_graph.rs::produce`) + `VizTheme::apply_default_var` (dashed var types/sets/relations, run on the copy in `viz_cmd`). Default graph 225/225.
   - [x] G2.3d-c2b (2026-12-01) thm graph parity: `<node>`/`<edge>` attributes and `<set>`/`<relation>` children parsed (`theme.rs`). thm graph 126/126, default 225/225, proj 213/213.
   - [x] G2.3d-c2c-a (2026-12-01) `MagicLayout.spine` (`magic.rs`): non-spine relations grey `#d6d6d6`, spines inherit, `parent` layoutBack. Magic graph 194/225.
-  - [ ] G2.3d-c2c-b magic graph gaps (magic graph 194/225): node labels length `ringlead` (11), edge label `adjs` where Java is empty (10, likely `MagicLayout.edgeLabels`), node uuid order `Id0` vs `Send` (8), edge `a` endpoints `file_system` (2), `($events, $last)` vs `$prev: Send` labels (2).
+  - [x] G2.3d-c2c-b (2026-12-01) `MagicLayout.attributes` + `edgeLabels` (`magic.rs`; `projection`/`spine` now return the projected type and the spine relations). Magic graph 225/225; graph level 789/789.
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
-- [ ] G2.4 Make every case pass the `graph` level.
+- [x] G2.4 Make every case pass the `graph` level (789/789 after G2.3d-c2c-b).
 
 ## G3 — Layout (level `layout`)
 - [ ] G3.1 `TextMetrics` trait + the synthetic metric (SCHEMA_VIZ.md); `GraphNode.calcBounds` for every

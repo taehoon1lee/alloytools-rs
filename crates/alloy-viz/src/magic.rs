@@ -3,8 +3,8 @@
 //! "user types", and the type labels (which name the atoms). `nodeShape`, `nodeColour` and `skolemColour`
 //! (set labels and styles) are ported too.
 //!
-//! `spine` (edge colours, `layoutBack`) is ported too. Not ported yet (TASKS_GUI.md G1.7b): `attributes`,
-//! `edgeLabels` (relation labels and edge visibility), and the set entries of `nodeVisible`. None of them reach the `model` section.
+//! `spine` (edge colours, `layoutBack`), `attributes` and `edgeLabels` (relation labels and edge visibility)
+//! are ported too. Not ported yet (TASKS_GUI.md G1.7b): the set entries of `nodeVisible` (graph level).
 //! Java swallows errors from `MagicLayout`/`MagicColor` in `VizOracle`/`VizGUI`; none of the steps below
 //! can throw, so they are applied unconditionally here.
 
@@ -41,9 +41,11 @@ fn has_likely_projection_type_name(n: &str) -> bool {
 // Java: MagicLayout.magic + MagicColor.magic (model-level steps)
 pub fn magic(theme: &mut VizTheme, original: &AlloyModel) {
     let enumeration_types = identify_enumeration_types(theme);
-    projection(theme, original);
+    let projection_type = projection(theme, original);
     node_visibility(theme);
-    spine(theme, &enumeration_types);
+    let spine_relations = spine(theme, &enumeration_types);
+    attributes(theme, &enumeration_types, projection_type.as_ref(), &spine_relations);
+    edge_labels(theme);
     // Java: MagicColor.magic sets the node palette first
     theme.node_palette = DotPalette::Martha;
     node_names(theme);
@@ -229,11 +231,11 @@ fn identify_enumeration_types(theme: &mut VizTheme) -> Vec<AlloyType> {
 /// SEMANTIC/LAYOUT: which relations form the spine (they influence the layout; the others are grey).
 /// Only the colour and the `layoutBack` entries are written here (the constraint flag is not stored).
 // Java: MagicLayout.spine
-fn spine(theme: &mut VizTheme, enumeration_types: &[AlloyType]) {
+fn spine(theme: &mut VizTheme, enumeration_types: &[AlloyType]) -> Vec<AlloyRelation> {
     let model = theme.current_model().clone();
     let relations: Vec<AlloyRelation> = model.relations().to_vec();
     if relations.is_empty() {
-        return; // only mess with the relations if there are some
+        return Vec::new(); // only mess with the relations if there are some
     }
     // only binary relations are candidates; the target must not be an enumeration type
     let mut spines: Vec<AlloyRelation> = Vec::new();
@@ -259,14 +261,70 @@ fn spine(theme: &mut VizTheme, enumeration_types: &[AlloyType]) {
     for s in spine_relations {
         theme.edge_color_map.put(Some(AlloyElement::Relation(s.clone())), None);
     }
+    spine_relations.to_vec()
+}
+
+/// SEMANTIC/LAYOUT: non-projection, non-spine binary relations whose target is an enumeration become
+/// attributes (and are hidden as edges).
+// Java: MagicLayout.attributes
+fn attributes(
+    theme: &mut VizTheme,
+    enumeration_types: &[AlloyType],
+    projection_type: Option<&AlloyType>,
+    spine_relations: &[AlloyRelation],
+) {
+    let model = theme.current_model().clone();
+    for r in model.relations() {
+        let r_types = r.types();
+        // it's binary, non-projection and non-spine
+        let is_projection = projection_type.is_some_and(|p| r_types.contains(p));
+        if r.arity() == 2 && !is_projection && !spine_relations.contains(r) {
+            // target is an enumeration: we have an attribute
+            let target_type = &r_types[1];
+            if enumeration_types.contains(target_type) {
+                theme.attribute_map.put(Some(AlloyElement::Relation(r.clone())), Some(true));
+                theme.edge_visible_map.put(Some(AlloyElement::Relation(r.clone())), Some(false));
+            }
+        }
+    }
+}
+
+/// PRESENTATIONAL: labels for edges. Trims the relation labels before the last slash; when exactly one
+/// relation is drawn as an edge and it is binary, its label is cleared.
+// Java: MagicLayout.edgeLabels
+fn edge_labels(theme: &mut VizTheme) {
+    let model = theme.current_model().clone();
+    let mut relations_as_edges = 0;
+    let mut visible_relation: Option<&AlloyRelation> = None;
+    for r in model.relations() {
+        // Java: edgeVisible.get(r) == null means visible
+        let v = theme.edge_visible_map.get(Some(&AlloyElement::Relation(r.clone()))).copied();
+        if v.unwrap_or(true) {
+            relations_as_edges += 1;
+            visible_relation = Some(r);
+            // Java: MagicUtil.trimLabelBeforeLastSlash
+            let label = theme.edge_label(r);
+            let trimmed = match label.rfind('/') {
+                Some(i) => label[i + 1..].to_string(),
+                None => label,
+            };
+            theme.set_edge_label(r, trimmed);
+        }
+    }
+    // Java: if only one relation is visible as an edge and it's binary, no need to label it
+    if let (1, Some(r)) = (relations_as_edges, visible_relation) {
+        if r.arity() == 2 {
+            theme.set_edge_label(r, String::new());
+        }
+    }
 }
 
 /// SEMANTIC/LAYOUT: pick at most one type to project over (score: likely name, ternary membership).
 // Java: MagicLayout.projection
-fn projection(theme: &mut VizTheme, original: &AlloyModel) {
+fn projection(theme: &mut VizTheme, original: &AlloyModel) -> Option<AlloyType> {
     // Java: only fiddle with this if it hasn't already been set somewhere else
     if !theme.projected_types().is_empty() {
-        return;
+        return None;
     }
     let winner = {
         let model = theme.current_model();
@@ -299,7 +357,9 @@ fn projection(theme: &mut VizTheme, original: &AlloyModel) {
     };
     if let Some(ty) = winner {
         theme.project(original, &ty);
+        return Some(ty);
     }
+    None
 }
 
 /// SYNTACTIC/VISUAL: hide the `/Ord` ordering types.

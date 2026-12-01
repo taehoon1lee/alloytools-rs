@@ -437,6 +437,12 @@ impl VizTheme {
         self.edge_label.get(rel).cloned().unwrap_or_else(|| rel.name().trim().to_string())
     }
 
+    /// Java `label.put(relation, v)` on the label map (relation keys).
+    // Java: VizState.label (MString.put, AlloyRelation key)
+    pub fn set_edge_label(&mut self, rel: &AlloyRelation, value: String) {
+        self.edge_label.insert(rel.clone(), value);
+    }
+
     /// Java `VizState.label.get(set)` for a set: `MString.get` default, the set's name trimmed.
     /// Set entries of `<set>` theme elements are not parsed yet (TASKS_GUI.md G1.6b).
     // Java: VizState.label (MString.get)

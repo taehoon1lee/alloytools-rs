@@ -292,3 +292,4 @@
 - (G2.3d-c2a) Java `VizState(VizState old)` ends with `applyDefaultVar()`, and `produceGraph` always copies the view, so dashed defaults for var sets/relations apply on the graph stage only. Mirror that copy in Rust (`viz_cmd.rs`), do not mutate the saved theme.
 
 - G2.3d-c2b (`theme.rs::parse_node_viz`/`parse_edge_viz`): `<node>` children are read in Java order (all `<type>` then all `<set>`); a `<defaultnode>` label is never read (MString null key is not consulted), and a `<defaultedge>` weight is dropped (MInt.get ignores the null key). MInt.put clamps negatives to 0. `constraint` and `fontsize` are not stored (no graph consumer in the judge output).
+- (2026-12-01) Magic label/attribute steps run after `spine` and before the palette steps: `attributes` reads the projection type and spine list (so both must be returned, not recomputed); `edgeLabels` uses `MMap.get` (exact key, null = visible), not `resolve`.

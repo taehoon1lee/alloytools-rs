@@ -193,3 +193,8 @@ Next: G2.3d-c2c magic graph gaps (edge colour #d6d6d6, edge label adjs, node lab
 `identify_enumeration_types` now returns the list; `spine` greys non-spine relations (`edgeColor GRAY`), spines inherit the default colour, binary `parent` relations get `layoutBack`. Fixes 21 magic `#d6d6d6` edge colours.
 Score: model 789/789 | graph 758/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G2.3d-c2c-b (magic node label length `ringlead`, edge label `adjs` = MagicLayout.edgeLabels, node uuid order).
+
+## 2026-12-01 G2.3d-c2c-b — MagicLayout.attributes + edgeLabels (`magic.rs`, `theme.rs`)
+`attributes` (binary non-projection non-spine relations with an enumeration target become attributes, edge hidden) and `edgeLabels` (trim labels before last slash; a lone binary visible edge gets an empty label). `projection` returns the winning type and `spine` returns the spine relations, as Java keeps them in fields.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.1 TextMetrics + calcBounds (layout level, 0/789).

@@ -248,3 +248,8 @@ Next: G3.4b-3b-2 `layout_arrowHead` (GraphEdge.java:429), bisection over `GraphN
 `layout_arrowhead(e)` = `GraphEdge.layout_arrowHead`: bisection (tol 1e-4) of `t` over `GraphNode::contains`, `chop_start`/`chop_end` in place; self loop `out = 0.5`. Path reset lazily like Java `path()`. 3 unit tests (target end at x=95, source start at x=5, no-head no-op). Not wired yet.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4b-3c `Graph.relayout_edges(int i)` (Graph.java:942-1027), which calls `layout_arrowhead` + `reposition_label` per edge.
+
+## 2026-12-01 G3.4b-3c — relayout_edges(int) (`edgepath.rs`)
+`relayout_edges_layer(i)` = `Graph.relayout_edges(int)`: self-loop reset + arrowhead for layer i, collision passes for layer i±1 (outs reset first), then the shared arrow/label pass (`relayout_arrows_and_labels`, AvailableSpace of node boxes). Removed the `allow(dead_code)` in label.rs/arrowhead.rs. 1 unit test (arrow end chopped to y=95, start kept; bad layer index is an error).
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4c `recalcBound(boolean)` (Graph.java:775) and the arrow/label parts needed by `layout()` (Graph.java:707-769).

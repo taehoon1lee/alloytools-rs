@@ -7,7 +7,8 @@
 
 use crate::curve::Curve;
 use crate::bounds::{SELF_LOOP_A, SELF_LOOP_GL, SELF_LOOP_GR};
-use crate::graph::{Graph, TextMetrics};
+use crate::avail::AvailableSpace;
+use crate::graph::{Graph, GraphError, TextMetrics};
 
 /// Java `Graph.checkUpperCollision` / `checkLowerCollision`: how far an edge must stay from a node.
 // Java: local `final int room = 2`
@@ -209,6 +210,72 @@ impl<M: TextMetrics> Graph<M> {
             self.check_upper_collision(&top);
         }
     }
+
+    /// `Graph.relayout_edges(int i)` (Graph.java:942): nodes in layer `i` just moved horizontally, so
+    /// re-layout the self loops of layer `i` and the edges between layer `i` and its neighbours.
+    // Java: Graph.relayout_edges(int)
+    pub(crate) fn relayout_edges_layer(&mut self, i: usize) -> Result<(), GraphError> {
+        if self.order.is_empty() {
+            return Ok(()); // Java: the rest of the code assumes there is at least one node
+        }
+        let layer_i = self.layers.get(i).cloned().ok_or_else(|| GraphError {
+            msg: format!("layer index {i} out of range"),
+        })?;
+        for &n in &layer_i {
+            for e in self.nodes[n].selfs.clone() {
+                self.reset_path(e);
+                self.layout_arrowhead(e)?;
+            }
+        }
+        if i > 0 {
+            let top = layer_i.clone();
+            let bottom = self.layers[i - 1].clone();
+            self.reset_outs(&top);
+            self.check_upper_collision(&top);
+            self.check_lower_collision(&bottom);
+            self.check_upper_collision(&top);
+        }
+        if i + 1 < self.layers.len() {
+            let top = self.layers[i + 1].clone();
+            let bottom = layer_i.clone();
+            self.reset_outs(&top);
+            self.check_upper_collision(&top);
+            self.check_lower_collision(&bottom);
+            self.check_upper_collision(&top);
+        }
+        self.relayout_arrows_and_labels()
+    }
+
+    /// Java: `for (GraphNode n : layer) for (GraphEdge e : n.outs) e.resetPath();`
+    // Java: Graph.relayout_edges(int) (the resetPath loops)
+    fn reset_outs(&mut self, layer: &[usize]) {
+        for &n in layer {
+            for e in self.nodes[n].outs.clone() {
+                self.reset_path(e);
+            }
+        }
+    }
+
+    /// The closing loop shared by the `relayout_edges` variants: an `AvailableSpace` of every node box
+    /// (`getWidth()` = 2*side, `getHeight()` = 2*updown, `getReserved()` = 0 without self loops), then
+    /// `layout_arrowHead` and `repositionLabel` for every edge.
+    // Java: Graph.relayout_edges (arrowhead and label pass)
+    fn relayout_arrows_and_labels(&mut self) -> Result<(), GraphError> {
+        let mut sp = AvailableSpace::new();
+        for &n in &self.order {
+            let node = &self.nodes[n];
+            if node.shape.is_some() {
+                let b = &node.bounds;
+                let reserved = if node.selfs.is_empty() { 0 } else { b.reserved };
+                sp.add(node.x - b.side, node.y - b.updown, b.side + b.side + reserved, b.updown + b.updown);
+            }
+        }
+        for e in 0..self.edges.len() {
+            self.layout_arrowhead(e)?;
+            self.reposition_label(e, &mut sp)?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -286,5 +353,35 @@ mod tests {
         assert_eq!((p.end_x, p.end_y), (100.0, 100.0));
         // labelbox.x = (int)(ax + w + 2) with w = side + 40 = 50.
         assert_eq!(g.edges[e].labelbox.x, 152);
+    }
+
+    #[test]
+    fn relayout_layer_resets_the_edge_and_chops_the_arrow_end() {
+        use crate::bounds::Outline;
+        use crate::dot::DotShape;
+        let mut g = Graph::new(1.0, SyntheticMetrics);
+        let a = node_at(&mut g, "a", 50, 0);
+        let b = node_at(&mut g, "b", 50, 100);
+        let square = vec![(-5, -5), (5, -5), (5, 5), (-5, 5)];
+        for n in [a, b] {
+            g.nodes[n].shape = Some(DotShape::Box);
+            g.nodes[n].bounds.poly = Outline::Points(square.clone());
+            g.nodes[n].bounds.side = 5;
+            g.nodes[n].bounds.updown = 5;
+        }
+        g.nodes[a].layer = 1;
+        g.nodes[b].layer = 0;
+        g.layers = vec![vec![b], vec![a]];
+        g.order = vec![a, b];
+        let e = g.add_edge(a, b, "e", None, None).unwrap();
+        g.edges[e].bhead = true;
+        g.relayout_edges_layer(1).unwrap();
+        let p = g.edges[e].path.as_ref().unwrap();
+        // Start stays at a's centre; the arrow end is chopped to b's top side at y = 100 - 5.
+        assert_eq!((p.start_x, p.start_y), (50.0, 0.0));
+        let end_y = p.list.last().unwrap().get().y2;
+        assert!((end_y - 95.0).abs() < 0.1, "end y = {end_y}");
+        // Layer index past the end is an error, as Java's layer(i) would throw.
+        assert!(g.relayout_edges_layer(5).is_err());
     }
 }

@@ -1,8 +1,6 @@
 //! Port of `edu.mit.csail.sdg.alloy4graph.GraphEdge.repositionLabel` (GraphEdge.java:385-426):
 //! put an edge's label box beside its curve, at the first spot that `AvailableSpace` still allows.
-//! Not wired yet: `Graph.relayout_edges(int)` (Graph.java:942) also needs `layout_arrowHead` (G3.4c).
-
-#![allow(dead_code)] // no caller until relayout_edges(int) lands (no output change yet)
+//! Called by `Graph::relayout_edges_layer` (edgepath.rs), the port of `Graph.relayout_edges(int)`.
 
 use crate::avail::AvailableSpace;
 use crate::curve::Curve;

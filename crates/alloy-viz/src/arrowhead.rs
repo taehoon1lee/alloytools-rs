@@ -1,9 +1,7 @@
 //! Port of `edu.mit.csail.sdg.alloy4graph.GraphEdge.layout_arrowHead` (GraphEdge.java:429-450):
 //! shorten an edge's curve at each end so the arrow head touches the node outline, found by bisection
 //! over `GraphNode::contains` (tolerance 1e-4 in curve parameter `t`).
-//! Not wired yet: `Graph.relayout_edges(int)` (Graph.java:942) is the only caller (G3.4b-3c).
-
-#![allow(dead_code)] // no caller until relayout_edges(int) lands (no output change yet)
+//! Called by `Graph::relayout_edges_layer` (edgepath.rs), the port of `Graph.relayout_edges(int)`.
 
 use crate::graph::{Graph, GraphError, TextMetrics};
 

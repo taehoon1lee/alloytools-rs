@@ -63,7 +63,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
         `showAsLabel`/`showAsAttr`/`label` as `MMap`s with the `VizState.reset` defaults (null key: WHITE, SOLID, ELLIPSE,
         visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
   - [x] G2.3a (2026-12-01) `static_graph.rs`: node half (`create_all_nodes`, `create_node`, `atomname`, `atom2node`, `attribs` store); `produceGraph` empty-graph messages (`wrap`/`Justif`) left to G2.3d.
-  - [ ] G2.3b `createEdge` + `edgesAsArcs` (default theme), legends with `(n)` counts.
+  - [x] G2.3b (2026-12-01) `createEdge` + `edgesAsArcs` + legends with `(n)` counts; edge maps (edgeColor/Style/Visible, layoutBack, mergeArrows, attribute, weight, label) with resetTheme defaults in `theme.rs`. Graph section still not serialized by `viz_cmd`, so the harness graph level stays 0.
   - [ ] G2.3c `edgesAsAttribute` + the `attribs` merge (sorted `TreeSet` labels) into node labels.
   - [ ] G2.3d magic colours (needs G1.7b), 6.2.0 "every atom is hidden" node, `thm:` variant paths.
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.

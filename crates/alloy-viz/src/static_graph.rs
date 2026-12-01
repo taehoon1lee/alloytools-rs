@@ -2,19 +2,39 @@
 //! constructor for the default theme. `createNode` (labels from sets, shape/style/colour from the
 //! theme, `atom2node`), `atomname`, and the node loop of the constructor.
 //!
-//! Not ported yet (later G2.3 subtasks): `createEdge`/`edgesAsArcs` and the relation legends (G2.3b),
-//! `edgesAsAttribute` and the merge of `attribs` into the node labels (G2.3c), the magic colours
-//! (`magicColor` is passed as `None` everywhere, G2.3d), and `produceGraph`'s empty-graph messages.
-//! The instance passed in must already be projected (`StaticProjector.project`, done by the caller).
+//! `produce` runs the constructor in Java's order: the edge loop (`createEdge`/`edgesAsArcs`) and the
+//! relation legends. Not ported yet (later G2.3 subtasks): `edgesAsAttribute` and the merge of `attribs`
+//! into the node labels (G2.3c), the magic node colours (`magicColor` is passed as `None` to nodes, G2.3d),
+//! and `produceGraph`'s empty-graph messages. The instance passed in must already be projected
+//! (`StaticProjector.project`, done by the caller).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use crate::dot::DotColor;
+use crate::dot::{DotColor, DotDirection, DotPalette};
 use crate::element::AlloyAtom;
 use crate::graph::{Graph, Rgb, SyntheticMetrics};
 use crate::instance::AlloyInstance;
-use crate::relation::{AlloyElement, AlloySet};
+use crate::relation::{AlloyElement, AlloyRelation, AlloySet};
 use crate::theme::{type_key, VizTheme};
+use crate::tuple::AlloyTuple;
+
+// Java: StaticGraphMaker.colorsClassic / colorsStandard / colorsMartha / colorsNeon / colorsColorBlind
+const COLORS_CLASSIC: [Rgb; 6] = [(228, 26, 28), (166, 86, 40), (255, 127, 0), (77, 175, 74), (55, 126, 184), (152, 78, 163)];
+const COLORS_STANDARD: [Rgb; 5] = [(227, 26, 28), (255, 127, 0), (200, 123, 122) /* Java 251*8/10, 154*8/10, 153*8/10 */, (51, 160, 44), (31, 120, 180)];
+const COLORS_MARTHA: [Rgb; 5] = [(231, 138, 195), (252, 141, 98), (166, 216, 84), (102, 194, 165), (141, 160, 203)];
+const COLORS_NEON: [Rgb; 6] = [(231, 41, 138), (217, 95, 2), (166, 118, 29), (102, 166, 30), (27, 158, 119), (117, 112, 179)];
+const COLORS_COLOR_BLIND: [Rgb; 7] = [(119, 170, 221), (153, 221, 255), (187, 204, 51), (170, 170, 0), (238, 136, 102), (255, 170, 187), (221, 221, 221)];
+
+// Java: StaticGraphMaker.getColors(palette) (any palette not listed is Neon)
+fn palette_colors(pal: DotPalette) -> &'static [Rgb] {
+    match pal {
+        DotPalette::Classic => &COLORS_CLASSIC,
+        DotPalette::Standard => &COLORS_STANDARD,
+        DotPalette::Martha => &COLORS_MARTHA,
+        DotPalette::TolLight => &COLORS_COLOR_BLIND,
+        DotPalette::Neon => &COLORS_NEON,
+    }
+}
 
 /// The state of `StaticGraphMaker` the node half reads and writes. `graph` is Java's `graph`
 /// (created by `produceGraph` with `new Graph(view.getFontSize() / 12.0)`).
@@ -182,6 +202,150 @@ impl<'a> StaticGraphMaker<'a> {
         &mut self.attribs[pos].1
     }
 
+    /// Java `StaticGraphMaker` constructor in Java's order: the edge loop (it creates the nodes its
+    /// tuples need), then `create_all_nodes`, then the relation legends. `attribute` relations and the
+    /// `attribs` merge are G2.3c; magic node colours are G2.3d.
+    // Java: StaticGraphMaker constructor (edge loop, then the legends)
+    pub fn produce(&mut self) {
+        let view = self.view;
+        let inst = self.instance;
+        let model = &inst.model;
+        let hide_private = view.hide_private;
+        let hide_skolem = view.hide_skolem;
+        let palette = view.edge_palette;
+        let colors = palette_colors(palette);
+        let mut ci = 0usize;
+        // Java `rels`: each relation with its edge count and legend colour (`magicColor`)
+        let mut rels: Vec<(&AlloyRelation, usize, Rgb)> = Vec::new();
+        for rel in model.relations() {
+            let c = view.edge_color(rel);
+            let cc = if c == DotColor::Magic { colors[ci] } else { c.color(palette) };
+            let skip = (hide_private && rel.is_private) || (hide_skolem && rel.is_skolem);
+            let count = if skip || !view.edge_visible(rel) { 0 } else { self.edges_as_arcs(rel, colors[ci]) };
+            rels.push((rel, count, cc));
+            if !skip && view.edge_visible(rel) && model.nonempty().contains(&AlloyElement::Relation(rel.clone())) {
+                ci = (ci + 1) % colors.len();
+            }
+        }
+        self.create_all_nodes();
+        for (rel, count, cc) in rels {
+            let key = rel.to_string_java();
+            if count > 0 {
+                self.graph.add_legend(&key, &format!("{}: {}", rel.name(), count), Some(cc));
+            } else {
+                self.graph.add_legend(&key, rel.name(), None);
+            }
+        }
+    }
+
+    /// Java `edgesAsArcs`: one edge per visible tuple; with `mergeArrows`, a tuple and its reverse
+    /// become one bidirectional edge. Returns the number of edges drawn (Java `count`).
+    // Java: StaticGraphMaker.edgesAsArcs
+    fn edges_as_arcs(&mut self, rel: &AlloyRelation, magic: Rgb) -> usize {
+        let inst = self.instance;
+        let tuples = inst.relation2tuples(rel);
+        let mut count = 0;
+        if !self.view.merge_arrows(rel) {
+            for tuple in tuples {
+                if self.create_edge(rel, tuple, false, magic) {
+                    count += 1;
+                }
+            }
+            return count;
+        }
+        let set: HashSet<AlloyTuple> = tuples.iter().cloned().collect();
+        let mut ignore: HashSet<AlloyTuple> = HashSet::new();
+        for tuple in tuples {
+            if ignore.contains(tuple) {
+                continue;
+            }
+            // A reverse tuple in the same relation that is not a self-edge becomes a <-> arrow
+            let reverse = if tuple.arity() > 2 { None } else { Some(tuple.reverse()) };
+            match reverse {
+                Some(rev) if set.contains(&rev) && rev != *tuple => {
+                    ignore.insert(rev);
+                    if self.create_edge(rel, tuple, true, magic) {
+                        count += 2;
+                    }
+                }
+                _ => {
+                    if self.create_edge(rel, tuple, false, magic) {
+                        count += 1;
+                    }
+                }
+            }
+        }
+        count
+    }
+
+    /// Java `createEdge`: the edge for one tuple, its end nodes created on demand. Returns false when
+    /// an end is hidden (the edge is not drawn). The label of an arity>2 tuple lists the middle atoms.
+    // Java: StaticGraphMaker.createEdge
+    fn create_edge(&mut self, rel: &AlloyRelation, tuple: &AlloyTuple, bidirectional: bool, magic: Rgb) -> bool {
+        let view = self.view;
+        let inst = self.instance;
+        for atom in [tuple.start(), tuple.end()] {
+            if (view.hide_private && atom.ty().is_private) || (view.hide_meta && atom.ty().is_meta) || !view.node_visible_for(atom, inst) {
+                return false;
+            }
+        }
+        let start = self.create_node(tuple.start(), None);
+        let end = self.create_node(tuple.end(), None);
+        let (Some(start), Some(end)) = (start, end) else {
+            return false;
+        };
+        let layout_back = view.layout_back(rel);
+        let mut label = view.edge_label(rel);
+        let atoms = tuple.atoms();
+        if atoms.len() > 2 {
+            let mut more = String::new();
+            for (i, atom) in atoms.iter().enumerate().take(atoms.len() - 1).skip(1) {
+                if i > 1 {
+                    more.push_str(", ");
+                }
+                more.push_str(&self.atomname(atom, false));
+            }
+            if !label.is_empty() {
+                label = format!("{} [{}]", label, more);
+            }
+        }
+        let dir = if bidirectional {
+            DotDirection::Both
+        } else if layout_back {
+            DotDirection::Back
+        } else {
+            DotDirection::Forward
+        };
+        let color = view.edge_color(rel);
+        let rgb = if color == DotColor::Magic { magic } else { color.color(view.edge_palette) };
+        let (from, to) = if layout_back { (end, start) } else { (start, end) };
+        let uuid = atoms.iter().map(|a| a.viz_name_no_theme(true)).collect::<Vec<_>>().join("->");
+        let group = rel.to_string_java();
+        let idx = match self.graph.add_edge_full(
+            from,
+            to,
+            &uuid,
+            Some(&label),
+            dir != DotDirection::Forward,
+            dir != DotDirection::Back,
+            Some(view.edge_style(rel)),
+            Some(rgb),
+            Some(&group),
+        ) {
+            Ok(i) => i,
+            Err(_) => return false,
+        };
+        let weight = view.weight(rel);
+        self.graph.edges[idx].weight = if weight < 1 {
+            1
+        } else if weight > 100 {
+            10000
+        } else {
+            100 * weight
+        };
+        true
+    }
+
     /// Consumes the maker and returns the graph built so far (labels from `attribs` not yet merged).
     pub fn into_graph(self) -> Graph<SyntheticMetrics> {
         self.graph
@@ -246,5 +410,19 @@ mod tests {
         let mut maker = StaticGraphMaker::new(&view, &inst, 1.0);
         maker.create_all_nodes();
         assert_eq!(maker.into_graph().nodes.len(), 0);
+    }
+}
+
+#[cfg(test)]
+mod edge_tests {
+    use super::*;
+
+    #[test]
+    fn palette_colors_use_java_int_arithmetic() {
+        // Java: new Color(200, 123, 122) /* Java 251*8/10, 154*8/10, 153*8/10 */ = (200, 123, 122)
+        assert_eq!(palette_colors(DotPalette::Standard)[2], (200, 123, 122));
+        assert_eq!(palette_colors(DotPalette::Classic).len(), 6);
+        assert_eq!(palette_colors(DotPalette::TolLight).len(), 7);
+        assert_eq!(palette_colors(DotPalette::Neon).len(), 6);
     }
 }

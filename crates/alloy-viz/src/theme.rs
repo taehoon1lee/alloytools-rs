@@ -13,7 +13,7 @@ use crate::element::{AlloyAtom, AlloyType};
 use crate::instance::AlloyInstance;
 use crate::model::AlloyModel;
 use crate::projection::{can_project, project_model};
-use crate::relation::{AlloyElement, AlloySet};
+use crate::relation::{AlloyElement, AlloyRelation, AlloySet};
 use crate::xml::XmlNode;
 
 /// The theme state read by the `model` section. Keys are type names (types are equal by name).
@@ -54,6 +54,24 @@ pub struct VizTheme {
     pub show_as_attr_map: MMap<bool>,
     /// Java `nodePalette` (`VizState.resetTheme` sets CLASSIC; theme files are not read for it yet).
     pub node_palette: DotPalette,
+    /// Java `MMap<DotColor> edgeColor` (relations; the null key is MAGIC).
+    pub edge_color_map: MMap<DotColor>,
+    /// Java `MMap<DotStyle> edgeStyle`.
+    pub edge_style_map: MMap<DotStyle>,
+    /// Java `MMap<Boolean> edgeVisible`.
+    pub edge_visible_map: MMap<bool>,
+    /// Java `MMap<Boolean> layoutBack`.
+    pub layout_back_map: MMap<bool>,
+    /// Java `MMap<Boolean> mergeArrows`.
+    pub merge_arrows_map: MMap<bool>,
+    /// Java `MMap<Boolean> attribute` (relations drawn as node attributes).
+    pub attribute_map: MMap<bool>,
+    /// Java `MInt weight`: no parent resolution, and a missing entry is 0.
+    weight: HashMap<AlloyRelation, i32>,
+    /// Java `MString label` for relations: a missing entry is the relation's name (trimmed).
+    edge_label: HashMap<AlloyRelation, String>,
+    /// Java `edgePalette` (CLASSIC from `resetTheme`).
+    pub edge_palette: DotPalette,
 }
 
 /// Java `VizState.MMap<T>`: a map from elements (and the null key, the default for everything) to a
@@ -116,6 +134,11 @@ fn parent(x: &AlloyElement, model: &AlloyModel) -> Option<AlloyElement> {
     }
 }
 
+/// The map key for a relation (Java: the `AlloyRelation` itself is an `AlloyElement`).
+fn rel_key(rel: &AlloyRelation) -> AlloyElement {
+    AlloyElement::Relation(rel.clone())
+}
+
 /// The map key for a type (Java: the `AlloyType` itself is an `AlloyElement`).
 pub(crate) fn type_key(ty: &AlloyType) -> AlloyElement {
     AlloyElement::Type(ty.clone())
@@ -156,6 +179,31 @@ impl VizTheme {
         node_style_map.put(Some(AlloyElement::Set(var.clone())), Some(DotStyle::Dashed));
         shape_map.put(Some(type_key(&set_ty)), Some(DotShape::Ellipse));
         node_color_map.put(Some(type_key(&set_ty)), Some(DotColor::Blue));
+        // Java: resetTheme's edge maps (null keys, then the meta-model relations)
+        let mut edge_color_map = MMap::new();
+        edge_color_map.put(None, Some(DotColor::Magic));
+        let mut edge_style_map = MMap::new();
+        edge_style_map.put(None, Some(DotStyle::Solid));
+        let mut edge_visible_map = MMap::new();
+        edge_visible_map.put(None, Some(true));
+        let mut layout_back_map = MMap::new();
+        layout_back_map.put(None, Some(false));
+        let mut merge_arrows_map = MMap::new();
+        merge_arrows_map.put(None, Some(true));
+        let mut attribute_map = MMap::new();
+        attribute_map.put(None, Some(false));
+        let mut weight = HashMap::new();
+        for rel in [AlloyRelation::extends(), AlloyRelation::member(), AlloyRelation::in_rel(), AlloyRelation::eq_rel()] {
+            edge_color_map.put(Some(rel_key(&rel)), Some(DotColor::Black));
+            layout_back_map.put(Some(rel_key(&rel)), Some(true));
+            weight.insert(rel, 100);
+        }
+        // Java: "there are no sub-relations, must be done manually": var relations are dashed
+        for rel in original.relations() {
+            if rel.is_var {
+                edge_style_map.put(Some(rel_key(rel)), Some(DotStyle::Dashed));
+            }
+        }
         VizTheme {
             use_original_names: false,
             hide_private: true,
@@ -174,6 +222,15 @@ impl VizTheme {
             show_as_label_map,
             show_as_attr_map,
             node_palette: DotPalette::Classic,
+            edge_color_map,
+            edge_style_map,
+            edge_visible_map,
+            layout_back_map,
+            merge_arrows_map,
+            attribute_map,
+            weight,
+            edge_label: HashMap::new(),
+            edge_palette: DotPalette::Classic,
         }
     }
 
@@ -300,6 +357,46 @@ impl VizTheme {
             return false;
         }
         self.node_visible_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(true)
+    }
+
+    // Java: VizState.edgeColor.resolve(rel) (relations have no parent, so the null key applies)
+    pub fn edge_color(&self, rel: &AlloyRelation) -> DotColor {
+        self.edge_color_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(DotColor::Magic)
+    }
+
+    // Java: VizState.edgeStyle.resolve(rel)
+    pub fn edge_style(&self, rel: &AlloyRelation) -> DotStyle {
+        self.edge_style_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(DotStyle::Solid)
+    }
+
+    // Java: VizState.edgeVisible.resolve(rel)
+    pub fn edge_visible(&self, rel: &AlloyRelation) -> bool {
+        self.edge_visible_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(true)
+    }
+
+    // Java: VizState.layoutBack.resolve(rel)
+    pub fn layout_back(&self, rel: &AlloyRelation) -> bool {
+        self.layout_back_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(false)
+    }
+
+    // Java: VizState.mergeArrows.resolve(rel)
+    pub fn merge_arrows(&self, rel: &AlloyRelation) -> bool {
+        self.merge_arrows_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(true)
+    }
+
+    // Java: VizState.attribute.resolve(rel)
+    pub fn attribute(&self, rel: &AlloyRelation) -> bool {
+        self.attribute_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(false)
+    }
+
+    // Java: VizState.weight.get(rel) (`MInt.get`: 0 when absent)
+    pub fn weight(&self, rel: &AlloyRelation) -> i32 {
+        self.weight.get(rel).copied().unwrap_or(0)
+    }
+
+    // Java: VizState.label.get(rel) for a relation (`MString.get`: the trimmed name when absent)
+    pub fn edge_label(&self, rel: &AlloyRelation) -> String {
+        self.edge_label.get(rel).cloned().unwrap_or_else(|| rel.name().trim().to_string())
     }
 
     /// Java `VizState.label.get(set)` for a set: `MString.get` default, the set's name trimmed.

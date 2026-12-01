@@ -268,3 +268,7 @@
   (`VizTheme.node_palette`, theme files do not set it yet). Set labels are `label_of_set` = set name trimmed (Java `MString.get`
   keyed by AlloyElement; the Rust label map is keyed by type name, so set entries need their own map in G1.6b).
   Node uuid = `viz_name_no_theme(true)` (Java atom toString, unverified against the graph JSON until G2.4).
+- G2.3b (`static_graph.rs::produce`): Java builds EDGES before the atom node loop, so edge-created nodes get the first indices; keep that order.
+  `MInt` (weight) has no parent resolution and 0 when absent; `MString` label of a relation is its trimmed name; relations resolve through the null key only.
+  Legend colour is `null` (not black) for a relation with no drawn edges. Magic edge colour uses the palette list `colors[ci]` (not MagicColor).
+  Java `getColors`: TolLight = colorBlind list, any other palette not listed = neon. Java `(251*8/10, ...)` = (200,123,122).

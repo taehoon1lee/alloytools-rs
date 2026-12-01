@@ -143,3 +143,8 @@ Next: G2.3a `static_graph.rs` shell (`produceGraph`, `atomname`, `createNode` fo
 `StaticGraphMaker` node half: `create_all_nodes` (constructor atom loop), `create_node` (labels from sets, shape/style/colour, `atom2node`, `attribs` store), `atomname`; `VizTheme` gains `node_palette` (CLASSIC) and `label_of_set`. 2 new unit tests (75 in alloy-viz).
 Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3b `createEdge` + `edgesAsArcs` (default theme) and legends with `(n)` counts.
+
+## 2026-12-01 G2.3b — edges and legends (`static_graph.rs::produce`, `theme.rs`)
+Added the edge maps to `VizTheme` (edgeColor/Style/Visible, layoutBack, mergeArrows, attribute as `MMap`s; weight and relation label) with resetTheme defaults, and `StaticGraphMaker::produce` in Java order: edge loop (`edges_as_arcs`, `create_edge`, palette colours, weight/direction) → `create_all_nodes` → relation legends with `(n)`. 1 new unit test (77 in alloy-viz).
+Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated). Graph level still 0 because `viz_cmd` does not emit a graph section yet.
+Next: wire `produce` into `viz_cmd::run_case` with a graph section (protocol in SCHEMA_VIZ.md), then G2.3c `edgesAsAttribute` + attribs merge.

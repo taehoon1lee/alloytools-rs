@@ -380,3 +380,9 @@ Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs`, diff against `o
 `gui_xml_funcs` now returns `(funcs, extra_states)`: states `k..count` come from `gui_states` (G4.1d-b2) and `lib.rs` appends them to `XmlData::states`. Macro tuples are read with the GUI `unrolls` horizon (`eval_expr_horizon`), not the call's own depth (that was the "state index 1 out of bounds" bug).
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0; XML gate 215/215 (was 212), cargo test green).
 Next: none in G4; pick next GUI milestone from TASKS_GUI (G5 Tauri app work is in gui/).
+
+## 2026-12-01 G5.2a — visualizer pipeline moved into alloy-viz (pipeline.rs)
+`alloy_viz::pipeline::run_case(XmlSource, CaseOptions, metric, on_stage)` runs model → graph → layout → draw and returns typed stages (`ModelStage`, `Graph`, `LayoutStage{graph,dot}`, `DrawStage`) plus the first error. `StaticGraphMaker` is generic over `TextMetrics`; `Graph` derives Clone. `viz_cmd.rs::run_case` is now a serializer over it (harness JSON unchanged). 2 new unit tests (error paths).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 215/215; cargo test green, 0 new warnings).
+Gate pitfall: the graph section must be serialized before layout (dummy nodes); fixed by cloning the pre-layout graph.
+Next: G5.2b and G5.3 are environment-builder tasks; loop candidates left are G5.4 (LSP port) and G5.5 (viz perf level).

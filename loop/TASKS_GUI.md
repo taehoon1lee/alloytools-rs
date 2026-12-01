@@ -164,7 +164,7 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
   - [x] G4.1d-b2 (2026-12-01, `gui_macros.rs::gui_states(model, env, unrolls, range, labels, strings)`, `eval/expr.rs::eval_expr_horizon`; 2 unit tests) `gui_states` over `k..count` = extra states (sig direct atoms, field and skolem tuples via the evaluator at the lasso state `state_of(t)`). Self-check: states `0..k` equal the solver's `XmlData.states` (sorted), and extra states equal the lasso states they map to. Not yet wired into `gui_xml_funcs` (dead code outside tests; that is G4.1d-b3).
   - [x] G4.1e (2026-12-01, `sema.rs` Func label = `this/f` or `<path>/f` like Java `CompModule` fullname; XML gate 130 → 212/215)
         The alias prefix was the top failure bucket (`$ord/first` written as `$first`). Remaining 3 = pastDepth unrolls (extra instances).
-  - [ ] G4.1d-b3 wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
+  - [x] G4.1d-b3 (2026-12-01, XML gate 215/215) wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
         output against Java on an unrolled model (pastDepth > 0, e.g. `{ a : A | once (some A) }`-style bodies).
   - [x] G4.1d-c (2026-12-01, `tools/xml_check/XmlCheck.java --dump-java-gui`; Java reference XMLs for `leader#0/#1/#3` in `tools/xml_check/out/java-gui`: 2, 7, 2 instances) Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with
         `getAllReachableUserDefinedFunc()`, plus `run_all.py --gui` to diff `--gui-macros` output (`harness/` is off limits).
@@ -176,7 +176,7 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
 - [x] G5.2 (2026-12-01) TS + Vite + CodeMirror 6 UI: open/save, Alloy highlighting, live analysis (commands or
       first error), Execute on the editor text (`alloy_core::parse_everything_from_text`, Java's snapshot), Java
       verdict sentences, instance as text per state. `gui/smoke.ps1` drives it end to end and compares with the CLI.
-- [ ] G5.2a (loop task) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
+- [x] G5.2a (2026-12-01, `alloy-viz/src/pipeline.rs`; viz_cmd.rs is a serializer; viz gate 849/849) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
       state + theme + projection → model, graph, layout and draw ops, with the text metric as a parameter) and make
       `viz_cmd.rs` a thin wrapper over it; the harness must stay unchanged. The Tauri backend will call the same function.
 - [ ] G5.2b (environment builder) Graph view in the app: SVG from the `draw` ops; real font metric from the webview.

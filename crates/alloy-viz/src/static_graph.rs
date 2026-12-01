@@ -14,7 +14,7 @@ use crate::util::JavaStr;
 
 use crate::dot::{DotColor, DotDirection, DotPalette};
 use crate::element::AlloyAtom;
-use crate::graph::{Graph, Rgb, SyntheticMetrics};
+use crate::graph::{Graph, Rgb, TextMetrics};
 use crate::instance::AlloyInstance;
 use crate::relation::{AlloyElement, AlloyRelation, AlloySet};
 use crate::theme::{type_key, VizTheme};
@@ -40,8 +40,8 @@ fn palette_colors(pal: DotPalette) -> &'static [Rgb] {
 
 /// The state of `StaticGraphMaker` the node half reads and writes. `graph` is Java's `graph`
 /// (created by `produceGraph` with `new Graph(view.getFontSize() / 12.0)`).
-pub struct StaticGraphMaker<'a> {
-    pub graph: Graph<SyntheticMetrics>,
+pub struct StaticGraphMaker<'a, M: TextMetrics> {
+    pub graph: Graph<M>,
     view: &'a VizTheme,
     instance: &'a AlloyInstance,
     /// Java `atom2node` (a `LinkedHashMap` used only for lookups): atom -> node index.
@@ -52,11 +52,11 @@ pub struct StaticGraphMaker<'a> {
     type_colors: BTreeMap<String, Rgb>,
 }
 
-impl<'a> StaticGraphMaker<'a> {
+impl<'a, M: TextMetrics> StaticGraphMaker<'a, M> {
     // Java: StaticGraphMaker(Graph, AlloyInstance, VizState, AlloyProjection) field setup
-    pub fn new(view: &'a VizTheme, instance: &'a AlloyInstance, default_scale: f64) -> Self {
+    pub fn new(view: &'a VizTheme, instance: &'a AlloyInstance, default_scale: f64, metrics: M) -> Self {
         StaticGraphMaker {
-            graph: Graph::new(default_scale, SyntheticMetrics),
+            graph: Graph::new(default_scale, metrics),
             view,
             instance,
             atom2node: BTreeMap::new(),
@@ -420,7 +420,7 @@ impl<'a> StaticGraphMaker<'a> {
     }
 
     /// Consumes the maker and returns the graph built so far (labels from `attribs` already merged).
-    pub fn into_graph(self) -> Graph<SyntheticMetrics> {
+    pub fn into_graph(self) -> Graph<M> {
         self.graph
     }
 }
@@ -468,7 +468,7 @@ mod tests {
         let person = ty("Person");
         let inst = instance(vec![AlloyAtom::new(person.clone(), 0), AlloyAtom::new(person.clone(), 1)]);
         let view = VizTheme::reset(&inst.model);
-        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0);
+        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0, crate::graph::SyntheticMetrics);
         maker.create_all_nodes();
         let g = maker.into_graph();
         assert_eq!(g.nodes.len(), 2);
@@ -480,7 +480,7 @@ mod tests {
         let inst = instance(vec![AlloyAtom::new(person.clone(), 0)]);
         let mut view = VizTheme::reset(&inst.model);
         view.node_visible_map.put(Some(type_key(&person)), Some(false));
-        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0);
+        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0, crate::graph::SyntheticMetrics);
         maker.create_all_nodes();
         assert_eq!(maker.into_graph().nodes.len(), 0);
     }

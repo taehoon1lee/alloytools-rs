@@ -185,6 +185,10 @@
   (`fun g : A -> A { iden }` prints the Int atoms `-8`, `-7`, ...). The `m<K>` IDs are independent of the sig ID map.
   Windows: `python3` is a Store stub that prints nothing and exits; use `python`.
 
+- G5.2a (`alloy-viz/src/pipeline.rs`): `run_case` is the whole visualizer (XML → model → graph → layout → draw) with typed stages;
+  `viz_cmd.rs` only serializes. Pitfall found by the gate: the `graph` section must be the graph BEFORE `layout()` (layout adds dummy
+  nodes), so the pipeline clones it (`Graph` derives Clone; `StaticGraphMaker` is generic over `TextMetrics`). Stage errors keep the
+  earlier stages, as before. Pre-existing warning: `relayout.rs:266` unused `Result` in a test (not touched).
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

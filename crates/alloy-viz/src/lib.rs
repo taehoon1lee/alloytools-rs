@@ -25,6 +25,7 @@ pub mod magic;
 pub mod meta_reader;
 pub mod node_draw;
 pub mod outline;
+pub mod pipeline;
 pub mod model;
 pub mod raw;
 pub mod rename;

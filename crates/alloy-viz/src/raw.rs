@@ -69,6 +69,8 @@ pub struct RawHeader {
     pub maxtrace: i32,
     pub tracelength: i32,
     pub looplength: i32,
+    /// Java `StaticInstanceReader`: `"yes".equals(inst.getAttribute("metamodel"))`.
+    pub is_meta: bool,
 }
 
 /// A `<sig>` node. Subset sigs have `parents` (their `<type ID>` children); primitive sigs have `parent_id`.
@@ -170,6 +172,7 @@ pub fn read_solution(root: &XmlNode) -> Result<RawSolution, SolutionError> {
         maxtrace,
         tracelength,
         looplength,
+        is_meta: yes(first, "metamodel"),
     };
 
     let mut atoms = BTreeSet::new();

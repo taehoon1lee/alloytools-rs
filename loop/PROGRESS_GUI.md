@@ -77,3 +77,8 @@ Previous iteration 13 was rejected (comment mentioned `harness/java-oracle` in c
 `read_instance`: meta or non-meta reader -> `AlloyModel` (types = `sig2type.values()`, `ts`, `nonempty` incl. types) + `AlloyInstance` (header filename/command/tracelength/looplength). `AlloyElement::Type` added. 2 new unit tests (53 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-3c-b wire `read_instance` into `viz_cmd.rs::run_case` and emit the `model` section for default (needs `is_meta` from the XML header).
+
+## 2026-12-01 G1.4b-3c-b — wire read_instance into viz_cmd (`viz_cmd.rs`, `raw.rs`)
+`RawHeader.is_meta` from the first `<instance metamodel>`; `run_case` = XML -> `read_solution` -> `build_states` -> `read_instance`; `model_section` emits the `model` section for `default` without projection (non-default/projected stay `unsupported`).
+Score: model 211/789 (default 211/225) | graph 0/789 | layout 0/789. viz gate, CLI gate and workspace tests pass; viz_best updated.
+Next: G1.4b-4 fix the 14 open model failures (tuple order = Java order, `closure` relation lookup miss, `rfc7617` atom_count), then G1.5 projection.

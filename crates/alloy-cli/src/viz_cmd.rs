@@ -74,17 +74,158 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     let mut out = CaseOutput { sections: Map::new(), error: None };
     // Java: StaticInstanceReader.parseInstance(new File(xml), state) reads the XML first;
     // an XMLNode failure is an IOException at stage "model".
-    if let Err(e) = alloy_viz::XmlNode::from_file(std::path::Path::new(&a.xml)) {
-        out.error = Some(("IOException".into(), "model".into(), e.to_string()));
-        return out;
-    }
+    let root = match alloy_viz::XmlNode::from_file(std::path::Path::new(&a.xml)) {
+        Ok(r) => r,
+        Err(e) => {
+            out.error = Some(("IOException".into(), "model".into(), e.to_string()));
+            return out;
+        }
+    };
     if !(a.theme == "default" || a.theme == "magic" || a.theme.starts_with("thm:")) {
         // Java: VizOracle.makeState throws IllegalArgumentException("unknown theme ...")
         out.error = Some(("IllegalArgumentException".into(), "model".into(), format!("unknown theme {}", a.theme)));
         return out;
     }
-    out.error = Some(("unsupported".into(), "model".into(), "visualizer (alloy4viz/alloy4graph) not ported yet".into()));
+    let inst = match load_instance(&root, a.state) {
+        Ok(i) => i,
+        Err(e) => {
+            out.error = Some((e.kind.into(), "model".into(), e.msg));
+            return out;
+        }
+    };
+    // Only the default theme without a projection is ported so far (theme maps: G1.6, projection: G1.5).
+    if a.theme != "default" || !a.project.is_empty() {
+        out.error = Some(("unsupported".into(), "model".into(), "visualizer (alloy4viz/alloy4graph) not ported yet".into()));
+        return out;
+    }
+    out.sections.insert("model".into(), model_section(&inst));
     out
+}
+
+/// Java `A4SolutionReader.read` + `StaticInstanceReader` constructor, via `alloy-viz`.
+fn load_instance(
+    root: &alloy_viz::XmlNode,
+    state: usize,
+) -> Result<alloy_viz::instance::AlloyInstance, alloy_viz::raw::SolutionError> {
+    let raw = alloy_viz::raw::read_solution(root)?;
+    let states = alloy_viz::solution::build_states(&raw)?;
+    if state >= states.len() {
+        // Not a Java exception: the `@N` state of the case id does not exist in this XML.
+        return Err(alloy_viz::raw::SolutionError {
+            kind: "unsupported",
+            msg: format!("state {state} out of range ({} states)", states.len()),
+        });
+    }
+    alloy_viz::instance_reader::read_instance(&raw, &states, state, raw.header.is_meta)
+}
+
+/// Java `VizState` without a theme/projection: the `model` section of the SCHEMA_VIZ.md.
+fn model_section(inst: &alloy_viz::instance::AlloyInstance) -> Value {
+    use alloy_viz::{AlloyAtom, AlloyElement, AlloyType};
+    let m = &inst.model;
+    let univ = AlloyType::univ();
+    let super_name = |t: &AlloyType| m.get_super_type(t).map(|s| s.name().to_string());
+    let base = |t: &AlloyType| {
+        json!({
+            "name": t.name(),
+            "super": super_name(t),
+            "is_one": t.is_one,
+            "is_abstract": t.is_abstract,
+            "is_builtin": t.is_builtin,
+            "is_private": t.is_private,
+            "is_meta": t.is_meta,
+            "is_enum": t.is_enum,
+            "is_var": t.is_var,
+        })
+    };
+    let atom_str = |a: &AlloyAtom| Value::String(a.viz_name_no_theme(true));
+    // Java: VizState.canProject = isTopLevel && !isVar; isTopLevel = AlloyType.UNIV.equals(getSuperType(t)).
+    let original_types: Vec<Value> = m
+        .types()
+        .iter()
+        .map(|t| {
+            let mut o = base(t).as_object().cloned().unwrap_or_default();
+            let top = m.get_super_type(t).as_ref() == Some(&univ);
+            o.insert("can_project".into(), json!(top && !t.is_var));
+            o.insert("atom_count".into(), json!(inst.type2atoms(t).len()));
+            Value::Object(o)
+        })
+        .collect();
+    let types: Vec<Value> = m.types().iter().map(base).collect();
+    let set_key = |s: &alloy_viz::AlloySet| format!("{}:{}", s.name(), s.ty().name());
+    let rel_key = |r: &alloy_viz::AlloyRelation| {
+        let cols: Vec<&str> = r.types().iter().map(|t| t.name()).collect();
+        format!("{}:{}", r.name(), cols.join("->"))
+    };
+    let sets: Vec<Value> = m
+        .sets()
+        .iter()
+        .map(|s| {
+            json!({
+                "key": set_key(s),
+                "is_private": s.is_private,
+                "is_meta": s.is_meta,
+                "is_var": s.is_var,
+                "is_skolem": s.is_skolem,
+                "atoms": inst.set2atoms(s).iter().map(atom_str).collect::<Vec<Value>>(),
+            })
+        })
+        .collect();
+    let relations: Vec<Value> = m
+        .relations()
+        .iter()
+        .map(|r| {
+            let tuples: Vec<Value> = inst
+                .relation2tuples(r)
+                .iter()
+                .map(|t| Value::Array(t.atoms().iter().map(atom_str).collect()))
+                .collect();
+            json!({
+                "key": rel_key(r),
+                "is_private": r.is_private,
+                "is_meta": r.is_meta,
+                "is_var": r.is_var,
+                "is_skolem": r.is_skolem,
+                "tuples": tuples,
+            })
+        })
+        .collect();
+    let mut non_empty: Vec<String> = m
+        .nonempty()
+        .iter()
+        .map(|e| match e {
+            AlloyElement::Type(t) => format!("type:{}", t.name()),
+            AlloyElement::Set(s) => format!("set:{}", set_key(s)),
+            AlloyElement::Relation(r) => format!("rel:{}", rel_key(r)),
+        })
+        .collect();
+    non_empty.sort();
+    let atoms: Vec<Value> = inst
+        .all_atoms()
+        .iter()
+        .map(|a| {
+            json!({
+                "atom": a.viz_name_no_theme(true),
+                "type": a.ty().name(),
+                "viz_name": a.viz_name_no_theme(true),
+                "sets": inst.atom2sets(a).iter().map(set_key).collect::<Vec<String>>(),
+            })
+        })
+        .collect();
+    json!({
+        "commandname": inst.commandname,
+        "is_metamodel": inst.is_metamodel,
+        "tracelen": inst.tracelen,
+        "looplen": inst.looplen,
+        "original_types": original_types,
+        "projected_types": [],
+        "projection": [],
+        "types": types,
+        "sets": sets,
+        "relations": relations,
+        "non_empty": non_empty,
+        "atoms": atoms,
+    })
 }
 
 fn document(a: &VizArgs) -> Value {

@@ -215,3 +215,6 @@
   Unverified against Java: children order (XML sig order used for `s.children()`), and Java's `sig2type.values()` uniqueness list
   (the builtins are pushed when `sigMETA` visits them, so a user sig named `Int` could clash differently in theory).
   Java meta atoms keep the raw `this/` label as the original name (`this/B`); field relations are named by `tail` (`A.f`).
+- G1.4b-3c-b (`viz_cmd.rs::model_section`): can_project = `isTopLevel && !isVar` (VizState.canProject); `atom_count` = `type2atoms(t).len()`.
+  Harness key formats (not Java toString): set `name:type`, relation `name:T1->T2`, non_empty `type:`/`set:`/`rel:` sorted.
+  Open: relation tuples are not in Java order yet (handshake `Person2` before `Person5`); 8 closure relations come back empty from `relation2tuples`.

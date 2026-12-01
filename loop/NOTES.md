@@ -319,3 +319,9 @@
   does the same. Lesson: when the JSON value and the frame disagree by a constant, check which Java accessor the code calls
   (field vs getter) before suspecting legends. Legend widths were never the problem.
 
+- G4.1 research (2026-12-01): Java `A4SolutionWriter.writeInstance` loops `traceLength + unrolls*(traceLength-loopState)`
+  instances, `unrolls = max(body.pastDepth())` over zero-arg tuple funcs; `writeExpr` grows the type by `type.merge`
+  of leftover tuples (`expr.minus(type)`), stopping at `ExprVar`/`ExprCall`. Rust has the evaluator: `eval::TraceEnv::from_instance`
+  (needs `lib::Instance` = per-state maps, which `exact/instance.rs` already renders) + `eval::eval_expr(model, env, RExpr, st)`;
+  `temporal::past_depth(model, expr)`. `sema::Func` has `label`, `nparams`, `is_private`, `module`, `ret`, `body`.
+  `tools/xml_check` has no gui-macros mode yet (G4.1d).

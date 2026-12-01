@@ -273,3 +273,8 @@ Next: G3.6b frame parity for legend cases (magic left/bottom/total_width; see NO
 The frame used the node `width`/`height` fields; Java `recalcBound` uses `getWidth()`/`getHeight()`/`getReserved()` (side*2, updown*2). Dummy nodes (width 10, getWidth 30) moved the left and right edges by 10 px. Fixed; unit test helper now sets side/updown like calcBounds.
 Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G4.1 `--gui-macros` zero-argument user functions as `$name` skolems in the XML writer (crates/alloy-translate/src/xml.rs).
+
+## 2026-12-01 G4.1 — research and split (no commit of code)
+Checked Java `writeInstance`/`writeExpr`/`getAllReachableUserDefinedFunc` and the Rust evaluator (`eval::TraceEnv::from_instance`, `eval_expr`). G4.1 is too big for one iteration, so it is split into G4.1a–d in TASKS_GUI.md; findings in NOTES "GUI / visualizer".
+Score: unchanged (model 789/789 | graph 789/789 | layout 789/789).
+Next: G4.1a `gui_macro_funcs` candidate list with unit tests.

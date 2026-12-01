@@ -106,7 +106,19 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
-      Check with `python tools/xml_check/run_all.py` (must stay 215/215).
+      Check with `python tools/xml_check/run_all.py` (must stay 215/215). (Split 2026-12-01; too big for one iteration.)
+  - [ ] G4.1a Candidate list: `gui_macro_funcs(model)` = `getAllReachableUserDefinedFunc()` order (reachable modules,
+        skip `util/integer`, per-module `funcs` in LinkedHashMap insertion order) filtered by `count()==0` and return
+        type `hasTuple()`; label: strip leading `$`, prefix `$`; `private` flag from `isPrivate`. Unit tests only.
+        Needs: module order (`alloy_core::World.modules`, `Func.module`), `hasTuple` on the return type.
+  - [ ] G4.1b Per-state tuples: for each candidate and state `st`, `TraceEnv::from_instance` + `eval::eval_expr(model, env,
+        RExpr::Call(fid, []), st)` (Java `writeExpr`: grow the `<types>` by `type.merge` while `expr.minus(sum)` is non-empty;
+        ExprCall stops the loop at once). Emit `<skolem label="$f" ID="mK">` after the normal skolems, within each `<instance>`.
+  - [ ] G4.1c `pastDepth` unrolls: `unrolls = max(pastDepth(body))`, instance count
+        `traceLength + unrolls*(traceLength-loopState)` (A4SolutionWriter.writeInstance:343), same `state` index rule.
+  - [ ] G4.1d `--gui-macros` flag in `alloy-rs exec --xml` (default output unchanged) + Java oracle mode in
+        `tools/xml_check/XmlCheck.java` that calls `writeInstance` with `getAllReachableUserDefinedFunc()`, so
+        `run_all.py --gui` can diff it (`harness/` is off limits).
 
 ## G5 — Tauri app (front end decided 2026-12-01; G5.2–G5.3 are environment-builder tasks, not for the loop)
 - [x] G5.1 Feasibility spike (2026-12-01): Tauri 2.13 skeleton `gui/` builds (debug + release) and passes

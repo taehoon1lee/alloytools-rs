@@ -93,11 +93,22 @@ fn run_case(a: &VizArgs) -> CaseOutput {
             return out;
         }
     };
-    // Only the default theme is ported so far (theme maps: G1.6).
-    if a.theme != "default" {
-        out.error = Some(("unsupported".into(), "model".into(), "visualizer (alloy4viz/alloy4graph) not ported yet".into()));
+    // Magic Layout (MagicLayout / MagicColor) is not ported yet (G1.7).
+    if a.theme == "magic" {
+        out.error = Some(("unsupported".into(), "model".into(), "magic layout (alloy4viz MagicLayout) not ported yet".into()));
         return out;
     }
+    // Java: VizOracle.makeState: a fresh VizState (resetTheme), or loadPaletteXML for `thm:`.
+    let mut theme = match a.theme.strip_prefix("thm:") {
+        Some(path) => match alloy_viz::theme::VizTheme::load(&inst.model, path) {
+            Ok(t) => t,
+            Err(msg) => {
+                out.error = Some(("IOException".into(), "model".into(), msg));
+                return out;
+            }
+        },
+        None => alloy_viz::theme::VizTheme::reset(&inst.model),
+    };
     // Java: VizOracle.vizCase: an unknown projection type is an IllegalArgumentException (stage model).
     let mut wanted: Vec<alloy_viz::AlloyType> = Vec::new();
     for name in &a.project {
@@ -110,11 +121,15 @@ fn run_case(a: &VizArgs) -> CaseOutput {
             }
         }
     }
-    // Java: VizState.project per type (non-top-level / var types silently ignored), then makeProjection.
-    let projected = alloy_viz::projection::project_types(&inst, &wanted);
+    // Java: VizGraphPanel/VizGUI projection choices: VizState.project per type (non-top-level / var types
+    // silently ignored), then makeProjection on the projected types.
+    for t in &wanted {
+        theme.project(&inst.model, t);
+    }
+    let projected = theme.projected_types().to_vec();
     let proj = alloy_viz::projection::make_projection(&inst, &projected);
     let pinst = alloy_viz::projection::project_instance(&inst, &proj);
-    out.sections.insert("model".into(), model_section(&inst, &projected, &proj, &pinst));
+    out.sections.insert("model".into(), model_section(&inst, &theme, &projected, &proj, &pinst));
     out
 }
 
@@ -139,6 +154,7 @@ fn load_instance(
 /// describe the unprojected instance; every other list describes the projected instance `pinst`.
 fn model_section(
     inst: &alloy_viz::instance::AlloyInstance,
+    theme: &alloy_viz::theme::VizTheme,
     projected: &[alloy_viz::AlloyType],
     proj: &alloy_viz::projection::AlloyProjection,
     pinst: &alloy_viz::instance::AlloyInstance,
@@ -228,7 +244,7 @@ fn model_section(
             json!({
                 "atom": a.viz_name_no_theme(true),
                 "type": a.ty().name(),
-                "viz_name": a.viz_name_default_theme(true),
+                "viz_name": theme.viz_name(a, theme.number_resolve(a.ty())),
                 "sets": pinst.atom2sets(a).iter().map(set_key).collect::<Vec<String>>(),
             })
         })

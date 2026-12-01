@@ -13,6 +13,7 @@ pub mod raw;
 pub mod rename;
 pub mod sets;
 pub mod static_reader;
+pub mod theme;
 pub mod projection;
 pub mod relation;
 pub mod solution;

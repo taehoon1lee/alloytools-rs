@@ -108,3 +108,8 @@ Iteration 6's G1.5 commit (on `rejected/iter-006-20261201-180852`) was rejected 
 `StaticProjector` (projection over top-level types, model + instance) feeds the `proj` variant; `LAST_REJECTED.md` removed.
 Score: model 438/789 (proj 213/213, default 225/225, magic 0/225, thm 0/126) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.6 `VizState` theme maps (thm variant) or G1.7 magic layout; then G2.1 graph enums.
+
+## 2026-12-01 G1.6a — theme model level (`theme.rs`, `viz_cmd.rs`)
+`VizTheme` ports the model-level VizState fields (projection, useOriginalName, flags, type labels, numberatoms) and `parseView` for them; `getVizName` theme branch; `thm:` loads via `VizTheme::load`. Graph attributes and set/relation entries wait for G1.6b.
+Score: model 564/789 (default 225/225, thm 126/126, proj 213/213, magic 0/225) | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.7 magic layout (`MagicLayout`/`MagicColor`/`MagicUtil`), the biggest model-level bucket (225 cases); then G2.1 graph enums.

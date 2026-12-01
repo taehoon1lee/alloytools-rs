@@ -51,6 +51,7 @@ Sizes are Java line counts (to plan how many iterations a port takes). Update th
 The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (see `harness/SCHEMA_VIZ.md`).
 | Java | lines | Rust | notes |
 |---|---|---|---|
+| `VIZ/VizState.java` (theme model fields) + `VIZ/StaticThemeReaderWriter.java` (parseView, model-level keys) | 777 + 628 | `crates/alloy-viz/src/theme.rs` | partial (G1.6a): projection, flags, type labels, numberatoms, `getVizName` theme branch; graph attributes and set/relation entries pending (G1.6b) |
 | `CORE/alloy4/XMLNode.java` | 656 | `crates/alloy-viz/src/xml.rs` | ported (G1.1): parser, pushback/line/column, Java error text; `XmlNode::from_file` |
 | `CORE/alloy4/Util.java` (slashComparator) | — | `crates/alloy-viz/src/util.rs` | ported (G1.2a): Java compareTo / compareToIgnoreCase on UTF-16 units |
 | `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | `src/element.rs` (Type, Atom), `src/relation.rs` (Element enum, Set, Relation), `src/tuple.rs` (Tuple), `src/util.rs` (`slash_comparator`) | G1.2a/b ported: AlloyType, AlloyAtom, AlloySet, AlloyRelation, AlloyTuple (compare/toString/project); theme-name branch pending (G1.6) |

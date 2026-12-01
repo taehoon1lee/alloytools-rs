@@ -151,6 +151,12 @@
   `AlloyType.STRING`; the field columns typed `String` must match them in `eval` (was the rfc7617 `maps` relation: 23 tuples).
   `getVizName` with a non-null VizState returns the original name for every String atom (`viz_name_default_theme`).
 
+- G1.6a (`theme.rs`): `MString.get` has NO parent resolution (only `MMap.resolve` walks up super types); a missing type label is the
+  type's trimmed name. `number` (MMap) resolves through `currentModel.getSuperType`, null key = default true.
+  `StaticProjector` drops projected types AND their subtypes from `currentModel`, so a theme `<node><type name=P/>` for a projected P
+  is skipped (`parseAlloyType` uses the projected model). Java `parseView` deprojects on every `<projection>` element.
+  Java hang (not mirrored): `<defaultnode numberatoms="inherit">` stores a null null-key and `resolve` loops forever; Rust keeps the value.
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

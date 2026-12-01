@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 225/789 (default 225/225), graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a + G1.4b-1/2/3a/3b/3c/4a/4b/4c done)
+## STATUS (2026-12-01) — model 564/789 (default 225/225, thm 126/126, proj 213/213, magic 0/225), graph 0/789, layout 0/789 (G1.1–G1.6a done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -45,8 +45,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       (`VizState` defaults from `VizState.resetTheme`, `applyDefaultVar`). Goal: `--variant default` model ≥ 200/225.
 - [x] G1.5 (2026-12-01, re-applied from rejected iter 6) `VIZ/AlloyProjection.java`, `VIZ/StaticProjector.java`, `VizState.project/canProject`,
       projection map = first sorted atom → `proj` variant model level.
-- [ ] G1.6 `VizState` theme maps (`MMap`/`MInt`/`MString` with parent-type resolution) + `VIZ/StaticThemeReaderWriter.java`
-      (read side) → `thm` variant model level.
+- [x] G1.6a (2026-12-01) `theme.rs`: `VizTheme` = the model-level VizState theme (projection, useOriginalName, hidePrivate/hideMeta/hideSkolem flags, type labels (`MString`), `numberatoms` (`MMap.resolve`), `getVizName` theme branch) + `StaticThemeReaderWriter.parseView` for those keys. `thm` variant model level 126/126.
+- [ ] G1.6b theme graph attributes: `<node>`/`<edge>` `visible`, `hideunconnected`, `showlabel`, `showinattr`, `color`, `shape`, `style`, `weight`, `nodetheme`/`edgetheme`, `fontsize`, set and relation entries (needs G2.1 enums; land with G2.2).
 - [ ] G1.7 `VIZ/MagicLayout.java`, `VIZ/MagicColor.java`, `VIZ/MagicUtil.java` → `magic` variant model level.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
 - [x] G1.4b-4b (2026-12-01) tuple renumbering = `A4Solution.rename` run by the reader (`rename.rs`, `isOrder` chains). Fixed handshake/life/ringElection2/philosophers. Remaining: G1.4b-4c rfc7617 `atom_count` (type 38: Java 6, Rust 0). Former text: the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".

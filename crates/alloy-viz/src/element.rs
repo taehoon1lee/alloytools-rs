@@ -147,16 +147,6 @@ impl AlloyAtom {
         }
     }
 
-    // Java: AlloyAtom.getVizName(theme, numberAtoms) with a non-null VizState: the first branch returns the
-    // original name for every String atom (`type.getName().equals("String")`), whatever the theme says.
-    // Other types still need the theme labels (G1.6), so they fall back to the no-theme name here.
-    pub fn viz_name_default_theme(&self, number_atoms: bool) -> String {
-        if self.ty.name() == "String" {
-            return self.original_name.clone();
-        }
-        self.viz_name_no_theme(number_atoms)
-    }
-
     // Java: AlloyAtom.compareTo(AlloyAtom). `None` is Java `null` (returns 1).
     pub fn compare_to(&self, other: Option<&AlloyAtom>) -> i32 {
         let other = match other {
@@ -253,19 +243,5 @@ mod tests {
         let b = AlloyType::new("X", false, true, false, false, false, false, true);
         assert_eq!(a, b);
         assert_eq!(a.compare_to(&b), 0);
-    }
-}
-
-#[cfg(test)]
-mod string_name_tests {
-    use super::*;
-
-    #[test]
-    fn string_atoms_keep_their_original_name_under_the_default_theme() {
-        let a = AlloyAtom::with_original_name(AlloyType::string(), i32::MAX, "\":\"");
-        assert_eq!(a.viz_name_default_theme(true), "\":\"");
-        assert_eq!(a.viz_name_no_theme(true), "String");
-        let i = AlloyAtom::new(AlloyType::int(), 7);
-        assert_eq!(i.viz_name_default_theme(true), "7");
     }
 }

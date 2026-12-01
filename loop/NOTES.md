@@ -205,3 +205,8 @@
 - G1.4a (`types.rs`): Java `makeType` uses `tailThis` (replace all `this/`), not `tail`; the uniqueness check sees the builtin types
   (univ/Int/seq-Int/String) even when those sigs are absent from the solution. `ts.put(child, sig(parent))` evaluates the parent first,
   so the parent's ts entry precedes the child's in iteration order.
+
+- G1.4b-3b (`meta_reader.rs`): no corpus input has `metamodel="yes"` (0 of 430 files), so the meta branch is only unit-tested.
+  Unverified against Java: children order (XML sig order used for `s.children()`), and Java's `sig2type.values()` uniqueness list
+  (the builtins are pushed when `sigMETA` visits them, so a user sig named `Int` could clash differently in theory).
+  Java meta atoms keep the raw `this/` label as the original name (`this/B`); field relations are named by `tail` (`A.f`).

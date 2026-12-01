@@ -43,6 +43,39 @@ impl TypeTable {
         t
     }
 
+    /// Java `sigMETA` type step: builtin sigs map to the builtin types (also recorded in `sig2type`
+    /// and in the uniqueness list), every other sig goes through `makeType`. No `ts` link is made here.
+    // Java: StaticInstanceReader.sigMETA (the type part)
+    pub fn meta_type(&mut self, sigs: &[SolSig], idx: usize) -> AlloyType {
+        let s = &sigs[idx];
+        let builtin = if s.raw.builtin {
+            match s.raw.label.as_str() {
+                "univ" => Some(AlloyType::univ()),
+                "Int" => Some(AlloyType::int()),
+                "seq/Int" => Some(AlloyType::seq_int()),
+                "String" => Some(AlloyType::string()),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let ty = match builtin {
+            Some(ty) => {
+                self.all.push(ty.clone());
+                ty
+            }
+            None => self.make_type(s),
+        };
+        self.sig2type.insert(s.raw.id.clone(), ty.clone());
+        ty
+    }
+
+    /// Java `sig2type.put(null, AlloyType.SET)` adds one value to `sig2type.values()`.
+    // Java: StaticInstanceReader (sig2type.put(null, SET))
+    pub fn push_value(&mut self, ty: AlloyType) {
+        self.all.push(ty);
+    }
+
     /// Java `sig2type.get(s)`: the type of an already-registered sig.
     pub fn type_of(&self, id: &str) -> Option<&AlloyType> {
         self.sig2type.get(id)
@@ -59,7 +92,7 @@ impl TypeTable {
     }
 
     // Java: LinkedHashMap.put — an existing key keeps its position and gets the new value.
-    fn ts_put(&mut self, key: AlloyType, value: AlloyType) {
+    pub(crate) fn ts_put(&mut self, key: AlloyType, value: AlloyType) {
         match self.ts.iter_mut().find(|(k, _)| *k == key) {
             Some(entry) => entry.1 = value,
             None => self.ts.push((key, value)),

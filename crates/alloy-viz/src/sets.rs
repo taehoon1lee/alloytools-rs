@@ -69,7 +69,7 @@ impl SetTable {
 
     /// Java `makeRel`: same label rule, clashes checked against `rels` keys.
     // Java: StaticInstanceReader.makeRel
-    fn make_rel(&self, label: &str, flags: SetFlags, types: Vec<AlloyType>) -> Result<AlloyRelation, SolutionError> {
+    pub(crate) fn make_rel(&self, label: &str, flags: SetFlags, types: Vec<AlloyType>) -> Result<AlloyRelation, SolutionError> {
         let mut label = unique_base_label(label);
         loop {
             let ans = AlloyRelation::new(&label, flags.is_private, flags.is_meta, flags.is_var, flags.is_skolem, types.clone())

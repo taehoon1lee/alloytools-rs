@@ -43,6 +43,39 @@ impl AtomTable {
         self.string2atom.insert(label.to_string(), at);
     }
 
+    /// Java `atom2sets.put(at, new LinkedHashSet<AlloySet>())` without the `string2atom` put
+    /// (the meta branch's `sigMETA` does not label its atoms).
+    // Java: StaticInstanceReader.sigMETA (atom2sets.put)
+    pub fn put_atom_sets_only(&mut self, at: AlloyAtom) {
+        match self.atom_pos.get(&at) {
+            Some(&pos) => self.atom2sets[pos].1.clear(),
+            None => {
+                self.atom_pos.insert(at.clone(), self.atom2sets.len());
+                self.atom2sets.push((at, Vec::new()));
+            }
+        }
+    }
+
+    /// Java `atom2sets.get(at).add(set)` (a no-op when `at` is not a key, which Java would NPE on).
+    // Java: StaticInstanceReader.sigMETA (atom2sets.get(atom).add)
+    pub fn push_atom_set(&mut self, at: &AlloyAtom, set: AlloySet) {
+        if let Some(&pos) = self.atom_pos.get(at) {
+            let sets = &mut self.atom2sets[pos].1;
+            if !sets.contains(&set) {
+                sets.push(set);
+            }
+        }
+    }
+
+    /// Java `atom2sets.remove(at)`; later entries keep their order.
+    // Java: StaticInstanceReader (atom2sets.remove(univAtom) and friends)
+    pub fn remove_atom(&mut self, at: &AlloyAtom) {
+        if let Some(pos) = self.atom_pos.remove(at) {
+            self.atom2sets.remove(pos);
+            self.atom_pos = self.atom2sets.iter().enumerate().map(|(i, (a, _))| (a.clone(), i)).collect();
+        }
+    }
+
     /// The atoms in `atom2sets`, in Java's iteration order.
     pub fn atom2sets(&self) -> impl Iterator<Item = &AlloyAtom> {
         self.atom2sets.iter().map(|(a, _)| a)

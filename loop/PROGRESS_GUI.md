@@ -66,3 +66,8 @@ Next: G1.4b-3 driver: subset sigs -> fields (per sig, XML order) -> skolems per 
 `read_non_meta`: Int/seq atoms over `Util.min/max(bitwidth)` (Java int arithmetic), prim sig types, top-level atoms (UNIV parent), subset-sig `setOrRel` (one alternative per `<type>` parent), fields per owner, skolems. `AtomTable::put_atom` made pub. 4 new unit tests (46 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-3b meta branch (sigMETA, meta sets, exts/mems/ins/eqs, builtin pruning), then wire viz_cmd.rs. Open: String builtin atoms (`RawSolution.strings`) not read yet.
+
+## 2026-12-01 G1.4b-3b — meta branch (`meta_reader.rs`)
+`read_meta`: `sigMETA` over prim sigs from univ (enum/abstract/one/lone/some/var/enum-member sets, exts/mems), subset sigs (ins/eqs, ts -> SET), field rels from declared columns, `in`/`=`, pruning of univ/String/Int/seq atoms from exts and atom2sets, `extends`/`member`. 5 new unit tests (51 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; no corpus input has metamodel="yes"; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-3c wire the non-meta and meta readers into AlloyModel/instance and `viz_cmd.rs` (model level).

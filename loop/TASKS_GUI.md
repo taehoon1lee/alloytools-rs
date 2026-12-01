@@ -155,7 +155,7 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
   - [x] G4.1d-a (2026-12-01, `xml.rs::write_gui_skolem`, `gui_macros.rs::gui_xml_funcs`, `Options::gui_macros`, CLI `--gui-macros`; 1 unit test)
         `$name` skolems with `ID="m<K>"` (+ `private="yes"`) after the ordinary skolems of each instance; types = folded static return type.
         Errors (`Unsupported`) when `pastDepth` unrolls would write extra instances (count != trace length).
-  - [ ] G4.1d-b1 per-state skolem values: keep `skolem:*` of every state in `TraceEnv` (today only state 0, eval/mod.rs ~836),
+  - [x] G4.1d-b1 (2026-12-01, `eval/mod.rs`: `TraceEnv::state_skolems`, 1 unit test) per-state skolem values: keep `skolem:*` of every state in `TraceEnv` (today only state 0, eval/mod.rs ~836),
         so skolem tuples exist at each state < k. Verifiable by a unit test (state 0 unchanged, other states match the instance).
   - [ ] G4.1d-b2 `gui_extra_states(model, env, count) -> Vec<XmlState>`: sig direct atoms (atoms not in a child sig), field
         tuples and skolem tuples at states k..count via `eval_expr_unrolled` (RExpr::Sig/Field). Self-check unit test: for states < k

@@ -311,6 +311,20 @@ mod tests {
     }
 
     #[test]
+    fn state_skolems_mirror_instance_per_state() {
+        // G4.1d-b1: every state keeps its own `skolem:*` list; state 0 is the legacy `skolems` field.
+        let src = "sig A { var r: set A }
+run { eventually some a: A | some a.r } for 2 but 3 steps
+";
+        let (_model, env, _world) = solve_env(src);
+        assert_eq!(env.state_skolems.len(), env.states.len());
+        assert_eq!(env.state_skolems[0].len(), env.skolems.len());
+        for (sk, _) in &env.skolems {
+            assert!(env.state_skolems.iter().all(|st| st.iter().any(|(n, _)| n == sk)), "{sk} missing in some state");
+        }
+    }
+
+    #[test]
     fn tuples_of_relation_function_match_its_sig_atoms() {
         let src = "sig A {}
 fun f : set A { A }

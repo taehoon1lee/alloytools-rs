@@ -394,6 +394,9 @@ pub struct TraceEnv {
     pub unrolls: i32,
     /// Raw `skolem:*` witness relations from state 0 (`skolem:$name` with or without leading `skolem:` kept in name).
     pub skolems: Vec<(String, Vec<Vec<AtomIdx>>)>,
+    /// `skolem:*` witness relations of EVERY state (index = state), so GUI output can read skolem
+    /// tuples at states other than 0 (Java `A4SolutionWriter` writes `$f` skolems per `<instance>`).
+    pub state_skolems: Vec<Vec<(String, Vec<Vec<AtomIdx>>)>>,
     pub(crate) layout: scope::Layout,
 }
 
@@ -831,16 +834,24 @@ impl TraceEnv {
             });
         }
 
-        let mut skolems = Vec::new();
-        for (k, raw) in &inst.states[0] {
-            if let Some(sk) = k.strip_prefix("skolem:") {
-                let tuples = raw
+        let state_skolems: Vec<Vec<(String, Vec<Vec<AtomIdx>>)>> = inst
+            .states
+            .iter()
+            .map(|st_map| {
+                st_map
                     .iter()
-                    .map(|t| t.iter().filter_map(|a| universe.atom_idx(a)).collect())
-                    .collect();
-                skolems.push((sk.to_string(), tuples));
-            }
-        }
+                    .filter_map(|(k, raw)| {
+                        let sk = k.strip_prefix("skolem:")?;
+                        let tuples = raw
+                            .iter()
+                            .map(|t| t.iter().filter_map(|a| universe.atom_idx(a)).collect())
+                            .collect();
+                        Some((sk.to_string(), tuples))
+                    })
+                    .collect()
+            })
+            .collect();
+        let skolems = state_skolems.first().cloned().unwrap_or_default();
 
         Ok(TraceEnv {
             universe,
@@ -851,6 +862,7 @@ impl TraceEnv {
             no_overflow: opt.no_overflow,
             unrolls: opt.unrolls,
             skolems,
+            state_skolems,
             layout: lay,
         })
     }

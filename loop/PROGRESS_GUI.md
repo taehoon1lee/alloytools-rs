@@ -354,3 +354,8 @@ Next: G4.1d-b extra instances for unrolls (states >= trace length through the la
 ## 2026-12-01 G4.1d-b — split only (no code change, no commit of code)
 Blocker: per-state skolems are dropped by `TraceEnv` (only state 0 kept); extra-instance output has no Java oracle until G4.1d-c. Split into G4.1d-b1 (skolems per state), b2 (extra XmlState builder + self-check), b3 (wire + verify). Findings in NOTES "G4.1d-b research".
 Score: unchanged (model 849/849 | graph 849/849 | layout 849/849 | draw 849/849). Next: G4.1d-b1 or G4.1d-c (Java oracle mode, gives b3 a reference).
+
+## 2026-12-01 G4.1d-b1 — per-state skolem values (eval/mod.rs)
+`TraceEnv::state_skolems` (one `skolem:*` list per state, same iteration order as the instance); legacy `skolems` stays = state 0, so the evaluator's witness path is unchanged. 1 unit test (state count, state 0 equals `skolems`, every state has each skolem name).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
+Next: G4.1d-b2 `gui_extra_states` (extra XmlState builder + self-check against build_xml_data for states < k).

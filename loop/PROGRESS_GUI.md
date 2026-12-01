@@ -504,3 +504,8 @@ Next: G5.4g references/rename (largest quick gap: references 17/80, rename 0/80)
 `all_name_refs` walks every name occurrence of the root module (Walker collect mode); targets are a use's resolution, a sig/field/fun name (`decl_name_at`) or a local decl (`local_decl_at`); the target declaration span is listed first, then each use.
 Score: references quick 17 -> 68/80; full 4151 -> 657/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
 Next: G5.4g-2 sibling files / library targets (7 steps), then rename (G5.4g-3).
+
+## 2026-12-02 G5.4f-8 — hover for let variables whose bound uses enclosing variables (alloy-core jtype.rs)
+`local_explain_text` now types every earlier `LocalDecl` before the target (a bound like `s.buffer[p.~rightNeighbor]` inside `pred VT2Helper[p, s]` had no env, so it answered null).
+Score: hover quick 376 -> 380/408; full 4039 -> 4136/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
+Next: G5.4g-2 sibling-file references, or G5.4f `ModuleReference` (open path words; see NOTES G5.4e-3c).

@@ -507,3 +507,7 @@
   (Java `find` on a decl; sig decl span = name .. closing brace, e.g. `sig Addr { }` -> 4..12). Local decl names (quantifier/let) are targets too.
   Remaining quirks: the visit order is not source order (handshake: index 11 differs), and library-module targets need the sibling scan (G5.4g-2).
 
+
+- (G5.4f-8) `local_explain_text` used an empty typing env, so any let/quantifier bound that mentions a pred parameter or an outer
+  variable failed (hover null). Fix: type the earlier `LocalDecl`s in order first (their bounds only refer to earlier locals).
+  Remaining hover misses: `open` path words (`ModuleReference`), opened-module fields (`sync/Name : pc`), decl-position hover on let names.

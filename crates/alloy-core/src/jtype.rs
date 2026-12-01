@@ -857,8 +857,15 @@ pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
 /// `None` when no such variable is recorded or its bound cannot be typed here.
 // Java: ExprVar.explain
 pub fn local_explain_text(model: &Model, name_span: Span) -> Option<String> {
-    let d = model.local_decls.iter().find(|d| d.name_span == name_span)?;
+    let pos = model.local_decls.iter().position(|d| d.name_span == name_span)?;
+    let d = &model.local_decls[pos];
     let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    // A bound may mention enclosing variables (`let r = s.buffer[p]` inside `pred f[p, s]`): type every variable
+    // noted before this one (bounds only refer to earlier locals; `LocalId`s are unique), as the walk would.
+    for prev in &model.local_decls[..pos] {
+        let ty = t.decl_type(&prev.bound);
+        t.env.push((prev.local, ty));
+    }
     let ty = t.decl_type(&d.bound)?;
     let label = model.locals.get(d.local as usize)?;
     let h = Hier { model };

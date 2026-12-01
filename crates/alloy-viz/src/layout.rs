@@ -188,7 +188,7 @@ impl<M: TextMetrics> Graph<M> {
             // [electrum] neighbours are re-binned in lexicographic order (uuid descending, stable).
             let mut aux: Vec<usize> = gr_in[xp].clone();
             aux.extend(gr_out[xp].iter().copied());
-            aux.sort_by(|&p, &q| self.nodes[q].uuid.cmp(&self.nodes[p].uuid));
+            aux.sort_by(|&p, &q| crate::util::java_compare_to(&self.nodes[q].uuid, &self.nodes[p].uuid).cmp(&0));
             for n in aux {
                 let np = self.pos_of(n);
                 let b = bin_of(gr_out[np].len(), gr_in[np].len(), num);

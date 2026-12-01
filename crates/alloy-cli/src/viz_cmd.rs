@@ -369,7 +369,8 @@ fn model_section(
             AlloyElement::Relation(r) => format!("rel:{}", rel_key(r)),
         })
         .collect();
-    non_empty.sort();
+    // Java: Collections.sort on Strings = String.compareTo (UTF-16 code units, not code points).
+    non_empty.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
     let atoms: Vec<Value> = pinst
         .all_atoms()
         .iter()

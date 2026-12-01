@@ -10,6 +10,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use crate::util::JavaStr;
+
 use crate::dot::{DotColor, DotDirection, DotPalette};
 use crate::element::AlloyAtom;
 use crate::graph::{Graph, Rgb, SyntheticMetrics};
@@ -45,7 +47,7 @@ pub struct StaticGraphMaker<'a> {
     /// Java `atom2node` (a `LinkedHashMap` used only for lookups): atom -> node index.
     atom2node: BTreeMap<AlloyAtom, usize>,
     /// Java `attribs` (a `LinkedHashMap<GraphNode,TreeSet<String>>`): node index -> labels, in insertion order.
-    attribs: Vec<(usize, BTreeSet<String>)>,
+    attribs: Vec<(usize, BTreeSet<JavaStr>)>,
     /// Java `magicColor` for types (the node colour of atoms whose theme colour is MAGIC), by type name.
     type_colors: BTreeMap<String, Rgb>,
 }
@@ -148,7 +150,7 @@ impl<'a> StaticGraphMaker<'a> {
         }
         if !sets_label.is_empty() {
             let text = format!("({})", sets_label);
-            self.attrib_set_mut(idx).insert(text);
+            self.attrib_set_mut(idx).insert(JavaStr(text));
         }
         self.atom2node.insert(atom.clone(), idx);
         Some(idx)
@@ -195,7 +197,7 @@ impl<'a> StaticGraphMaker<'a> {
 
     /// Java `attribs.put(node, new TreeSet)` on first use, then `list.add(...)`.
     // Java: StaticGraphMaker.createNode (attribs)
-    fn attrib_set_mut(&mut self, idx: usize) -> &mut BTreeSet<String> {
+    fn attrib_set_mut(&mut self, idx: usize) -> &mut BTreeSet<JavaStr> {
         let pos = match self.attribs.iter().position(|(n, _)| *n == idx) {
             Some(p) => p,
             None => {
@@ -252,7 +254,7 @@ impl<'a> StaticGraphMaker<'a> {
         let attribs = std::mem::take(&mut self.attribs);
         for (idx, set) in attribs {
             for s in set {
-                self.graph.add_label(idx, &s);
+                self.graph.add_label(idx, &s.0);
             }
         }
         for (rel, count, cc) in rels {
@@ -304,7 +306,7 @@ impl<'a> StaticGraphMaker<'a> {
         for (node, attr) in map {
             let label = view.edge_label(rel);
             let attr = if label.is_empty() { attr } else { format!("{}: {}", label, attr) };
-            self.attrib_set_mut(node).insert(attr);
+            self.attrib_set_mut(node).insert(JavaStr(attr));
         }
     }
 

@@ -42,9 +42,10 @@ then `docs/GUI_PORT.md` and `harness/SCHEMA_VIZ.md` (what is judged and how).
    - `python harness/check_viz.py --filter <area>` → your target improves.
    - `python harness/check_viz.py --gate` → MUST exit 0 (all 789 cases, no regressions vs viz_best.json).
    - `python harness/check.py --gate` → MUST exit 0 (the CLI must not regress either).
+   - `python harness/check_xml.py --gate` → MUST exit 0 (GUI instance XML, `--gui-macros`; the judge for G4).
 
 6. **Record & commit** (only if step 5 passed; otherwise see "If stuck"):
-   - `python harness/check_viz.py --update-best`
+   - `python harness/check_viz.py --update-best` and `python harness/check_xml.py --update-best`
    - Tick the task in `loop/TASKS_GUI.md` (`[x]`); split a too-big task into smaller `[ ]` subtasks.
    - Append to `loop/PROGRESS_GUI.md` (max 6 lines): `## <date> <task id> — <summary>` / the scoreboard line
      (`model a/789 | graph b/789 | layout c/789`) / what is next.

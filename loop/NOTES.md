@@ -180,6 +180,15 @@
   but all ELLIPSE/EGG coordinates are ints, so f64 is exact. `Polygon.contains` returns false for `npoints <= 2`.
   Not yet verified against the Java oracle directly: the arrowhead step (G3.4b-3b-2) is the first place it matters.
 
+- G4.1d-a (`xml.rs::write_gui_skolem`): Java `writeExpr` never grows the type for an `ExprCall`, so the `<types>` of a
+  `$name` skolem are the static return type. Its tuples are the full evaluated set even if they fall outside that type
+  (`fun g : A -> A { iden }` prints the Int atoms `-8`, `-7`, ...). The `m<K>` IDs are independent of the sig ID map.
+  Windows: `python3` is a Store stub that prints nothing and exits; use `python`.
+
+- G5.2a (`alloy-viz/src/pipeline.rs`): `run_case` is the whole visualizer (XML → model → graph → layout → draw) with typed stages;
+  `viz_cmd.rs` only serializes. Pitfall found by the gate: the `graph` section must be the graph BEFORE `layout()` (layout adds dummy
+  nodes), so the pipeline clones it (`Graph` derives Clone; `StaticGraphMaker` is generic over `TextMetrics`). Stage errors keep the
+  earlier stages, as before. Pre-existing warning: `relayout.rs:266` unused `Result` in a test (not touched).
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.
@@ -329,3 +338,30 @@
 - G4.1b (`gui_macros.rs`): tuples come from the solved `Instance` (`execute_command` with `want_instance`) + `TraceEnv::from_instance`, the same
   path `verify_instance` uses. Pitfall for tests: `run {} for 2` on `sig A {}` yields zero atoms; use `run { some A }`. Skolem `<types>` (Java
   `type.merge` growth) are NOT computed yet; G4.1d must add them before emitting `<skolem>` elements.
+- (2026-12-01, G3.7c) `String.compareToIgnoreCase` (JDK 16+, `StringUTF16.compareToCI`) compares by CODE POINT:
+  U+1F600 vs U+FF21 gives 0x1F600 - 0xFF41 = 63167 (checked with javac/java). `String.compareTo` is UTF-16 units.
+  `slash_comparator` uses both, so util.rs folds code points for case and compares UTF-16 units otherwise.
+  `Collections.sort` on Strings (VizOracle `non_empty`) is UTF-16 order: use `encode_utf16().cmp`, not Rust `sort()`.
+  `util::JavaStr` = Java `TreeSet<String>` order (StaticGraph attribs). Still Rust order: `Solution.strings`
+  (`BTreeSet<String>` in atoms.rs `string_atoms`/`own_atoms`); no corpus case reaches it yet.
+
+- G3.8b (`node_draw.rs`): Java `GraphNode.draw` keeps `poly` as Polygon (ints) or GeneralPath (float); `Outline::Path` is converted to `Shape::General` with f32-rounded coords. Label x = `-width/2` plus `(width - w)/2` where `w = (int) metricWidth + 1`; the text colour rule tests the node colour's packed RGB against 0, red and blue.
+- G3.8c (`edge_draw.rs`): Java `drawArrowhead` takes the fan from `this.style` BEFORE the highlight is applied (bigFan only when this edge is the highlighted one), but the per-segment `ahead`/`bhead` tests use the segment's own flags. Arrow polygons are GeneralPath floats: round each coordinate with `as f32` after subtracting the frame origin.
+- G3.8d (`graph_draw.rs`): Java `Graph.draw` loops over `nodes`, which is `nodelist` = the `order` vector after `sortNodes` (layout), not the id order. Iterating the ids 0..n painted node 0's edges first and failed 28/32 quick cases. Java's `legends` are a TreeMap, so the legend order is `AlloyRelation` order; with no highlight the legend font is always bold (`groupFound` is false).
+- G4.1c: `Expr.pastDepth` (Java, used only for the writer's instance count) is NOT `temporal::past_depth` (the translator height used by the evaluator): it skips the ITE then-branch (Java reads `right` twice), ignores ExprCall args and ExprLet bindings, and an ExprChoice gives -1. Keep both; do not merge them.
+- G4.1c: Alloy 6 temporal operators (`once`, `before`, ...) take formulas only; `once A` on a relation is a type error in Java. Write test models as `{ a : A | once (some A) }`.
+- G4.1d-b research (2026-12-01, no code): Java `A4SolutionWriter.writeInstance` (A4SolutionWriter.java:326-345) runs the full
+  `writeSig`/`writeField`/`writeSkolem` for EVERY instance i < `traceLength + unrolls*(traceLength-loopState)`, so states >= k need
+  sig, field AND skolem tuples. Java gets them from `A4Solution.eval(x, state)` = Kodkod temporal evaluation (A4Solution.java:990-1021), not from the
+  instance. Rust blockers: (a) `eval/mod.rs` `TraceEnv.skolems` keeps only `skolem:*` of state 0 (line ~836), and `StateValuation` has no skolem
+  field, so per-state skolem values are dropped; (b) sig/field tuples at states >= k CAN come from `eval::eval_expr_unrolled(model, env, RExpr::Sig|Field, st)`
+  (expr.rs:53, horizon `n_max`, handles `RExpr::Sig`/`Field` at expr.rs:450); (c) `exact/instance.rs::build_xml_data` builds the XmlState per state from raw
+  sig/field/skolem vectors, so extra states need the same direct-atom rule (atoms not in a child sig). No Java oracle for `--gui-macros` exists yet
+  (`tools/xml_check` writes with `writeXML(..., emptyList, null)`), so extra-instance output cannot be verified until G4.1d-c.
+- G4.1d-b2 (2026-12-01): `TraceEnv.state_skolems` names are the instance keys WITHOUT the `skolem:` prefix (`$f`, not `skolem:$f`);
+  `eval_expr_unrolled` derives the horizon from the expression, so sig/field reads at t >= k need `eval_expr_horizon(.., unrolls)`
+  (a sig has past depth 0 and would be rejected). Solver tuple order differs from evaluator order: compare sorted.
+
+- G4.1e (`sema.rs`): Java `Func.label` is `fullname` = `(path.isEmpty() ? "this/" : path + "/") + name` (CompModule.java:1682), the same
+  rule as sigs. The XML macro label is `$` + that. Unroll cases (pastDepth > 0) are the only XML-gate failures left.
+- G4.1d-b3 (2026-12-01): `gui_macro_tuples` must evaluate each macro with the GUI `unrolls` horizon (`eval_expr_horizon`), not `eval_expr_unrolled` (which uses the call's own past depth 0 and fails at states >= k). Extra XML states are appended to `XmlData::states` by `lib.rs`. Unroll cases now match Java (XML gate 215/215).

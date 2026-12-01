@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — corpus 789/789 at all levels (G1–G3); 849 cases since the synthetic set: model 837/849, graph 837/849, layout 837/849 (next: G3.7c, then G4.1c+)
+## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw; XML gate 215/215 (G1–G3 done; G4.1d-b3/c left for the 3 unroll cases)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -110,11 +110,14 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
       → the graph's scale is `fontSize / 12.0` (StaticGraphMaker.produceGraph). 32 cases fail at `graph.default_scale`.
 - [x] G3.7b (2026-12-01) `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
       resolve; note Java prints Int atoms as their value here). 16 cases fail at `model.atoms[].viz_name`.
-- [ ] G3.7c Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
+- [x] G3.7c (2026-12-01; the 12 unicode cases pass at model/graph/layout) Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
       `Util.slashComparator` (types are mis-ordered at the model level now), `Graph.layout_assignOrder`'s
       `-uuid.toString().compareTo` (layout.rs ~191), `StaticGraphMaker.attribs` `TreeSet<String>` (static_graph.rs ~48).
       Use one helper (`util::java_compare_to`) everywhere. 12 unicode cases.
-- [ ] G3.7d Review nits (no case fails today; keep the gates green):
+- [x] G3.7d-a (2026-12-01) Rust nits: `bounds.rs` `java_round` = Java `Math.round` (floor, +1 when fraction >= 0.5);
+      `relayout.rs` `first_out`/`relayout_straighten` return `GraphError` (no `expect`); stale `allow(dead_code)` removed from relayout.rs
+      (kept in edgepath.rs, scoped to G3.4c). Done without output change.
+- [x] G3.7d-b (2026-12-01, done without output change; stale comments in static_graph/edgepath fixed, file-wide allow narrowed) Review nits, CLI side (no case fails today; keep the gates green):
       `bounds.rs` `java_round` must be Java 7+ `Math.round` (closest long, ties up; `floor(x + 0.5)` differs at
       0.49999999999999994); `relayout.rs` `first_out` `.expect(..)` → `GraphError` (CLAUDE.md rule 7); remove the stale
       `#![allow(dead_code)]` (edgepath.rs, relayout.rs) and outdated "not ported/not wired" comments (viz_cmd.rs header,
@@ -126,18 +129,22 @@ renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths.
 ## G3.8 — draw level (what the visualizer paints; added 2026-12-01, see harness/SCHEMA_VIZ.md "draw")
 Port the painting half of alloy4graph into `crates/alloy-viz/src/draw.rs`: a renderer-neutral list of paint ops in
 device coordinates, exactly as the oracle records them, emitted as the `draw` section of `alloy-rs viz --json`.
-- [ ] G3.8a Display-list types + an `Artist` port: `translate`, `set(DotStyle, scale)` (BasicStroke widths/dashes as
+- [x] G3.8a (2026-12-01, `draw.rs`, 6 unit tests) Display-list types + an `Artist` port: `translate`, `set(DotStyle, scale)` (BasicStroke widths/dashes as
       f32 like Java), `setColor`, `setFont(bold)`, `drawString`, `drawCircle`/`fillCircle` (arcs), `drawLine`,
       `draw(Shape, fill)`, `draw(Curve)`, `drawSmoothly(Curve)`; Java2D path semantics: `Polygon` int coordinates,
       `GeneralPath` float coordinates, `CubicCurve2D` segments; device coordinates = scale × (translate + point).
-- [ ] G3.8b `GraphNode.draw` (GraphNode.java:472): shape outlines/fills per `DotShape` (poly/poly2/poly3, circles,
-      Mdiamond/Msquare/Mcircle lines), styles, labels with `ad` line spacing, font colour rule.
-- [ ] G3.8c `GraphEdge.draw` (GraphEdge.java:459): path through virtual nodes, arrowheads, label box, highlight off.
-- [ ] G3.8d `Graph.draw` (Graph.java:1029) order of painting + legends (`drawLegends`, RoundRectangle2D frame); wire
-      the `draw` section into `viz_cmd.rs`. Goal: draw 849/849.
+- [x] G3.8b (2026-12-01, `node_draw.rs`, 6 unit tests) `GraphNode.draw` (GraphNode.java:472) = `Graph::draw_node`: circle family, poly/poly2/poly3 outline, M-decorations, labels with `ad` spacing and the white-text rule. Not yet in the draw section (G3.8d).
+- [x] G3.8c (2026-12-01, `edge_draw.rs`, 4 unit tests) `GraphEdge.draw` (GraphEdge.java:459): path through virtual nodes, arrowheads, label box, highlight off.
+- [x] G3.8d (2026-12-01, `graph_draw.rs`, 2 unit tests) `Graph.draw(gr, s, null, true)` (Graph.java:1029): edges of each node in `nodelist`
+      order (outs, then selfs), then node bodies, then the legend box (GRAY RoundRectangle2D, bold entries). Highlight branch not ported
+      (no selection in the viewer yet). `viz_cmd::run_case` emits the `draw` section. Draw 849/849.
 
-## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
-- [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
+## G4 — Instance XML parity for the GUI
+Judge (added 2026-12-01): `python harness/check_xml.py` — for every SAT command, Java reads `alloy-rs exec --xml F
+--gui-macros` and checks the `$name` macro skolems (labels incl. the module alias, e.g. `$timeOrder/first`; IDs
+`m<K>`; private flags; values per instance block, evaluated by Java) and the number of instance blocks. Java's own
+GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened modules lack their `alias/` prefix). (layer A, `crates/alloy-translate/src/xml.rs`)
+- [x] G4.1 (2026-12-01, G4.1d-b3 wired the unroll states; XML gate 215/215) SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,
       `CompModule.getAllReachableUserDefinedFunc()`, incl. the `pastDepth` unroll states). Add an option to
       `xml::write_solution_xml` and `alloy-rs exec --xml` (`--gui-macros`), keeping the current default output.
       Check with `python tools/xml_check/run_all.py` (must stay 215/215). (Split 2026-12-01; too big for one iteration.)
@@ -148,11 +155,19 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
   - [x] G4.1b (2026-12-01, `gui_macros.rs::gui_macro_tuples`, 2 unit tests via `execute_command` + `TraceEnv`) Per-state tuples: for each candidate and state `st`, `TraceEnv::from_instance` + `eval::eval_expr(model, env,
         RExpr::Call(fid, []), st)` (Java `writeExpr`: grow the `<types>` by `type.merge` while `expr.minus(sum)` is non-empty;
         ExprCall stops the loop at once). Emit `<skolem label="$f" ID="mK">` after the normal skolems, within each `<instance>`.
-  - [ ] G4.1c `pastDepth` unrolls: `unrolls = max(pastDepth(body))`, instance count
-        `traceLength + unrolls*(traceLength-loopState)` (A4SolutionWriter.writeInstance:343), same `state` index rule.
-  - [ ] G4.1d `--gui-macros` flag in `alloy-rs exec --xml` (default output unchanged) + Java oracle mode in
-        `tools/xml_check/XmlCheck.java` that calls `writeInstance` with `getAllReachableUserDefinedFunc()`, so
-        `run_all.py --gui` can diff it (`harness/` is off limits).
+  - [x] G4.1c (2026-12-01, `gui_macros.rs`: `java_past_depth`, `gui_unrolls`, `gui_state_count`; `eval/expr.rs::eval_expr_unrolled`, 4 new unit tests) `unrolls = max(pastDepth(body))` over the candidates, instance count `traceLength + unrolls*(traceLength-loopState)`, and `gui_macro_tuples` now evaluates every written state (t ≥ k via the lasso horizon). Java's visitor quirks are copied (ITE then-branch skipped, Call args ignored). Not yet written to XML (G4.1d).
+  - [x] G4.1d-a (2026-12-01, `xml.rs::write_gui_skolem`, `gui_macros.rs::gui_xml_funcs`, `Options::gui_macros`, CLI `--gui-macros`; 1 unit test)
+        `$name` skolems with `ID="m<K>"` (+ `private="yes"`) after the ordinary skolems of each instance; types = folded static return type.
+        Errors (`Unsupported`) when `pastDepth` unrolls would write extra instances (count != trace length).
+  - [x] G4.1d-b1 (2026-12-01, `eval/mod.rs`: `TraceEnv::state_skolems`, 1 unit test) per-state skolem values: keep `skolem:*` of every state in `TraceEnv` (today only state 0, eval/mod.rs ~836),
+        so skolem tuples exist at each state < k. Verifiable by a unit test (state 0 unchanged, other states match the instance).
+  - [x] G4.1d-b2 (2026-12-01, `gui_macros.rs::gui_states(model, env, unrolls, range, labels, strings)`, `eval/expr.rs::eval_expr_horizon`; 2 unit tests) `gui_states` over `k..count` = extra states (sig direct atoms, field and skolem tuples via the evaluator at the lasso state `state_of(t)`). Self-check: states `0..k` equal the solver's `XmlData.states` (sorted), and extra states equal the lasso states they map to. Not yet wired into `gui_xml_funcs` (dead code outside tests; that is G4.1d-b3).
+  - [x] G4.1e (2026-12-01, `sema.rs` Func label = `this/f` or `<path>/f` like Java `CompModule` fullname; XML gate 130 → 212/215)
+        The alias prefix was the top failure bucket (`$ord/first` written as `$first`). Remaining 3 = pastDepth unrolls (extra instances).
+  - [x] G4.1d-b3 (2026-12-01, XML gate 215/215) wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
+        output against Java on an unrolled model (pastDepth > 0, e.g. `{ a : A | once (some A) }`-style bodies).
+  - [x] G4.1d-c (2026-12-01, `tools/xml_check/XmlCheck.java --dump-java-gui`; Java reference XMLs for `leader#0/#1/#3` in `tools/xml_check/out/java-gui`: 2, 7, 2 instances) Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with
+        `getAllReachableUserDefinedFunc()`, plus `run_all.py --gui` to diff `--gui-macros` output (`harness/` is off limits).
 
 ## G5 — Tauri app (front end decided 2026-12-01; G5.2–G5.3 are environment-builder tasks, not for the loop)
 - [x] G5.1 Feasibility spike (2026-12-01): Tauri 2.13 skeleton `gui/` builds (debug + release) and passes
@@ -161,7 +176,7 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
 - [x] G5.2 (2026-12-01) TS + Vite + CodeMirror 6 UI: open/save, Alloy highlighting, live analysis (commands or
       first error), Execute on the editor text (`alloy_core::parse_everything_from_text`, Java's snapshot), Java
       verdict sentences, instance as text per state. `gui/smoke.ps1` drives it end to end and compares with the CLI.
-- [ ] G5.2a (loop task) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
+- [x] G5.2a (2026-12-01, `alloy-viz/src/pipeline.rs`; viz_cmd.rs is a serializer; viz gate 849/849) Move the pipeline out of `viz_cmd.rs` into `alloy_viz::pipeline` (XML text or `XmlNode` +
       state + theme + projection → model, graph, layout and draw ops, with the text metric as a parameter) and make
       `viz_cmd.rs` a thin wrapper over it; the harness must stay unchanged. The Tauri backend will call the same function.
 - [ ] G5.2b (environment builder) Graph view in the app: SVG from the `draw` ops; real font metric from the webview.

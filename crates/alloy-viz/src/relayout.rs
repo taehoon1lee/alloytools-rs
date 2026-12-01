@@ -2,9 +2,7 @@
 //! straightening part only), with `Graph.free` (Graph.java:689) and the `Line2D`/`Rectangle2D`
 //! intersection it uses. The edge-path, arrowhead and label parts come in later subtasks.
 
-#![allow(dead_code)] // not wired into viz_cmd until G3.4b-2b (no output change yet)
-
-use crate::graph::{Graph, TextMetrics};
+use crate::graph::{Graph, GraphError, TextMetrics};
 
 const OUT_LEFT: u8 = 1;
 const OUT_TOP: u8 = 2;
@@ -102,15 +100,19 @@ impl<M: TextMetrics> Graph<M> {
 
     /// Java: the first out edge of a virtual node (always present for dummies by construction).
     // Java: GraphNode.outs.get(0)
-    fn first_out(&self, n: usize) -> usize {
-        *self.nodes[n].outs.first().expect("virtual node has an out edge")
+    fn first_out(&self, n: usize) -> Result<usize, GraphError> {
+        self.nodes[n]
+            .outs
+            .first()
+            .copied()
+            .ok_or_else(|| GraphError { msg: "virtual node has no outgoing edge".to_string() })
     }
 
     /// The straightening branch of `Graph.relayout_edges(true)`: move virtual nodes onto their
     /// straight line where that is free, then restore the x order of each layer and keep nodes
     /// from bunching up horizontally.
     // Java: Graph.relayout_edges (straighten branch, Graph.java:848-918)
-    pub(crate) fn relayout_straighten(&mut self) {
+    pub(crate) fn relayout_straighten(&mut self) -> Result<(), GraphError> {
         // Move single virtual nodes to straighten the line through their neighbours.
         for _ in 0..5 {
             for n in 0..self.nodes.len() {
@@ -141,7 +143,7 @@ impl<M: TextMetrics> Graph<M> {
                 if self.nodes[bn].shape.is_some() {
                     break bn;
                 }
-                ee = self.first_out(bn);
+                ee = self.first_out(bn)?;
             };
             if !self.free(a, b) {
                 continue;
@@ -155,7 +157,7 @@ impl<M: TextMetrics> Graph<M> {
                 }
                 let xx = (self.nodes[bn].y - self.nodes[a].y) as f64 * slope + self.nodes[a].x as f64;
                 self.nodes[bn].x = xx as i32;
-                ee = self.first_out(bn);
+                ee = self.first_out(bn)?;
             }
         }
         // Restore the invariant that each layer is ordered by x, then keep nodes apart.
@@ -189,6 +191,7 @@ impl<M: TextMetrics> Graph<M> {
                 j -= 1;
             }
         }
+        Ok(())
     }
 
     /// Right side used by the bunching test (`a.getX() + a.getWidth()/2 + a.getReserved()` for

@@ -6,7 +6,7 @@ layer with deterministic output into a Java-vs-Rust harness, and keep only a thi
 ## Layers of the Java GUI (`org.alloytools.alloy.application`, ~18.4k lines of main code)
 | layer | Java | judged by | status |
 |---|---|---|---|
-| A. instance XML | `A4SolutionWriter` (+ SimpleGUI's `$func` macros) | `tools/xml_check` (Rust XML → Java `A4SolutionReader` + eval) | 215/215 semantic; `$func` macros missing (TASKS_GUI G4) |
+| A. instance XML | `A4SolutionWriter` (+ SimpleGUI's `$func` macros) | `tools/xml_check` (Rust XML → Java `A4SolutionReader` + eval) and `harness/check_xml.py` (`--gui-macros`: macro skolems + unroll blocks checked by Java on alloy-rs's own instance) | macros in progress (TASKS_GUI G4) |
 | B. visualizer model | `alloy4viz` Alloy*/Static*/VizState/Magic* (~4.5k) | `harness/check_viz.py` level `model` | harness ready, port not started |
 | C. graph | `alloy4viz/StaticGraphMaker`, `alloy4graph` Dot*/GraphNode/GraphEdge | `check_viz.py` level `graph` | harness ready |
 | D. layout | `alloy4graph/Graph.layout()`, `Curve`, `AvailableSpace` (~3k) | `check_viz.py` level `layout` | harness ready |

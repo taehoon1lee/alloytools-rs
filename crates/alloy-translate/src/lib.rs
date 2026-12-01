@@ -39,6 +39,8 @@ pub struct Options {
     pub unrolls: i32,
     pub want_instance: bool,
     pub want_xml: bool,
+    /// G4.1d: also write the GUI's `$name` skolems (`--gui-macros`).
+    pub gui_macros: bool,
     pub verify: bool,
 }
 
@@ -51,6 +53,7 @@ impl Default for Options {
             unrolls: -1,
             want_instance: true,
             want_xml: false,
+            gui_macros: false,
             verify: false,
         }
     }
@@ -150,6 +153,24 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
         }
     }
     let instance = if opt.want_instance { instance } else { None };
+    let mut xml_data = out.xml_data;
+    if opt.gui_macros && out.sat {
+        if let (Some(data), Some(inst)) = (xml_data.as_mut(), instance.as_ref()) {
+            let env = eval::TraceEnv::from_instance(&model, index, inst, opt).map_err(|e| {
+                AlloyError::new(ErrorKind::Other, None, format!("--gui-macros: {e}"))
+            })?;
+            let labels: Vec<String> = data.skolems.iter().map(|s| s.label.clone()).collect();
+            let strings = data
+                .states
+                .first()
+                .and_then(|s| s.sig_direct_atoms.get(sema::SIG_STRING as usize).cloned())
+                .unwrap_or_default();
+            let (funcs, extra) =
+                gui_macros::gui_xml_funcs(&world.modules, &model, &env, &labels, &strings)?;
+            data.gui_funcs = funcs;
+            data.states.extend(extra);
+        }
+    }
     Ok(Solution {
         sat: out.sat,
         temporal: out.temporal,
@@ -163,7 +184,7 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
             clauses: out.clauses,
         },
         instance,
-        xml_data: out.xml_data,
+        xml_data,
     })
 }
 

@@ -14,6 +14,7 @@ import edu.mit.csail.sdg.alloy4viz.VizState;
 import edu.mit.csail.sdg.ast.Assert;
 import edu.mit.csail.sdg.ast.Command;
 import edu.mit.csail.sdg.ast.Expr;
+import edu.mit.csail.sdg.ast.Func;
 import edu.mit.csail.sdg.ast.Sig;
 import edu.mit.csail.sdg.parser.CompModule;
 import edu.mit.csail.sdg.parser.CompUtil;
@@ -337,7 +338,10 @@ public class XmlCheck {
             }
             return;
         }
-        if (args.length >= 1 && "--dump-java-xml".equals(args[0])) {
+        // --dump-java-gui: like --dump-java-xml, but writes with SimpleReporter's macros
+        // (`mod.getAllReachableUserDefinedFunc()`, SimpleReporter.java:631), i.e. the `$f` skolems of writeInstance.
+        boolean dumpGui = args.length >= 1 && "--dump-java-gui".equals(args[0]);
+        if (args.length >= 1 && ("--dump-java-xml".equals(args[0]) || dumpGui)) {
             BufferedReader br = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
             String line;
             while ((line = br.readLine()) != null) {
@@ -356,7 +360,8 @@ public class XmlCheck {
                     A4Solution sol = TranslateAlloyToKodkod.execute_command(A4Reporter.NOP, w.getAllReachableSigs(), c, opt);
                     File f = new File(outXml);
                     if (f.getParentFile() != null) f.getParentFile().mkdirs();
-                    sol.writeXML(outXml, Collections.emptyList(), null);
+                    Iterable<Func> macros = dumpGui ? w.getAllReachableUserDefinedFunc() : Collections.<Func>emptyList();
+                    sol.writeXML(outXml, macros, null);
                     realOut.println("{\"tag\":" + q(tag) + ",\"ok\":true}");
                 } catch (Throwable t) {
                     realOut.println("{\"tag\":" + q(tag) + ",\"ok\":false,\"error\":" + q(t.toString()) + "}");

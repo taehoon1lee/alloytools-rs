@@ -4,15 +4,17 @@
 //!
 //! `produce` runs the constructor in Java's order: the edge loop (`createEdge`/`edgesAsArcs`) and the
 //! relation legends, `edgesAsAttribute`, the merge of `attribs` into the node labels and the magic type
-//! colours (`MagicColor.nodeColour`). Not ported yet: `skolemColour` and the empty-graph messages (G2.3d).
-//! and `produceGraph`'s empty-graph messages. The instance passed in must already be projected
+//! colours (`MagicColor.nodeColour`), the skolem colour, and the 6.2.0 "every atom is hidden" node
+//! (`produceGraph`'s empty-graph message). The instance passed in must already be projected
 //! (`StaticProjector.project`, done by the caller).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use crate::util::JavaStr;
+
 use crate::dot::{DotColor, DotDirection, DotPalette};
 use crate::element::AlloyAtom;
-use crate::graph::{Graph, Rgb, SyntheticMetrics};
+use crate::graph::{Graph, Rgb, TextMetrics};
 use crate::instance::AlloyInstance;
 use crate::relation::{AlloyElement, AlloyRelation, AlloySet};
 use crate::theme::{type_key, VizTheme};
@@ -38,23 +40,23 @@ fn palette_colors(pal: DotPalette) -> &'static [Rgb] {
 
 /// The state of `StaticGraphMaker` the node half reads and writes. `graph` is Java's `graph`
 /// (created by `produceGraph` with `new Graph(view.getFontSize() / 12.0)`).
-pub struct StaticGraphMaker<'a> {
-    pub graph: Graph<SyntheticMetrics>,
+pub struct StaticGraphMaker<'a, M: TextMetrics> {
+    pub graph: Graph<M>,
     view: &'a VizTheme,
     instance: &'a AlloyInstance,
     /// Java `atom2node` (a `LinkedHashMap` used only for lookups): atom -> node index.
     atom2node: BTreeMap<AlloyAtom, usize>,
     /// Java `attribs` (a `LinkedHashMap<GraphNode,TreeSet<String>>`): node index -> labels, in insertion order.
-    attribs: Vec<(usize, BTreeSet<String>)>,
+    attribs: Vec<(usize, BTreeSet<JavaStr>)>,
     /// Java `magicColor` for types (the node colour of atoms whose theme colour is MAGIC), by type name.
     type_colors: BTreeMap<String, Rgb>,
 }
 
-impl<'a> StaticGraphMaker<'a> {
+impl<'a, M: TextMetrics> StaticGraphMaker<'a, M> {
     // Java: StaticGraphMaker(Graph, AlloyInstance, VizState, AlloyProjection) field setup
-    pub fn new(view: &'a VizTheme, instance: &'a AlloyInstance, default_scale: f64) -> Self {
+    pub fn new(view: &'a VizTheme, instance: &'a AlloyInstance, default_scale: f64, metrics: M) -> Self {
         StaticGraphMaker {
-            graph: Graph::new(default_scale, SyntheticMetrics),
+            graph: Graph::new(default_scale, metrics),
             view,
             instance,
             atom2node: BTreeMap::new(),
@@ -148,7 +150,7 @@ impl<'a> StaticGraphMaker<'a> {
         }
         if !sets_label.is_empty() {
             let text = format!("({})", sets_label);
-            self.attrib_set_mut(idx).insert(text);
+            self.attrib_set_mut(idx).insert(JavaStr(text));
         }
         self.atom2node.insert(atom.clone(), idx);
         Some(idx)
@@ -195,7 +197,7 @@ impl<'a> StaticGraphMaker<'a> {
 
     /// Java `attribs.put(node, new TreeSet)` on first use, then `list.add(...)`.
     // Java: StaticGraphMaker.createNode (attribs)
-    fn attrib_set_mut(&mut self, idx: usize) -> &mut BTreeSet<String> {
+    fn attrib_set_mut(&mut self, idx: usize) -> &mut BTreeSet<JavaStr> {
         let pos = match self.attribs.iter().position(|(n, _)| *n == idx) {
             Some(p) => p,
             None => {
@@ -252,7 +254,7 @@ impl<'a> StaticGraphMaker<'a> {
         let attribs = std::mem::take(&mut self.attribs);
         for (idx, set) in attribs {
             for s in set {
-                self.graph.add_label(idx, &s);
+                self.graph.add_label(idx, &s.0);
             }
         }
         for (rel, count, cc) in rels {
@@ -304,7 +306,7 @@ impl<'a> StaticGraphMaker<'a> {
         for (node, attr) in map {
             let label = view.edge_label(rel);
             let attr = if label.is_empty() { attr } else { format!("{}: {}", label, attr) };
-            self.attrib_set_mut(node).insert(attr);
+            self.attrib_set_mut(node).insert(JavaStr(attr));
         }
     }
 
@@ -417,8 +419,8 @@ impl<'a> StaticGraphMaker<'a> {
         true
     }
 
-    /// Consumes the maker and returns the graph built so far (labels from `attribs` not yet merged).
-    pub fn into_graph(self) -> Graph<SyntheticMetrics> {
+    /// Consumes the maker and returns the graph built so far (labels from `attribs` already merged).
+    pub fn into_graph(self) -> Graph<M> {
         self.graph
     }
 }
@@ -466,7 +468,7 @@ mod tests {
         let person = ty("Person");
         let inst = instance(vec![AlloyAtom::new(person.clone(), 0), AlloyAtom::new(person.clone(), 1)]);
         let view = VizTheme::reset(&inst.model);
-        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0);
+        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0, crate::graph::SyntheticMetrics);
         maker.create_all_nodes();
         let g = maker.into_graph();
         assert_eq!(g.nodes.len(), 2);
@@ -478,7 +480,7 @@ mod tests {
         let inst = instance(vec![AlloyAtom::new(person.clone(), 0)]);
         let mut view = VizTheme::reset(&inst.model);
         view.node_visible_map.put(Some(type_key(&person)), Some(false));
-        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0);
+        let mut maker = StaticGraphMaker::new(&view, &inst, 1.0, crate::graph::SyntheticMetrics);
         maker.create_all_nodes();
         assert_eq!(maker.into_graph().nodes.len(), 0);
     }

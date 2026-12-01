@@ -33,7 +33,7 @@ struct Args {
 fn usage() -> ! {
     eprintln!(
         "usage: alloy-rs exec --json --file F [--display-name N] [--no-solve] [--command I]\n\
-         \x20                [--timeout-ms MS] [--symmetry S] [--count N] [--no-instance] [--verify] [--xml PATH]"
+         \x20                [--timeout-ms MS] [--symmetry S] [--count N] [--no-instance] [--verify] [--xml PATH] [--gui-macros]"
     );
     std::process::exit(2)
 }
@@ -71,6 +71,7 @@ fn parse_args() -> Args {
                 a.xml = Some(val());
                 a.opt.want_xml = true;
             }
+            "--gui-macros" => a.opt.gui_macros = true,
             _ => usage(),
         }
     }

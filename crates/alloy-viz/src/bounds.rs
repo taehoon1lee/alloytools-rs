@@ -91,7 +91,10 @@ impl Default for NodeBounds {
 /// Java `Math.round(double)` / `StrictMath.round`: `floor(x + 0.5)` (differs from `f64::round` on negative halves).
 // Java: StrictMath.round
 fn java_round(x: f64) -> i32 {
-    (x + 0.5).floor() as i32
+    // Java 7+ Math.round: floor(x), plus one when the fraction is >= 0.5 (exact; `floor(x + 0.5)`
+    // is wrong for 0.49999999999999994).
+    let f = x.floor();
+    (if x - f >= 0.5 { f + 1.0 } else { f }) as i32
 }
 
 /// Java `(int) double` (truncation toward zero, saturating) is Rust's `as i32`.

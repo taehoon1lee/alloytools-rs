@@ -137,8 +137,9 @@ pub struct GraphEdge {
     pub path: Option<crate::curve::Curve>,
 }
 
-/// Java `Graph`, generic over the text metric.
-#[derive(Debug)]
+/// Java `Graph`, generic over the text metric. `Clone` lets the pipeline keep the pre-layout graph
+/// (the harness's `graph` section) next to the laid-out copy.
+#[derive(Clone, Debug)]
 pub struct Graph<M: TextMetrics> {
     /// Java `defaultScale`.
     pub default_scale: f64,

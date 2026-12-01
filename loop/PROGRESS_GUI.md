@@ -304,3 +304,85 @@ Next: G3.7b `numberatoms="no"` and the other syn-b view settings.
 Java `resetTheme` sets `number.put(Int, true)` and `number.put(seq/Int, true)`; Rust started with an empty `number` map, so `numberatoms="no"` on the default node also hid Int atom values (Java prints `-8`). Fixed by seeding both entries. The 16 syn-b cases now pass.
 Score: model 837/849 | graph 837/849 | layout 837/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.7c UTF-16 code-unit string order (`util::java_compare_to`); the 12 unicode cases fail at `model.original_types[].name`.
+
+## 2026-12-01 G3.7c — Java string order (util.rs, viz_cmd.rs non_empty, layout.rs uuid, static_graph.rs attribs)
+`java_compare_to_ignore_case` folds code points (JDK 16+); `non_empty` sorted by UTF-16 units; layout uuid tie order uses `java_compare_to`; `util::JavaStr` for the attribs TreeSet. Unit test for the supplementary-character case.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.7d review nits, then G3.8a display-list types.
+
+
+## 2026-12-01 G3.7d-a — review nits (bounds.rs, relayout.rs, edgepath.rs)
+`java_round` is Java `Math.round` (fixes 0.49999999999999994); `relayout_straighten`/`first_out` return `GraphError` instead of `expect`; `allow(dead_code)` removed from relayout.rs (kept in edgepath.rs, which is still unwired until G3.4c).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.7d-b viz_cmd.rs nits (theme name after instance load, ErrorFatal for XML read failures, trailing `--project` items, panic fallback fields).
+
+## 2026-12-01 G3.7d-b — CLI review nits (viz_cmd.rs, edgepath.rs, static_graph.rs)
+`viz_cmd::run_case` checks the theme name after `parseInstance` (Java order); XML read failures are `ErrorFatal` "Error reading the XML file: java.io.IOException: ..."; trailing empty `--project` items dropped (`java_split_comma`); panic fallback has `tool`, `case` and the stage reached (`STAGE`). `edgepath.rs` file-wide allow → two method-level allows; stale "not ported" comments in static_graph.rs fixed.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.8a display-list types + Artist port (draw level, `crates/alloy-viz/src/draw.rs`).
+
+## 2026-12-01 G3.8a — display-list types + Artist (draw.rs)
+`draw.rs`: `Artist` records `PaintOp{color, op}` in device coords (`s*x + m02`, translate updates m02 like AffineTransform); `set(DotStyle)` = Java BasicStroke rules; `draw_shape`/`draw_curve`/`draw_smoothly` port drawSmoothly; empty strings paint nothing. 6 unit tests.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.8b `GraphNode.draw` (GraphNode.java:472) shapes/labels.
+
+## 2026-12-01 G3.8b — GraphNode.draw (node_draw.rs)
+`Graph::draw_node` (Java `GraphNode.draw`): circle family (radius, M-circle lines, double ring), poly/poly2/poly3 fill + outline, M-diamond/M-square lines, labels with `ad` line spacing and the black/white text rule; calls `calc_node_bounds` when `updown < 0`. 6 unit tests (integer label offset, highlight colour, dummy node silent).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.8c `GraphEdge.draw` (GraphEdge.java:459).
+
+## 2026-12-01 G3.8c — GraphEdge.draw (edge_draw.rs)
+`Graph::draw_edge` (Java `GraphEdge.draw`): highlight pen (BOLD / group colour / LIGHT_GRAY), self-loop curve or the `ins`/`outs` chain joined and drawn smoothly, label + erase box via `draw_label`, arrowheads via `draw_arrowhead` with the Java fan rule (fan from the edge's own style). 4 unit tests. Not yet in the draw section (G3.8d).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.8d `Graph.draw` (Graph.java:1029): painting order, highlight label erase, legends, wire the `draw` section into `viz_cmd.rs`.
+
+## 2026-12-01 G3.8d — Graph.draw + draw section (graph_draw.rs, viz_cmd.rs)
+`Graph::draw(art, s, show_legends)` = Java `Graph.draw` with `highlight == null`: edges per node in `nodelist` order (`order`, not the id order; the first mismatch was this), node bodies, then the legend box. `viz_cmd` emits `draw` = `{scale, ops}` with the oracle's op names, `#rrggbb` colours and BasicStroke fields. 2 unit tests.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G4.1 (gui-macros XML option in alloy-translate), or a G5 task from TASKS_GUI.md.
+
+## 2026-12-01 G4.1c — pastDepth unrolls + writer state count (gui_macros.rs)
+`java_past_depth` = Java `Expr.pastDepth` visitor as written (ITE then-branch skipped, Call args ignored, Let bindings ignored, Choice → -1); `gui_unrolls` = max over candidates (> 0); `gui_state_count` = `k + u*(k-loop)`; `eval_expr_unrolled` accepts states up to the lasso `n_max`. `gui_macro_tuples` iterates the full count. 4 new unit tests, cargo test green, 0 warnings.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best unchanged).
+Next: G4.1d `--gui-macros` in `alloy-rs exec --xml` + XmlCheck oracle mode (writes the `$f` skolems per state).
+
+## 2026-12-01 G4.1d-a — `--gui-macros` XML skolems (xml.rs, gui_macros.rs, lib.rs, CLI)
+`Options::gui_macros` + CLI `--gui-macros`: `execute_command` adds `XmlData::gui_funcs` (`gui_macros::gui_xml_funcs`), written after the ordinary skolems as `<skolem label="$f" ID="m<K>" [private="yes"]>` with the folded static return type (ExprCall never grows it). Default output unchanged. Unsupported when `pastDepth` unrolls add instances (G4.1d-b). 1 new unit test (9 gui_macros tests green).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 1 pre-existing warning in alloy-viz/relayout.rs).
+Next: G4.1d-b extra instances for unrolls (states >= trace length through the lasso, sig/field tuples included).
+
+## 2026-12-01 G4.1d-b — split only (no code change, no commit of code)
+Blocker: per-state skolems are dropped by `TraceEnv` (only state 0 kept); extra-instance output has no Java oracle until G4.1d-c. Split into G4.1d-b1 (skolems per state), b2 (extra XmlState builder + self-check), b3 (wire + verify). Findings in NOTES "G4.1d-b research".
+Score: unchanged (model 849/849 | graph 849/849 | layout 849/849 | draw 849/849). Next: G4.1d-b1 or G4.1d-c (Java oracle mode, gives b3 a reference).
+
+## 2026-12-01 G4.1d-b1 — per-state skolem values (eval/mod.rs)
+`TraceEnv::state_skolems` (one `skolem:*` list per state, same iteration order as the instance); legacy `skolems` stays = state 0, so the evaluator's witness path is unchanged. 1 unit test (state count, state 0 equals `skolems`, every state has each skolem name).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
+Next: G4.1d-b2 `gui_extra_states` (extra XmlState builder + self-check against build_xml_data for states < k).
+
+## 2026-12-01 G4.1d-b2 — gui_states: extra XML states from the evaluator (gui_macros.rs, eval/expr.rs)
+`gui_states(model, env, unrolls, range, labels, strings)` builds `XmlState`s per instance from `eval_expr_horizon` (new: explicit past depth, so sig/field reads get the unrolled horizon) and `state_skolems[state_of(t)]`. Self-check test: states 0..k equal `XmlData.states` (sorted), extra states equal their lasso states. Not wired yet (dead code outside tests).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
+Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs` (drop the Unsupported error) — needs G4.1d-c Java oracle to confirm; otherwise G4.1d-c first.
+
+
+## 2026-12-01 G4.1e — function labels carry the module path (sema.rs)
+`Func.label` = `this/f` (root) or `<path>/f` (opened module), as Java `CompModule` `fullname`. Fixes the alias-prefix bucket. 4 gui_macros unit tests updated to the new labels.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0; CLI gate exit 0; XML gate 212/215, was 130/215; cargo test green; 0 warnings).
+Next: G4.1d-c Java oracle mode for the 3 pastDepth-unroll cases (`extra/examples/temporal/leader#0`), then G4.1d-b3.
+
+## 2026-12-01 G4.1d-c — Java GUI-macro oracle (tools/xml_check/XmlCheck.java)
+`XmlCheck --dump-java-gui` writes with `getAllReachableUserDefinedFunc()` as SimpleReporter does. Reference XMLs for the 3 unroll cases (`extra/examples/temporal/leader#0/#1/#3`) in `tools/xml_check/out/java-gui/` (gitignored): 2, 7 and 2 instance blocks, with `$ordering/*` and `$this/elected` skolems.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 212/215 unchanged; Rust unchanged).
+Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs`, diff against `out/java-gui`.
+
+## 2026-12-01 G4.1d-b3 — extra unroll instances written with --gui-macros (gui_macros.rs, lib.rs)
+`gui_xml_funcs` now returns `(funcs, extra_states)`: states `k..count` come from `gui_states` (G4.1d-b2) and `lib.rs` appends them to `XmlData::states`. Macro tuples are read with the GUI `unrolls` horizon (`eval_expr_horizon`), not the call's own depth (that was the "state index 1 out of bounds" bug).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0; XML gate 215/215 (was 212), cargo test green).
+Next: none in G4; pick next GUI milestone from TASKS_GUI (G5 Tauri app work is in gui/).
+
+## 2026-12-01 G5.2a — visualizer pipeline moved into alloy-viz (pipeline.rs)
+`alloy_viz::pipeline::run_case(XmlSource, CaseOptions, metric, on_stage)` runs model → graph → layout → draw and returns typed stages (`ModelStage`, `Graph`, `LayoutStage{graph,dot}`, `DrawStage`) plus the first error. `StaticGraphMaker` is generic over `TextMetrics`; `Graph` derives Clone. `viz_cmd.rs::run_case` is now a serializer over it (harness JSON unchanged). 2 new unit tests (error paths).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; XML gate 215/215; cargo test green, 0 new warnings).
+Gate pitfall: the graph section must be serialized before layout (dummy nodes); fixed by cloning the pre-layout graph.
+Next: G5.2b and G5.3 are environment-builder tasks; loop candidates left are G5.4 (LSP port) and G5.5 (viz perf level).

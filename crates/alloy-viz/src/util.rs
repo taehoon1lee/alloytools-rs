@@ -21,56 +21,73 @@ pub fn java_compare_to(a: &str, b: &str) -> i32 {
     }
 }
 
-/// Java `String.compareToIgnoreCase` (per UTF-16 unit: upper-case, then lower-case, then difference).
+/// A `String` with Java's `compareTo` order, for `TreeSet<String>` ports (UTF-16 code units).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JavaStr(pub String);
+
+impl PartialOrd for JavaStr {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for JavaStr {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        java_compare_to(&self.0, &other.0).cmp(&0)
+    }
+}
+
+/// Java `String.compareToIgnoreCase` (per code point: upper-case, then lower-case, then difference).
 // Java: String.compareToIgnoreCase / CaseInsensitiveComparator.compare
+// JDK 16+ (StringUTF16.compareToCI) walks code points, not UTF-16 units: a supplementary
+// character is compared as one code point (U+1F600 vs U+FF21 gives 0x1F600 - 0xFF41 = 63167).
 pub fn java_compare_to_ignore_case(a: &str, b: &str) -> i32 {
-    let au: Vec<u16> = a.encode_utf16().collect();
-    let bu: Vec<u16> = b.encode_utf16().collect();
-    let n = au.len().min(bu.len());
+    let ac: Vec<u32> = a.chars().map(|c| c as u32).collect();
+    let bc: Vec<u32> = b.chars().map(|c| c as u32).collect();
+    let n = ac.len().min(bc.len());
     for k in 0..n {
-        let mut c1 = au[k];
-        let mut c2 = bu[k];
+        let mut c1 = ac[k];
+        let mut c2 = bc[k];
         if c1 != c2 {
-            c1 = to_upper_unit(c1);
-            c2 = to_upper_unit(c2);
+            c1 = to_upper_cp(c1);
+            c2 = to_upper_cp(c2);
             if c1 != c2 {
-                c1 = to_lower_unit(c1);
-                c2 = to_lower_unit(c2);
+                c1 = to_lower_cp(c1);
+                c2 = to_lower_cp(c2);
                 if c1 != c2 {
                     return c1 as i32 - c2 as i32;
                 }
             }
         }
     }
-    au.len() as i32 - bu.len() as i32
+    utf16_len(a) as i32 - utf16_len(b) as i32
 }
 
-/// Java `Character.toUpperCase(char)` for a single UTF-16 unit (single-char mappings only;
-/// surrogates and multi-char mappings are left unchanged).
-fn to_upper_unit(u: u16) -> u16 {
-    match char::from_u32(u as u32) {
+/// Java `Character.toUpperCase(int)`: single-char mappings only; multi-char mappings are unchanged.
+fn to_upper_cp(cp: u32) -> u32 {
+    match char::from_u32(cp) {
         Some(c) => {
             let mut it = c.to_uppercase();
             match (it.next(), it.next()) {
-                (Some(up), None) => up as u32 as u16,
-                _ => u,
+                (Some(up), None) => up as u32,
+                _ => cp,
             }
         }
-        None => u,
+        None => cp,
     }
 }
 
-/// Java `Character.toLowerCase(char)` for a single UTF-16 unit (see `to_upper_unit`).
-fn to_lower_unit(u: u16) -> u16 {
-    match char::from_u32(u as u32) {
+/// Java `Character.toLowerCase(int)` (see `to_upper_cp`).
+fn to_lower_cp(cp: u32) -> u32 {
+    match char::from_u32(cp) {
         Some(c) => {
             let mut it = c.to_lowercase();
             match (it.next(), it.next()) {
-                (Some(lo), None) => lo as u32 as u16,
-                _ => u,
+                (Some(lo), None) => lo as u32,
+                _ => cp,
             }
         }
-        None => u,
+        None => cp,
     }
 }
 
@@ -153,6 +170,9 @@ mod tests {
         assert_eq!(java_compare_to_ignore_case("ab", "abc"), -1);
         assert_eq!(java_compare_to("a", "b"), -1);
         assert_eq!(java_compare_to("B", "b"), -32);
+        // Java 16+ compareToIgnoreCase compares code points: U+1F600 vs U+FF21 (-> U+FF41).
+        assert_eq!(java_compare_to_ignore_case("S\u{1F600}", "S\u{FF21}"), 0x1F600 - 0xFF41);
+        assert_eq!(java_compare_to("S\u{1F600}", "S\u{FF21}"), 0xD83D - 0xFF21);
     }
 }
 

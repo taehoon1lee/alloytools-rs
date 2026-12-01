@@ -11,3 +11,9 @@ Created `crates/alloy-viz` (std only, lib `alloy_viz`), wired into the workspace
 `viz_cmd::run_case` reports an XML parse failure as IOException at stage model (Java parseInstance order).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; all 215 inputs parse in a unit test).
 Next: G1.2 data types (AlloyElement/AlloyType/AlloySet/... + Util.slashComparator).
+
+## 2026-12-01 G1.2a — slashComparator, AlloyType, AlloyAtom
+`util.rs` (Java compareTo / compareToIgnoreCase on UTF-16 units, Util.slashComparator), `element.rs` (AlloyType: eq/ord by name;
+AlloyAtom compareTo incl. seq/Int treated as Int; no-theme getVizName). 11 unit tests. G1.2 was split into a/b/c (too big for one iteration).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; CLI gate ok, viz gate ok).
+Next: G1.2b AlloySet/AlloyRelation/AlloyTuple.

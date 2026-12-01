@@ -15,9 +15,10 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.1 Create `crates/alloy-viz` (std only), add to the workspace + as a dependency of `alloy-cli`; port
       `A4/XMLNode.java` (656 lines: the tiny XML parser the visualizer uses — entities, attributes, children,
       error messages). Unit tests on the files in `harness/viz/inputs` (parse all 215 without error).
-- [ ] G1.2 Data types: `VIZ/{AlloyElement,AlloyNodeElement,AlloyType,AlloySet,AlloyRelation,AlloyAtom,AlloyTuple}.java`
-      incl. `compareTo` (`Util.slashComparator` in `A4/Util.java`), `toString`, `getVizName`; `AlloyModel`
-      (hierarchy, `getSuperType`, sorted type/set/relation sets) and `AlloyInstance`.
+- [x] G1.2a `Util.slashComparator` (+ Java compareTo/compareToIgnoreCase), `AlloyType` (flags, compare, eq by name),
+      `AlloyAtom` (compare incl. seq/Int-as-Int rule, no-theme `getVizName`). Theme branch of `getVizName` waits for G1.6.
+- [ ] G1.2b `AlloyElement`/`AlloyNodeElement` (base), `AlloySet`, `AlloyRelation`, `AlloyTuple` (compareTo, toString, names).
+- [ ] G1.2c `AlloyModel` (hierarchy, `getSuperType`, sorted type/set/relation sets) and `AlloyInstance` (atom2sets, rel2tuples).
 - [ ] G1.3 Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
       `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,
       `<atom>`s per state), subset sigs (`<type ID>`), fields and skolems (`<types>` product types → `Type.fold()`

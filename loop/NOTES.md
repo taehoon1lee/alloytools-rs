@@ -115,6 +115,9 @@
   `windres` -> `gui/tools/windres-lite`. Smoke test: `pwsh -File gui/smoke.ps1 [-Release]`.
 - Front end = Tauri (user decision 2026-12-01). `alloy-viz` must stay UI-free (std only) so it serves the harness,
   the Tauri backend and a future WASM build alike; text measurement comes in through a trait.
+- G1.2a: `slashComparator` sorts TYPE NAMES, so `House` < `Int` (case-insensitive) even though Int atoms are
+  index-compared among themselves; Int/seq-Int atoms interleave by index only when BOTH are int-typed (AlloyAtom.compareTo).
+- Shell pitfall (this env): a multi-line `cat > f <<'EOF'` heredoc in the Bash tool failed to parse; use the Write tool for new Rust files.
 
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.

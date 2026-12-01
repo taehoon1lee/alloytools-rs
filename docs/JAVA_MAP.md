@@ -52,7 +52,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | Java | lines | Rust | notes |
 |---|---|---|---|
 | `CORE/alloy4/XMLNode.java` | 656 | `crates/alloy-viz/src/xml.rs` | ported (G1.1): parser, pushback/line/column, Java error text; `XmlNode::from_file` |
-| `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | — | `compareTo` = `Util.slashComparator` on names |
+| `CORE/alloy4/Util.java` (slashComparator) | — | `crates/alloy-viz/src/util.rs` | ported (G1.2a): Java compareTo / compareToIgnoreCase on UTF-16 units |
+| `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | `src/element.rs` (Type, Atom), `src/util.rs` (`slash_comparator`) | G1.2a ported: AlloyType flags/compare, AlloyAtom compare + no-theme name; Set/Relation/Tuple and theme-name branch pending |
 | `VIZ/AlloyModel.java`, `AlloyInstance.java` | 697 | — | sorted types/sets/relations, hierarchy, atom2sets, rel2tuples |
 | `VIZ/StaticInstanceReader.java` | 549 | — | XML (one state) → AlloyInstance; level `model` |
 | `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | — | projection over top-level types |

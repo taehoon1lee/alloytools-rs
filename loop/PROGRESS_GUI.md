@@ -153,3 +153,8 @@ Next: wire `produce` into `viz_cmd::run_case` with a graph section (protocol in 
 `graph_section` serializes `StaticGraphMaker::produce()` on the projected instance (default_scale 1.0); `DotShape::constant_name` gives Java enum names; edge uuid is the tuple `<a, b>`. Unit tests 76+ pass; no new warnings.
 Score: model 789/789 | graph 77/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3c `edgesAsAttribute` + attribs merge (Java adds "(address)" labels on nodes, the proj=Addr failures), then G2.3d (every-atom-hidden node, magic node colours).
+
+## 2026-12-01 G2.3c — edgesAsAttribute + attribs merge (`static_graph.rs`, `graph.rs`)
+`edges_as_attribute` (Java map per start node, `label: B->C, D` text via `atomname(.., true)`, `edge_label`), `attribs` merged into node labels in Java order (after nodes, before legends) through the new `Graph::add_label` (empty labels dropped).
+Score: model 789/789 | graph 287/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3d magic node colours (needs G1.7b), set labels `($show_b)` vs `(b)` in magic/thm, then the relation legend keys (`addr :  Book -> ...`).

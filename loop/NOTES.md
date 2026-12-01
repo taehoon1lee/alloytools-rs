@@ -164,6 +164,10 @@
   Edge maps (`edgeColor`/`edgeStyle`/`edgeVisible`/`weight`/`layoutBack`/...) are still missing: G2.3b.
   DotColor/DotShape/DotStyle variants are CamelCase in Rust (`Yellow`, `Box`, `Dashed`).
 
+- G2.3c (`static_graph.rs`): Java builds `attribs` in `createNode` (set labels, `(Set1, Set2)`) and `edgesAsAttribute`; the merge
+  happens after ALL nodes exist and only drops empty strings (`addLabel`). Open (magic/thm cases): set labels show as `($show_b)`
+  in Rust where Java prints `(b)`, so `AlloySet` names/labels for magic sets differ (G1.7b / set `label` theme entries).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

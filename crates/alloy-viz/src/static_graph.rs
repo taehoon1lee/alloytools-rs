@@ -3,8 +3,7 @@
 //! theme, `atom2node`), `atomname`, and the node loop of the constructor.
 //!
 //! `produce` runs the constructor in Java's order: the edge loop (`createEdge`/`edgesAsArcs`) and the
-//! relation legends. Not ported yet (later G2.3 subtasks): `edgesAsAttribute` and the merge of `attribs`
-//! into the node labels (G2.3c), the magic node colours (`magicColor` is passed as `None` to nodes, G2.3d),
+//! relation legends, `edgesAsAttribute` and the merge of `attribs` into the node labels. Not ported yet: the magic node colours (`magicColor` is passed as `None` to nodes, G2.3d),
 //! and `produceGraph`'s empty-graph messages. The instance passed in must already be projected
 //! (`StaticProjector.project`, done by the caller).
 
@@ -203,8 +202,8 @@ impl<'a> StaticGraphMaker<'a> {
     }
 
     /// Java `StaticGraphMaker` constructor in Java's order: the edge loop (it creates the nodes its
-    /// tuples need), then `create_all_nodes`, then the relation legends. `attribute` relations and the
-    /// `attribs` merge are G2.3c; magic node colours are G2.3d.
+    /// tuples need), then `create_all_nodes`, the `attribute` relations and the `attribs` merge, then the
+    /// relation legends. Magic node colours are G2.3d.
     // Java: StaticGraphMaker constructor (edge loop, then the legends)
     pub fn produce(&mut self) {
         let view = self.view;
@@ -228,6 +227,18 @@ impl<'a> StaticGraphMaker<'a> {
             }
         }
         self.create_all_nodes();
+        // Java: the `attribute` relations, then the `attribs` merge into the node labels
+        for rel in model.relations() {
+            if !(hide_private && rel.is_private) && !(hide_skolem && rel.is_skolem) && view.attribute(rel) {
+                self.edges_as_attribute(rel);
+            }
+        }
+        let attribs = std::mem::take(&mut self.attribs);
+        for (idx, set) in attribs {
+            for s in set {
+                self.graph.add_label(idx, &s);
+            }
+        }
         for (rel, count, cc) in rels {
             let key = rel.to_string_java();
             if count > 0 {
@@ -235,6 +246,45 @@ impl<'a> StaticGraphMaker<'a> {
             } else {
                 self.graph.add_legend(&key, rel.name(), None);
             }
+        }
+    }
+
+    /// Java `edgesAsAttribute`: each visible tuple of an `attribute` relation adds a line `label: B->C, D`
+    /// (its atoms after the start atom, `atomname` with sets) to its start node's `attribs`.
+    // Java: StaticGraphMaker.edgesAsAttribute
+    fn edges_as_attribute(&mut self, rel: &AlloyRelation) {
+        let inst = self.instance;
+        let view = self.view;
+        // Java `map`: a LinkedHashMap from start node to the joined attribute text
+        let mut map: Vec<(usize, String)> = Vec::new();
+        for tuple in inst.relation2tuples(rel) {
+            // Java: null means the node is not shown, so it has no attributes
+            let Some(start) = self.node_of(tuple.start()) else { continue };
+            let atoms = tuple.atoms();
+            let mut attr = String::new();
+            for i in 1..atoms.len() {
+                if i > 1 {
+                    attr.push_str("->");
+                }
+                attr.push_str(&self.atomname(&atoms[i], true));
+            }
+            if attr.is_empty() {
+                continue;
+            }
+            match map.iter().position(|(n, _)| *n == start) {
+                Some(p) => {
+                    if !map[p].1.is_empty() {
+                        attr = format!("{}, {}", map[p].1, attr);
+                    }
+                    map[p].1 = attr;
+                }
+                None => map.push((start, attr)),
+            }
+        }
+        for (node, attr) in map {
+            let label = view.edge_label(rel);
+            let attr = if label.is_empty() { attr } else { format!("{}: {}", label, attr) };
+            self.attrib_set_mut(node).insert(attr);
         }
     }
 

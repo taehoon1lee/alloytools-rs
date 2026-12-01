@@ -195,6 +195,15 @@ impl<M: TextMetrics> Graph<M> {
         pos
     }
 
+    /// Java `GraphNode.addLabel`: empty labels are ignored, others are appended after the existing ones.
+    // Java: GraphNode.addLabel
+    pub fn add_label(&mut self, node: usize, label: &str) {
+        if label.is_empty() {
+            return;
+        }
+        self.nodes[node].labels.get_or_insert_with(Vec::new).push(label.to_string());
+    }
+
     /// Java `new GraphEdge(from, to, uuid, label, group)`: drawArrowHeadOnFrom = false,
     /// drawArrowHeadOnTo = true, style and color = null (defaults).
     // Java: GraphEdge(GraphNode, GraphNode, Object, String, Object)

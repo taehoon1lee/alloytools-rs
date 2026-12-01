@@ -360,3 +360,4 @@
 
 - G4.1e (`sema.rs`): Java `Func.label` is `fullname` = `(path.isEmpty() ? "this/" : path + "/") + name` (CompModule.java:1682), the same
   rule as sigs. The XML macro label is `$` + that. Unroll cases (pastDepth > 0) are the only XML-gate failures left.
+- G4.1d-b3 (2026-12-01): `gui_macro_tuples` must evaluate each macro with the GUI `unrolls` horizon (`eval_expr_horizon`), not `eval_expr_unrolled` (which uses the call's own past depth 0 and fails at states >= k). Extra XML states are appended to `XmlData::states` by `lib.rs`. Unroll cases now match Java (XML gate 215/215).

@@ -1,7 +1,7 @@
 //! Port of `AlloyTextDocumentService.hover` (G5.4f: sig references, with and without fields).
 //! Java: `module.find(pos)` -> `expr.referenced().explain()`, answered as markdown "```\n<text>\n```".
 //! Also: pred/fun (`Func.explain`, root module) and named asserts (`Assert.explain`).
-//! Also: root-module fields (`Field.explain`) and sigs of opened modules (`sig_hover_in_module`, label keeps the alias).
+//! Also: root-module fields (`Field.explain`), sigs and preds/funs of opened modules (`sig_hover_in_module`, `func_hover`; label keeps the alias).
 //! Not ported yet: macro, opened-module fields/funs and ExprBad/ExprConstant answers. Those answer null here.
 
 use alloy_core::jtype::{self, field_join_text};
@@ -79,18 +79,19 @@ fn sig_hover_in_module(world: &World, module: usize, name_span: Span) -> Value {
     }
 }
 
-/// Java: `Func.explain()` of the root module's pred/fun declared at `name_span` (`func_explain_text`).
-fn func_hover(world: &World, name_span: Span) -> Value {
-    let Some(root) = world.modules.first() else {
+/// Java: `Func.explain()` of the pred/fun declared at `name_span` in `module` (`func_explain_text`). Opened modules
+/// keep their alias in the label (`pred amemory/init`), so the lookup uses the module index, not the bare name.
+fn func_hover(world: &World, module: usize, name_span: Span) -> Value {
+    let Some(lm) = world.modules.get(module) else {
         return Value::Null;
     };
-    let Some(f) = func_decl_of_name(&root.module, name_span) else {
+    let Some(f) = func_decl_of_name(&lm.module, name_span) else {
         return Value::Null;
     };
     let Ok(model) = sema::build(&world.modules) else {
         return Value::Null;
     };
-    let Some(fid) = model.funcs.iter().position(|x| x.module == 0 && x.owner.is_none() && x.name == f.name) else {
+    let Some(fid) = model.funcs.iter().position(|x| x.module == module && x.owner.is_none() && x.name == f.name) else {
         return Value::Null;
     };
     match jtype::func_explain_text(&model, fid as FuncId) {
@@ -156,13 +157,14 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     if module != 0 {
         return match r.kind {
             DeclKind::Sig => sig_hover_in_module(world, module, r.name_span),
+            DeclKind::Pred | DeclKind::Fun => func_hover(world, module, r.name_span),
             _ => Value::Null,
         };
     }
     match r.kind {
         DeclKind::Sig => {}
         DeclKind::Field => return field_hover(world, r.name_span),
-        DeclKind::Pred | DeclKind::Fun => return func_hover(world, r.name_span),
+        DeclKind::Pred | DeclKind::Fun => return func_hover(world, 0, r.name_span),
         DeclKind::Local => return local_hover(world, r.name_span),
         DeclKind::Assert => {
             let Some(a) = assert_decl_of_name(&root.module, r.name_span) else {
@@ -177,7 +179,11 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
         _ => return Value::Null,
     }
     let Some((sig, i)) = sig_decl_of_name(&root.module, r.name_span) else {
-        return Value::Null;
+        // Java: a module header parameter (`module m [Addr, Data]`) is a plain sig: `Sig.explain` = `sig <name>`
+        return match root.module.header.as_ref().and_then(|h| h.params.iter().zip(&h.param_spans).find(|(_, sp)| **sp == r.name_span)) {
+            Some((n, _)) => md(&format!("sig {n}")),
+            None => Value::Null,
+        };
     };
     let Some(name) = sig.names.get(i) else {
         return Value::Null;
@@ -260,5 +266,22 @@ run show for 3
 ]"));
         // `Closed` in `check Closed`
         assert_eq!(hover(&w, 4, 8), md("assert Closed"));
+    }
+
+    #[test]
+    fn hover_explains_let_variables_and_header_params() {
+        // Java `ExprVar.explain` of a let variable: `Util.tailThis(type.explain()) + " : " + label`
+        let src = "sig A {}
+fact { let x = A | some x }
+";
+        let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        // `x` in `some x`: line 1, char 24
+        assert_eq!(hover(&w, 1, 24), md("A : x"));
+        // module header parameter `Data` used in a fact: a plain sig
+        let src = "module m [Addr, Data]
+fact { some Data }
+";
+        let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        assert_eq!(hover(&w, 1, 12), md("sig Data"));
     }
 }

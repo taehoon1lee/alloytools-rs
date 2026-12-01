@@ -494,3 +494,8 @@ Next: G5.4f `let` variables / macros / opened-module hovers, or G5.4g references
 Hover now resolves through the opens (`resolve_in_world`); a sig from an opened module explains as `sig amemory/Memory { data : {Addr->Data} }`.
 Score: hover quick 341 -> 353/408; full 3816 -> 3855/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
 Next: opened-module fields/preds (`pred amemory/init`), header-param sigs (`sig Data`), or G5.4g references.
+
+## 2026-12-02 G5.4f-7 — hover for opened-module preds, header-param sigs, let variables (alloy-lsp hover.rs, alloy-core sema.rs)
+`func_hover` takes the module index (`pred amemory/init [ m : {amemory/Memory} ]`), header params explain as `sig Data`, let binds are recorded as `LocalDecl` (type = bound expr) so `Process : readable` answers.
+Score: hover quick 353 -> 376/408; full 4019 -> 4039/4444 (lsp_best.json updated, definition unchanged 4151). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
+Next: G5.4g references/rename (largest quick gap: references 17/80, rename 0/80), or the open-path `ModuleReference` quirk (G5.4e-3c) for hover/definition.

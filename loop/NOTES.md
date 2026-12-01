@@ -250,6 +250,9 @@
   Not covered: `let` variables (no name span in the AST), macro params, and bounds that refer to an earlier local of the
   same decl list (the Typer has an empty env there, so no answer instead of a guess).
 
+- (G5.4f-7) header params of the ROOT module hover as `sig <name>` (Java: plain sig, no decl). Let variables: type = the bound expression's type (no `decl`-style strip needed), label = let name; recorded in `sema.rs` Let branch (module 0 only, same as quantifier locals).
+- (G5.4f-7) opened-module pred/fun label keeps the alias (`pred amemory/init`), params keep `this/` (`this/Addr`) as Java prints them.
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

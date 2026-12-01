@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use crate::error::{AlloyError, ErrorKind, Pos};
 use crate::loader::LoadedModule;
 use crate::syntax::{
-    BinOp, CommandTarget, Const, Decl, Expr, ExprKind, Mult, Paragraph, Quant, SigExtends, Span, UnOp,
+    BinOp, CommandTarget, Const, Decl, Expr, ExprKind, Loc, Mult, Paragraph, Quant, SigExtends, Span, UnOp,
 };
 
 pub type SigId = u32;
@@ -1556,6 +1556,10 @@ impl<'a> Builder<'a> {
                 for b in binds {
                     let v = self.expr(i, &b.expr)?;
                     let lid = self.new_local(&b.name);
+                    // Java: the let variable is an `ExprVar` whose type is the bound expression's type (hover)
+                    let len = b.name.chars().count() as i32;
+                    let sp = Span { start: b.loc, end: Loc { line: b.loc.line, col: b.loc.col + len } };
+                    self.note_local_decl(i, lid, Some(sp), &v);
                     self.locals.push((b.name.clone(), lid));
                     bs.push((lid, v));
                 }

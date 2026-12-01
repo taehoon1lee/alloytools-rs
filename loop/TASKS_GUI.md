@@ -262,6 +262,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       `CompModule`) and the `ExprConstant` rule, inside "```
 ...
 ```".
+  - [x] G5.4f-7 (2026-12-02) hover for opened-module preds/funs (`hover.rs` `func_hover(world, module, span)`, `Func.explain` with the alias label `pred amemory/init`), module header params as `sig <name>` (Java plain sig), and `let` variables (`sema.rs` records `LocalDecl` for let binds; `Object : x`-style `ExprVar.explain`). hover quick 353 -> 376/408; full 3855 -> 4039/4444 (lsp_best.json updated). Left: `ModuleReference` (open path words, the G5.4e-3c quirk), macros, opened-module fields and `let`-typed `Field` shapes, ExprConstant, `m"` primed-variable labels.
 - [ ] G5.4g references + rename: `findAllReferencesGlobally` over `alloyFilesInDir(directory)` (`.als` + Alloy `.md`),
       sibling files parsed through `getCompModuleForFileUri` (with its cache and diagnostics side effects),
       `window/showMessage` warnings; rename's `WorkspaceEdit` (distinct refs + the declaration's label position).

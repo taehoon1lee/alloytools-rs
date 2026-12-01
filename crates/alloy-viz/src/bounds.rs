@@ -4,14 +4,25 @@
 //! the same order as Java, so a re-run keeps the stale `updown` exactly like the field initializer does.
 //!
 //! Text widths come from `TextMetrics::string_bounds` (Java `Artist.getBounds`). Polygons are kept for
-//! the later edge clipping (G3.4); EGG/ELLIPSE store `Outline::Path` (Java `GeneralPath`), whose
-//! curve points are not ported.
+//! the later edge clipping (G3.4); EGG/ELLIPSE store `Outline::Path` (Java `GeneralPath`) as its segments
+//! (`outline.rs` tests containment with them).
 
 use crate::dot::DotShape;
 use crate::graph::TextMetrics;
 
 /// Integer point (Java `Polygon` vertex).
 pub type Pt = (i32, i32);
+
+/// One segment of Java's `GeneralPath` (only the kinds `calcBounds` builds: moveTo, quadTo, closePath).
+#[derive(Clone, Debug, PartialEq)]
+pub enum PathSeg {
+    /// `moveTo(x, y)`.
+    Move(Pt),
+    /// `quadTo(cx, cy, x, y)`: control point, then end point.
+    Quad(Pt, Pt),
+    /// `closePath()`.
+    Close,
+}
 
 // Java: GraphNode.dummyWidth / dummyHeight / labelPadding
 pub const DUMMY_WIDTH: i32 = 30;
@@ -37,8 +48,8 @@ pub enum Outline {
     None,
     /// Java `Polygon`.
     Points(Vec<Pt>),
-    /// Java `GeneralPath` (EGG / ELLIPSE).
-    Path,
+    /// Java `GeneralPath` (EGG / ELLIPSE), as its segments.
+    Path(Vec<PathSeg>),
 }
 
 /// Java `GraphNode` layout fields computed by `calcBounds()`.
@@ -352,7 +363,17 @@ pub fn calc_bounds<M: TextMetrics + ?Sized>(
             let pad = ad / 2;
             b.side += pad;
             b.updown += pad;
-            b.poly = Outline::Path;
+            // Java: moveTo(-side, d), quadTo x4, closePath(), using the padded side/updown.
+            let (s, u) = (b.side, b.updown);
+            let d = if shape == DotShape::Ellipse { 0 } else { ad / 2 };
+            b.poly = Outline::Path(vec![
+                PathSeg::Move((-s, d)),
+                PathSeg::Quad((-s, -u), (0, -u)),
+                PathSeg::Quad((s, -u), (s, d)),
+                PathSeg::Quad((s, u), (0, u)),
+                PathSeg::Quad((-s, u), (-s, d)),
+                PathSeg::Close,
+            ]);
             box_tail(b, shape, ad, &mut hw, &mut hh, &mut poly);
         }
         _ => box_tail(b, shape, ad, &mut hw, &mut hh, &mut poly),
@@ -410,7 +431,7 @@ mod tests {
     #[test]
     fn ellipse_falls_through_to_box_tail() {
         let b = calc(DotShape::Ellipse, &["x"]);
-        assert_eq!(b.poly, Outline::Path);
+        assert!(matches!(b.poly, Outline::Path(_)));
         // The path pad adds 8 to side, then the default tail resets side = hw + ad/2 (hw + 8).
         let box_b = calc(DotShape::Box, &["x"]);
         assert_eq!(b.side, box_b.side + 8);

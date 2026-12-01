@@ -175,6 +175,11 @@
   happens after ALL nodes exist and only drops empty strings (`addLabel`). Open (magic/thm cases): set labels show as `($show_b)`
   in Rust where Java prints `(b)`, so `AlloySet` names/labels for magic sets differ (G1.7b / set `label` theme entries).
 
+- G3.4b-3b-1 (`outline.rs`): the JDK source is at `C:/Program Files/Microsoft/jdk-25.0.4.101-hotspot/lib/src.zip` (`java.desktop/java/awt/geom/*`, `sun/awt/geom/Curve.java`,
+  `java/awt/Polygon.java`). Unzip only the needed paths into the scratchpad; `javap` is not needed for JDK shape code. GeneralPath stores floats,
+  but all ELLIPSE/EGG coordinates are ints, so f64 is exact. `Polygon.contains` returns false for `npoints <= 2`.
+  Not yet verified against the Java oracle directly: the arrowhead step (G3.4b-3b-2) is the first place it matters.
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

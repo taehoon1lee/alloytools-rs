@@ -17,6 +17,7 @@ pub mod instance_reader;
 pub mod label;
 pub mod magic;
 pub mod meta_reader;
+pub mod outline;
 pub mod model;
 pub mod raw;
 pub mod rename;

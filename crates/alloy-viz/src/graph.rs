@@ -102,6 +102,18 @@ pub struct GraphNode {
     pub y: i32,
 }
 
+impl GraphNode {
+    /// Java `GraphNode.contains(x, y)` (GraphNode.java:460): `(x, y)` are absolute; the outline is centred on
+    /// the node's `x`/`y`. Java calls `calcBounds()` first when `updown < 0`; here the caller must have run
+    /// `Graph::calc_node_bounds` (the layout does).
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        if self.shape.is_none() {
+            return false;
+        }
+        crate::outline::outline_contains(&self.bounds.poly, x - self.x as f64, y - self.y as f64)
+    }
+}
+
 /// Java `GraphEdge` (data fields only).
 #[derive(Clone, Debug)]
 pub struct GraphEdge {

@@ -238,3 +238,8 @@ Next: G3.4b-3 `relayout_edges(int i)` (Graph.java:942-1027).
 `reposition_label` = `GraphEdge.repositionLabel`: dummy-node walk via `ins[0]`/`outs[0]`, `Curve.join`, t-search from 0.5 in 0.05 steps, `failed` fallback at t>=1. 3 unit tests.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4b-3b `layout_arrowHead` needs `GraphNode.contains` (Polygon first, then the Path winding test).
+
+## 2026-12-01 G3.4b-3b-1 — GraphNode.contains (`outline.rs`, `bounds.rs::PathSeg`)
+`outline_contains`: `Polygon.contains` (npoints<=2 false, int bbox, even-odd) and `Path2D.Float.contains` (non-zero winding over move/quad/close, `pointCrossingsForQuad` subdivision, level cap 52). `Outline::Path` stores its segments; `GraphNode::contains` shifts by centre. 6 unit tests. Ported from the JDK 25 src.zip (in NOTES).
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4b-3b-2 `layout_arrowHead` (GraphEdge.java:429), bisection over `GraphNode::contains`.

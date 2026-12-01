@@ -228,6 +228,11 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       documentSymbol steps where Java answers null (the model is broken for Java) but Rust parses it, ~200 codeLens
       steps where Java answers [] (broken model) and Rust lists commands. Split: G5.4d-2 message format,
       G5.4d-3 missing publishes / models Rust accepts but Java rejects.
+  - [x] G5.4d-2 (2026-12-02) CUP message format for the parser's own expectations: `alloy-core/src/parser.rs`
+    `cup_syntax_message` ("There are N possible tokens that can appear here:
+" + sorted names) used by `expect(t)` (token
+    CUP name via `cup_name`) and the NAME/NUMBER sites. diagnostics 0 -> 60/185 quick. Left: generic `err(msg)` sites
+    (`expected expression`, ...) keep the old text (45 quick steps); exact token lists = G5.4k (diag_exact).
 - [ ] G5.4e definition (split; G5.4e-0 done 2026-12-02): `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
       contains the position, preferring expressions with `referenced() != null`), `Expr.referenced()` for
       sig/field/func/var/macro references, `getCurrentWordSelectionAsPos`, target = `referenced().pos()`; library

@@ -427,3 +427,9 @@ Next: G5.4e-2 definition answer (`getCurrentWordSelectionAsPos` -> resolve_at ->
 `definition.rs`: Java word selection (`selection_anchor`, UTF-16 units, `inWord`) then `resolve_at` -> declaration range (`Resolved.decl_span`: sig name..`}`, field decl, fun/pred/assert/macro keyword..end). Parser: exact `sig_ref` spans, `Command.target_span`, `TypeScope.sig_span`. Java quirks mirrored: `open` args, macro bodies/invocations, sig on the left of `<:` get no answer.
 Score: definition 130/408 quick -> full 3942/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green (pre-existing unused-Result warning in alloy-viz).
 Next: G5.4e-3 definition into opened library modules (filePathResolved/file URIs), biggest remaining definition failure.
+
+## 2026-12-02 G5.4d-2 — CUP-format syntax messages (alloy-core parser.rs)
+`cup_syntax_message` + `cup_name` + `err_expected`: `expect(t)` and the NAME/NUMBER sites now say "There are N possible tokens that can appear here:
+<sorted names>" like `Alloy.cup` `report_error`. Only the parser's own expectation set is listed (not CUP's LALR set).
+Score: diagnostics 0/185 -> 60/185 quick (diag_exact still 0; exact lists = G5.4k). Generic `err(msg)` sites keep the old text.
+Next: G5.4d-3 (missing publishes, models Rust accepts that Java rejects), or extend `err_expected` to the generic sites.

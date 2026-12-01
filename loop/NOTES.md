@@ -426,3 +426,8 @@
   extends left over a word char before it (`a.b` on `.` -> `a.b`). `Pos.toStartEnd` clamps end to text length.
 - Spans that were missing for definition: `sig_ref` (extends/in clauses, `Expr.span` set), `Command.target_span` (`run name`),
   `TypeScope.sig_span` (`for 2 Book`). Java's command names are ExprVars, so they resolve to the pred/sig.
+- Syntax messages (G5.4d-2): Java's text is CUP's `report_error` ("There are N possible tokens that can appear here:
+"
+  + TreeSet of names + " "; empty set -> ""). The diagnostics category masks the list, so any N/list with the right
+  prefix passes; `diag_exact` needs CUP's real LALR set (G5.4k). The CLI harness compares parse status only, not text.
+

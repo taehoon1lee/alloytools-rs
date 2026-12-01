@@ -124,8 +124,24 @@ impl Parser {
         if self.eat(t) {
             Ok(())
         } else {
-            self.err(&format!("expected {t:?}"))
+            match cup_name(t) {
+                Some(n) => self.err_expected(&[n]),
+                None => self.err(&format!("expected {t:?}")),
+            }
         }
+    }
+
+    /// Syntax error whose message is CUP's (`Alloy.cup` `report_error`) listing the expected tokens.
+    /// Java: CompParser.report_error. The list is the set this parser expected at the error token
+    /// (not CUP's full LALR set, so the list can be shorter than Java's).
+    fn err_expected<T>(&self, names: &[&str]) -> PResult<T> {
+        let l = self.loc();
+        let pos = Pos {
+            file: self.file.clone(),
+            line: l.line,
+            col: l.col,
+        };
+        Err(AlloyError::syntax(pos, cup_syntax_message(names)))
     }
 
     fn err<T>(&self, msg: &str) -> PResult<T> {
@@ -709,7 +725,7 @@ impl Parser {
                     _ => return self.err("expected a name after '/'"),
                 }
             }
-            _ => return self.err("expected a name"),
+            _ => return self.err_expected(&["NAME"]),
         };
         while *self.peek() == Tok::Slash {
             let Tok::Id(x) = self.tok(1) else { break };
@@ -1078,7 +1094,7 @@ impl Parser {
                 self.bump();
                 Ok(n)
             }
-            _ => self.err("expected a number"),
+            _ => self.err_expected(&["NUMBER"]),
         }
     }
 
@@ -1587,6 +1603,47 @@ impl Parser {
 }
 
 // ---- constructors and helpers ---------------------------------------------------------------
+
+/// Java: `Alloy.cup` `report_error` message text: "There are N possible tokens that can appear here:\n"
+/// followed by the sorted (TreeSet) token names, each followed by a space. An empty set gives "".
+fn cup_syntax_message(names: &[&str]) -> String {
+    let set: std::collections::BTreeSet<&str> = names.iter().copied().collect();
+    if set.is_empty() {
+        return String::new();
+    }
+    let mut out = format!("There are {} possible tokens that can appear here:\n", set.len());
+    for n in set {
+        out.push_str(n);
+        out.push(' ');
+    }
+    out
+}
+
+/// The name CUP's `Alloy.cup` symbol table (`ch` in `report_error`) gives a token, when it is one
+/// of the spellings that table covers; `None` keeps the plain message.
+fn cup_name(t: &Tok) -> Option<&'static str> {
+    Some(match t {
+        Tok::Id(_) => "NAME",
+        Tok::Num(_) => "NUMBER",
+        Tok::Str(_) => "STRING",
+        Tok::LBrace => "{",
+        Tok::RBrace => "}",
+        Tok::LParen => "(",
+        Tok::RParen => ")",
+        Tok::LBracket => "[",
+        Tok::RBracket => "]",
+        Tok::Comma => ",",
+        Tok::Colon => ":",
+        Tok::Bar => "|",
+        Tok::Dot => ".",
+        Tok::Equals => "=",
+        Tok::Arrow => "->",
+        Tok::Caret => "^",
+        Tok::Tilde => "~",
+        Tok::Prime => "'",
+        _ => return None,
+    })
+}
 
 fn bin(op: BinOp, l: Expr, r: Expr) -> Expr {
     Expr::new(l.loc, ExprKind::Binary(op, Box::new(l), Box::new(r)))

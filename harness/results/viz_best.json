@@ -130,7 +130,6 @@
 "models/algorithms/ring-orientation/stable-orient-ring#0@0/default",
 "models/algorithms/ring-orientation/stable-orient-ring#1@0/default",
 "models/algorithms/spanning-tree/opt_spantree#0@0/default",
-"models/ietf-rfcs/rfc7617-BasicAuth/basic-auth#0@0/default",
 "models/logic/syllogism/syllogism#1@0/default",
 "models/models/file-system/file_system#0@0/default",
 "models/models/firewire/firewire#0@0/default",

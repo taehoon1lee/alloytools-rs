@@ -18,7 +18,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.2a `Util.slashComparator` (+ Java compareTo/compareToIgnoreCase), `AlloyType` (flags, compare, eq by name),
       `AlloyAtom` (compare incl. seq/Int-as-Int rule, no-theme `getVizName`). Theme branch of `getVizName` waits for G1.6.
 - [x] G1.2b `AlloyElement`/`AlloyNodeElement` (as the `AlloyElement` enum), `AlloySet`, `AlloyRelation`, `AlloyTuple` (compareTo, toString, project).
-- [ ] G1.2c `AlloyModel` (hierarchy, `getSuperType`, sorted type/set/relation sets) and `AlloyInstance` (atom2sets, rel2tuples).
+- [x] G1.2c `AlloyModel` (hierarchy, `getSuperType`, sorted type/set/relation sets; `model.rs`).
+- [ ] G1.2d `AlloyInstance` (atom2sets, rel2tuples) on top of G1.2c.
 - [ ] G1.3 Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
       `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,
       `<atom>`s per state), subset sigs (`<type ID>`), fields and skolems (`<types>` product types → `Type.fold()`

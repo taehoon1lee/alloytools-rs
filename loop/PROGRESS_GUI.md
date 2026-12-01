@@ -23,3 +23,9 @@ Next: G1.2b AlloySet/AlloyRelation/AlloyTuple.
 `tuple.rs` (AlloyTuple: arity-first compare, `<a, b>` toString, project/reverse). 7 new unit tests (18 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate ok).
 Next: G1.2c AlloyModel (hierarchy, getSuperType, sorted sets) and AlloyInstance (atom2sets, rel2tuples).
+
+## 2026-12-01 G1.2c — AlloyModel (hierarchy, subtypes, sorted sets)
+`model.rs`: TreeSet semantics via sort + dedup (first inserted wins), univ added to types, cyclic/unknown parents -> univ,
+univ dropped from hierarchy; getSuperType/topmost/sub/direct/isEqualOrSubtype and hasType/hasSet/hasRelation. 5 new unit tests (23 total).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate: no regressions; baseline updated).
+Next: G1.2d AlloyInstance (atom2sets, rel2tuples), then G1.3 instance XML reader.

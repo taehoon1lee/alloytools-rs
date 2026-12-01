@@ -330,3 +330,8 @@ Next: G3.8b `GraphNode.draw` (GraphNode.java:472) shapes/labels.
 `Graph::draw_node` (Java `GraphNode.draw`): circle family (radius, M-circle lines, double ring), poly/poly2/poly3 fill + outline, M-diamond/M-square lines, labels with `ad` line spacing and the black/white text rule; calls `calc_node_bounds` when `updown < 0`. 6 unit tests (integer label offset, highlight colour, dummy node silent).
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.8c `GraphEdge.draw` (GraphEdge.java:459).
+
+## 2026-12-01 G3.8c — GraphEdge.draw (edge_draw.rs)
+`Graph::draw_edge` (Java `GraphEdge.draw`): highlight pen (BOLD / group colour / LIGHT_GRAY), self-loop curve or the `ins`/`outs` chain joined and drawn smoothly, label + erase box via `draw_label`, arrowheads via `draw_arrowhead` with the Java fan rule (fan from the edge's own style). 4 unit tests. Not yet in the draw section (G3.8d).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.8d `Graph.draw` (Graph.java:1029): painting order, highlight label erase, legends, wire the `draw` section into `viz_cmd.rs`.

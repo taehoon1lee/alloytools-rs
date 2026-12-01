@@ -337,3 +337,4 @@
   (`BTreeSet<String>` in atoms.rs `string_atoms`/`own_atoms`); no corpus case reaches it yet.
 
 - G3.8b (`node_draw.rs`): Java `GraphNode.draw` keeps `poly` as Polygon (ints) or GeneralPath (float); `Outline::Path` is converted to `Shape::General` with f32-rounded coords. Label x = `-width/2` plus `(width - w)/2` where `w = (int) metricWidth + 1`; the text colour rule tests the node colour's packed RGB against 0, red and blue.
+- G3.8c (`edge_draw.rs`): Java `drawArrowhead` takes the fan from `this.style` BEFORE the highlight is applied (bigFan only when this edge is the highlighted one), but the per-segment `ahead`/`bhead` tests use the segment's own flags. Arrow polygons are GeneralPath floats: round each coordinate with `as f32` after subtracting the frame origin.

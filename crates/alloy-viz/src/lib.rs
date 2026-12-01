@@ -3,6 +3,7 @@
 //! Std only, and UI-free: text measurement enters through a trait (see `TASKS_GUI.md`), so
 //! the same crate serves the harness, the Tauri backend and a future WASM build.
 
+pub mod atoms;
 pub mod element;
 pub mod instance;
 pub mod model;

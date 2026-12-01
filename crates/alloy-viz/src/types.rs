@@ -11,7 +11,8 @@ use crate::util::tail_this;
 /// Java `StaticInstanceReader.sig2type` (keyed by sig index here) together with `ts`.
 #[derive(Debug, Default)]
 pub struct TypeTable {
-    sig2type: HashMap<usize, AlloyType>,
+    /// Keyed by the sig `ID` (Java keys by the Sig object, which is the same object in every trace state)
+    sig2type: HashMap<String, AlloyType>,
     /// Java `sig2type.values()`: every type made so far, used for the uniqueness check of `makeType`.
     all: Vec<AlloyType>,
     /// Java `ts`: LinkedHashMap from a type to its supertype, in insertion order.
@@ -29,12 +30,12 @@ impl TypeTable {
             AlloyType::seq_int(),
             AlloyType::string(),
         ];
-        for (i, s) in sigs.iter().enumerate() {
+        for s in sigs.iter() {
             if !s.raw.builtin {
                 continue;
             }
             if let Some(ty) = builtins.iter().find(|b| b.name() == s.raw.label) {
-                t.sig2type.insert(i, ty.clone());
+                t.sig2type.insert(s.raw.id.clone(), ty.clone());
             }
         }
         t.all.extend(builtins);
@@ -43,8 +44,8 @@ impl TypeTable {
     }
 
     /// Java `sig2type.get(s)`: the type of an already-registered sig.
-    pub fn type_of(&self, idx: usize) -> Option<&AlloyType> {
-        self.sig2type.get(&idx)
+    pub fn type_of(&self, id: &str) -> Option<&AlloyType> {
+        self.sig2type.get(id)
     }
 
     /// Java `ts` in insertion order.
@@ -92,12 +93,13 @@ impl TypeTable {
     /// The parent is only linked when it is not `univ` (Java `s.parent != Sig.UNIV`).
     // Java: StaticInstanceReader.sig(PrimSig)
     pub fn sig(&mut self, sigs: &[SolSig], idx: usize) -> AlloyType {
-        if let Some(ty) = self.sig2type.get(&idx) {
+        let id = &sigs[idx].raw.id;
+        if let Some(ty) = self.sig2type.get(id) {
             return ty.clone();
         }
         let s = &sigs[idx];
         let ans = self.make_type(s);
-        self.sig2type.insert(idx, ans.clone());
+        self.sig2type.insert(id.clone(), ans.clone());
         if let Some(p) = s.parent {
             if !sigs[p].raw.builtin {
                 let parent = self.sig(sigs, p);
@@ -115,9 +117,13 @@ mod tests {
     use std::collections::BTreeSet;
 
     fn sig(label: &str, parent: Option<usize>, builtin: bool) -> SolSig {
+        sig_with_id(label, label, parent, builtin)
+    }
+
+    fn sig_with_id(id: &str, label: &str, parent: Option<usize>, builtin: bool) -> SolSig {
         SolSig {
             raw: RawSig {
-                id: label.to_string(),
+                id: id.to_string(),
                 label: label.to_string(),
                 builtin,
                 is_abstract: false,
@@ -155,7 +161,7 @@ mod tests {
         let house = t.sig(&sigs, 4);
         assert_eq!(house.name(), "House");
         assert_eq!(t.ts().len(), 1, "univ parent is not recorded");
-        assert_eq!(t.type_of(1), Some(&AlloyType::int()));
+        assert_eq!(t.type_of("Int"), Some(&AlloyType::int()));
     }
 
     #[test]
@@ -163,8 +169,8 @@ mod tests {
         // 0 univ, 1 this/A, 2 this/A (second sig with the same label), 3 this/Sub (parent 1)
         let sigs = vec![
             sig("univ", None, true),
-            sig("this/A", Some(0), false),
-            sig("this/A", Some(0), false),
+            sig_with_id("A1", "this/A", Some(0), false),
+            sig_with_id("A2", "this/A", Some(0), false),
             sig("this/Sub", Some(1), false),
         ];
         let mut t = TypeTable::new(&sigs);

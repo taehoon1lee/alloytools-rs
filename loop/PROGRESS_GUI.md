@@ -51,3 +51,8 @@ Next: G1.4 StaticInstanceReader (sig/sigMETA meta sets, atoms() minus children, 
 `TypeTable`: non-meta preamble (univ/Int/seq-Int/String types, seq/Int -> Int in `ts`), `make_type` with `'` suffixes for duplicate labels, `sig(PrimSig)` recursion (parent linked unless univ; Java put order). `util::tail_this`. 4 new unit tests.
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b atoms/sets/relations (sig2atom, atoms(), setOrRel, Int loop) — split further if too big.
+
+## 2026-12-01 G1.4b-1 — primitive-sig atoms (`atoms.rs`)
+`AtomTable::atoms`: children first, own atoms = closure minus children's closure, `$`-index parse, unnumbered single-atom rule, atom2sets/string2atom, nonempty types over trace states. `TypeTable` now keyed by sig ID (trace states share types). 5 new unit tests (38 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-2 `setOrRel` (sets from single-column products, relations from multi-column products, atom2sets fill).

@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a done)
+## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a + G1.4b-1 done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -30,7 +30,11 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       lists of PrimSig columns, `<tuple>`s per state), atom names as Java prints them. Port only what the
       visualizer reads; no `Expr` evaluator: compute `sig minus children` and `expr ∩ (T1->...->Tn)` on tuple sets.
 - [x] G1.4a `types.rs`: StaticInstanceReader type half (non-meta preamble, `makeType` unique labels, `sig(PrimSig)`, `ts`).
-- [ ] G1.4b atoms/sets/relations half of `StaticInstanceReader` (`sig2atom`, `atoms()`, `setOrRel`, Int loop) on top of G1.3 + G1.4a: `sig`/`sigMETA` (types, `exts`/`mems`, the
+- [x] G1.4b-1 `atoms.rs`: `atoms(sol, s, state)` for primitive sigs (children first, own = closure minus children, `$`-index parse,
+      `ts.size()==1` unnumbered rule, `atom2sets`/`string2atom`, `nonempty` over trace states). Open: `String` builtin atoms (Java calls
+      `atoms` for `Sig.STRING` too), `nonempty_types` not yet merged into `AlloyElement`.
+- [ ] G1.4b-2 `setOrRel` (one AlloySet per single-column product, one AlloyRelation per multi-column product, `atom2sets` fill, nonempty).
+- [ ] G1.4b-3 Int/seq atoms loop and sig/sigMETA; then wire `viz_cmd.rs`. Original G1.4b text: atoms/sets/relations half of `StaticInstanceReader` (`sig2atom`, `atoms()`, `setOrRel`, Int loop) on top of G1.3 + G1.4a: `sig`/`sigMETA` (types, `exts`/`mems`, the
       abstract/one/lone/some/var/enum meta sets), `atoms()` (state `s` minus children; `nonempty` scans **every**
       trace state), `setOrRel()` (one AlloySet/AlloyRelation per folded column list, nonempty across states), the
       Int/seq atoms loop (l.401), metamodel mode. Wire `viz_cmd.rs::run_case` to emit `model` for `default`

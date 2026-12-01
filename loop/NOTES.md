@@ -127,6 +127,10 @@
 - G1.3b (`solution.rs`): builtin sigs (univ/Int/seq/String) get NO XML atoms in Java (parseSig returns before `expr2ts`), and
   primitive ancestors stop at builtins. Top-level sigs have parent = univ (not None). Int/String atoms come from the solution-level sets (G1.4).
 
+- G1.4b-1 (`atoms.rs`): `TypeTable` is keyed by sig `ID`, not by index, because each `<instance>` (trace state) has its own
+  sig vector and Java's Sig object is shared across states. Trace loop = `states` (one per `<instance>`); assumed to equal Java's
+  `getTraceLength()` (unverified for temporal models; check when G1.4b-2 lands).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

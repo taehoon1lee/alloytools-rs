@@ -10,6 +10,7 @@ pub mod bound;
 pub mod bounds;
 pub mod curve;
 pub mod dot;
+pub mod dot_export;
 pub mod edgepath;
 pub mod graph;
 pub mod layout;

@@ -258,3 +258,8 @@ Next: G3.4c `recalcBound(boolean)` (Graph.java:775) and the arrow/label parts ne
 `Graph::recalc_bound(fresh)` = Graph.java:775: empty-graph fixed frame, fresh top/bottom from `order[0]`, node and self-loop label x-extent, legend widening (visible legends only). `Frame` lives on `Graph.frame`. 4 unit tests (hand-traced, incl. legend 19px / height 46).
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.5 `Graph.toString()` DOT export (GraphNode/GraphEdge toString, esc), then G3.6 `layout()` driver wiring.
+
+## 2026-12-01 G3.5 — DOT export (`dot_export.rs`)
+`Graph::to_dot` = `Graph.toString`, `GraphNode`/`GraphEdge.toString` (virtual nodes/edges print nothing, edge target walks `outs[0]` through dummies; empty `outs` is an error), `esc`. Header and string constants checked against the 6.2.0 jar with javap. 4 unit tests.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.6 wire the `layout()` driver (Graph.java:707-769) and emit `layout.dot`, starting with the steps that are still missing.

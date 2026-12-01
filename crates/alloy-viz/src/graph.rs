@@ -152,6 +152,8 @@ pub struct Graph<M: TextMetrics> {
     pub layers: Vec<Vec<usize>>,
     /// Java `legends` (a `TreeMap` keyed by the relation, ordered by `AlloyRelation.compareTo`).
     pub legends: std::collections::BTreeMap<AlloyRelation, Legend>,
+    /// Java `top`/`bottom`/`left`/`totalWidth`/`totalHeight` (`bound.rs`, set by `recalc_bound`).
+    pub frame: crate::bound::Frame,
     /// Java `Artist` metric (static in Java; a field here).
     pub metrics: M,
     next_fresh_group: u32,
@@ -179,6 +181,7 @@ impl<M: TextMetrics> Graph<M> {
             edges: Vec::new(),
             layers: Vec::new(),
             legends: std::collections::BTreeMap::new(),
+            frame: Default::default(),
             metrics,
             next_fresh_group: 0,
         }

@@ -6,6 +6,7 @@
 pub mod arrowhead;
 pub mod atoms;
 pub mod avail;
+pub mod bound;
 pub mod bounds;
 pub mod curve;
 pub mod dot;

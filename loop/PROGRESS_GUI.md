@@ -253,3 +253,8 @@ Next: G3.4b-3c `Graph.relayout_edges(int i)` (Graph.java:942-1027), which calls 
 `relayout_edges_layer(i)` = `Graph.relayout_edges(int)`: self-loop reset + arrowhead for layer i, collision passes for layer i±1 (outs reset first), then the shared arrow/label pass (`relayout_arrows_and_labels`, AvailableSpace of node boxes). Removed the `allow(dead_code)` in label.rs/arrowhead.rs. 1 unit test (arrow end chopped to y=95, start kept; bad layer index is an error).
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4c `recalcBound(boolean)` (Graph.java:775) and the arrow/label parts needed by `layout()` (Graph.java:707-769).
+
+## 2026-12-01 G3.4c — recalcBound (`bound.rs`)
+`Graph::recalc_bound(fresh)` = Graph.java:775: empty-graph fixed frame, fresh top/bottom from `order[0]`, node and self-loop label x-extent, legend widening (visible legends only). `Frame` lives on `Graph.frame`. 4 unit tests (hand-traced, incl. legend 19px / height 46).
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.5 `Graph.toString()` DOT export (GraphNode/GraphEdge toString, esc), then G3.6 `layout()` driver wiring.

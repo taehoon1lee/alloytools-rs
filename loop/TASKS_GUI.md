@@ -91,7 +91,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G3.4b-3b-1 (2026-12-01) `outline.rs` = `GraphNode.contains`: `Polygon.contains` (bbox + even-odd), `Path2D.Float.contains` (non-zero winding, `Curve.pointCrossingsForLine/ForQuad` subdivision). `Outline::Path` now stores its segments (`bounds.rs::PathSeg`). 6 unit tests. Not used by the layout yet.
 - [x] G3.4b-3b-2 `GraphEdge.layout_arrowHead` (GraphEdge.java:429): bisection on `t` (tolerance 1e-4) over `GraphNode::contains` with `chop_start`/`chop_end`; needs the `ahead`/`bhead` flags on `GraphEdge` (check `graph.rs`), and the self-loop case `b == a` (`out = 0.5`).
 - [x] (2026-12-01) G3.4b-3c `Graph.relayout_edges(int i)` (Graph.java:942-976): reset self loops and layer i±1 edges, collision passes, then arrowheads + `reposition_label` for every edge. Depends on G3.4b-3a/3b. Only interactive re-layout calls it, so it has no output effect in `layout()`.
-- [ ] G3.4c `Graph.recalcBound(boolean)` (Graph.java:775) and the arrow/label-box parts of `GraphEdge` needed by `layout()` (Graph.java:707-769).
+- [x] G3.4c (2026-12-01) `Graph.recalcBound(boolean)` = `bound.rs` (`Frame` on `Graph.frame`; legend widening via metrics). 4 unit tests. Arrow/label parts were already done in G3.4b-3.
 - [ ] G3.5 `Graph.toString()` DOT export (`GraphNode.toString`, `GraphEdge.toString`, `esc`).
 - [ ] G3.6 Make every case pass the `layout` level.
 

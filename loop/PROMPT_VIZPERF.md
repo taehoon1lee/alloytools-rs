@@ -46,4 +46,7 @@ the perf rule) and `harness/SCHEMA_VIZ.md`.
 - Never edit `harness/`, `reference/`, `loop/PROMPT*.md`, `loop/run-loop.ps1`, `loop/haiku-settings.json`, `CLAUDE.md`.
 - No special cases by model, file, theme or case id; no reading harness files from Rust. A speed-up must come
   from doing the same computation more cheaply.
+- Run builds, tests and the harness in the FOREGROUND (each finishes within minutes; give the call a long
+  timeout). Do not start background tasks, monitors, timers or wakeups and do not wait for them: you are a
+  one-shot iteration, the driver takes over as soon as you stop, and idle waiting only burns budget.
 - Keep tool outputs short (`| head -50`).

@@ -77,4 +77,7 @@ never `cd` to or modify any other checkout. Read `CLAUDE.md` first (rules + comm
   resets the baseline files before gating.
 - Library code must not panic on user input (any text can arrive in didChange): return an error / empty answer
   where Java would. A panic in the server kills the session and fails every later step.
+- Run builds, tests and the harness in the FOREGROUND (each finishes within minutes; give the call a long
+  timeout). Do not start background tasks, monitors, timers or wakeups and do not wait for them: you are a
+  one-shot iteration, the driver takes over as soon as you stop, and idle waiting only burns budget.
 - Keep tool outputs short (`| head -50`). Read Java files by line range.

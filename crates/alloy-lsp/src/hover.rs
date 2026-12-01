@@ -291,4 +291,20 @@ fact { some Data }
         let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
         assert_eq!(hover(&w, 1, 12), md("sig Data"));
     }
+
+    #[test]
+    fn hover_explains_let_bound_inside_sig_fact() {
+        // Java: an appended sig fact is `all this: Entry | ...`; `room` is `this.room`, so the let bound is `Key->Time`
+        let src = "sig Key, Time {}
+sig Room {
+	keys: set Key,
+	currentKey: keys one -> Time
 }
+sig Entry { room: Room } { let ck = room.currentKey | some ck }
+";
+        let w = alloy_core::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        // `ck` in `some ck`: line 5 (0-based)
+        assert_eq!(hover(&w, 5, 59), md("Key->Time : ck"));
+    }
+}
+

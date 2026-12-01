@@ -527,3 +527,13 @@
 - (G5.4f-9) `open` path word (`util/ordering`) = Java's `ModuleReference` (CompModule.Open.setResolvedFilePath): hover text `module ` + Java's in-jar file name (`\$alloy4$\models\util\ordering.als`), definition uri of that file at 0:0-0:1. Only library modules are answered: Java gives [] for sibling-file open words (checkFixedSize#34) but hover on syncimpl#7 answers `module <root>\...\sync.als`; the sibling rule is unexplained (the G5.4e-3c regression came from it). Next probe: why Java's find skips the sibling open name.
 
 - (G5.4g-4) Java builds one `Sig` per name of `sig A, B extends C { f: T } { fact }` (Alloy.cup `Sig` action: `addSig` for each `bb` in Names, sharing the parents list, the decls and the appended fact). `visitExpressionsResilient` visits each Sig's parentRef/fields/facts, so every use in those parts is reported once per name (handshake `one sig Jocelyn, Hilary extends Person` -> two `Person` refs at 29:32). The harness compares references as sorted multisets (`canon_result`), so the count matters, not the order. Rename dedupes (Java `refs.distinct()`).
+- (G5.4f-10) let variables inside an appended sig fact (`sig Entry extends RoomKeyEvent {} { let ck = room.currentKey | ... }`,
+  hotel3 hover 112 full steps): the sig fact is `all this: Sig | body`, so the let bound starts from the `this` local.
+  `jtype.rs local_explain_text` now binds each `sig_facts` quantifier variable to its sig type first. Java `Key->Time : ck`.
+  Also seen (not fixed): a fun declared AFTER a sig whose appended fact calls it reports "cannot be resolved ... this/nextKey" in
+  `sema::build` (hotel3 declares `fun nextKey` before its sigs, so it is not hit there).
+- (G5.4f-11, NOT shipped) Java answers an `open` path word of a SIBLING file (not models/) with `module <canonical path>`
+  (e.g. checkCache#8 line 2 `chapter6/memory/cacheMemory`: `module <root>eference\...\cacheMemory.als`; 105 hover steps).
+  Trying that in hover.rs fixed checkCache but regressed checkFixedSize#10 (line 3 `abstractMemory`: Java null, the same
+  unexplained quirk as G5.4e-3c). Reverted (gate forbids any regression). Next: find the rule with a Java probe that varies only
+  the open lines of checkFixedSize; the answer is `module ` + `uri::canonical(path)` (normalized to `<root>\...`).

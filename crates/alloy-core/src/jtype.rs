@@ -860,6 +860,15 @@ pub fn local_explain_text(model: &Model, name_span: Span) -> Option<String> {
     let pos = model.local_decls.iter().position(|d| d.name_span == name_span)?;
     let d = &model.local_decls[pos];
     let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new() };
+    // Java: an appended sig fact is `all this: Sig | ...`, so a let bound inside it (`let ck = room.currentKey`)
+    // may start from `this`; bind each appended fact's `this` to its sig before typing the bounds.
+    for (sid, body) in &model.sig_facts {
+        if let RExpr::Quant(_, decls, _) = body {
+            if let Some(&lid) = decls.first().and_then(|d| d.vars.first()) {
+                t.env.push((lid, Some(t.h.sig_type(*sid))));
+            }
+        }
+    }
     // A bound may mention enclosing variables (`let r = s.buffer[p]` inside `pred f[p, s]`): type every variable
     // noted before this one (bounds only refer to earlier locals; `LocalId`s are unique), as the walk would.
     for prev in &model.local_decls[..pos] {

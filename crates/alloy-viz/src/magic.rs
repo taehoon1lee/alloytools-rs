@@ -8,9 +8,10 @@
 //! Java swallows errors from `MagicLayout`/`MagicColor` in `VizOracle`/`VizGUI`; none of the steps below
 //! can throw, so they are applied unconditionally here.
 
+use crate::dot::{DotColor, DotPalette};
 use crate::element::AlloyType;
 use crate::model::AlloyModel;
-use crate::theme::VizTheme;
+use crate::theme::{type_key, VizTheme};
 
 /// Java `MagicLayout.LIKELY_PROJECTION_TYPE_NAMES`.
 // Java: MagicLayout.LIKELY_PROJECTION_TYPE_NAMES
@@ -30,7 +31,41 @@ pub fn magic(theme: &mut VizTheme, original: &AlloyModel) {
     identify_enumeration_types(theme);
     projection(theme, original);
     node_visibility(theme);
+    // Java: MagicColor.magic sets the node palette first
+    theme.node_palette = DotPalette::Martha;
     node_names(theme);
+    node_colour(theme, original);
+}
+
+/// SYNTACTIC/VISUAL: colours for nodes. Java `MagicColor.nodeColour`: when at most five user types are
+/// visible, each gets the next `DotColor.values()` entry (MAGIC first, so the node takes a palette
+/// colour in `StaticGraphMaker`); otherwise the topmost super types of the visible types do.
+// Java: MagicColor.nodeColour
+fn node_colour(theme: &mut VizTheme, original: &AlloyModel) {
+    let model = theme.current_model().clone();
+    let visible: Vec<AlloyType> = {
+        let th: &VizTheme = theme;
+        model.types().iter().filter(|t| !t.is_builtin && is_actually_visible(th, &model, t)).cloned().collect()
+    };
+    let unique: Vec<AlloyType> = if visible.len() <= 5 {
+        visible
+    } else {
+        // Java: MagicUtil.partiallyVisibleUserTopLevelTypes (a LinkedHashSet over the original model)
+        let mut out: Vec<AlloyType> = Vec::new();
+        for t in &visible {
+            if let Some(top) = original.get_topmost_super_type(t) {
+                if !out.contains(&top) {
+                    out.push(top);
+                }
+            }
+        }
+        out
+    };
+    let mut index = 0usize;
+    for t in &unique {
+        theme.node_color_map.put(Some(type_key(t)), Some(DotColor::ALL[index]));
+        index = (index + 1) % DotColor::ALL.len();
+    }
 }
 
 /// Java `VizState.nodeVisible` for a type: `None` for Java `null` (inherit from the super type).

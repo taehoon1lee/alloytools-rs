@@ -66,7 +66,9 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3b (2026-12-01) `createEdge` + `edgesAsArcs` + legends with `(n)` counts; edge maps (edgeColor/Style/Visible, layoutBack, mergeArrows, attribute, weight, label) with resetTheme defaults in `theme.rs`. Graph section still not serialized by `viz_cmd`, so the harness graph level stays 0.
   - [x] G2.3-wire (2026-12-01) `viz_cmd::graph_section` serializes `produce()` output on the projected instance (default_scale 1.0); edge uuid = `AlloyTuple` toString `<a, b>`; `DotShape::constant_name`. Graph level 77/789.
   - [x] G2.3c (2026-12-01) `edgesAsAttribute` (`static_graph.rs`) + the `attribs` merge (sorted `TreeSet` labels, `GraphNode.addLabel` = `graph.add_label`). Graph level 287/789.
-  - [ ] G2.3d magic colours (needs G1.7b), 6.2.0 "every atom is hidden" node, `thm:` variant paths.
+  - [x] G2.3d-a (2026-12-01) magic node colours: `MagicColor.nodeColour` (`magic.rs`, MARTHA node palette, DotColor.values() order so the first type is MAGIC) + the `StaticGraphMaker` type loop (`type_colors`). Graph level 293/789.
+  - [ ] G2.3d-b magic node shape (`MagicColor.nodeShape`, families) and style/label (`skolemColour`: BOLD + label after last `_`), `$show_` set labels vs `(b)`.
+  - [ ] G2.3d-c 6.2.0 "every atom is hidden" node, `thm:` variant paths (proj/thm failures).
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
 - [ ] G2.4 Make every case pass the `graph` level.
 

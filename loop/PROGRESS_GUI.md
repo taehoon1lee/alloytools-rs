@@ -158,3 +158,8 @@ Next: G2.3c `edgesAsAttribute` + attribs merge (Java adds "(address)" labels on 
 `edges_as_attribute` (Java map per start node, `label: B->C, D` text via `atomname(.., true)`, `edge_label`), `attribs` merged into node labels in Java order (after nodes, before legends) through the new `Graph::add_label` (empty labels dropped).
 Score: model 789/789 | graph 287/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3d magic node colours (needs G1.7b), set labels `($show_b)` vs `(b)` in magic/thm, then the relation legend keys (`addr :  Book -> ...`).
+
+## 2026-12-01 G2.3d-a — magic node colours (`magic.rs`, `static_graph.rs`)
+`MagicColor.nodeColour` (visible user types or topmost types when >5, `DotColor.values()` order so MAGIC comes first) and MARTHA node palette; `StaticGraphMaker` type loop fills `type_colors` used by `create_all_nodes`. 0 new failures; 11 magic-colour failures gone.
+Score: model 789/789 | graph 293/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3d-b magic node shape + skolemColour (BOLD style, label after last `_`), which explains the `(b)` vs `($show_b)` labels.

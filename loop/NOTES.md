@@ -281,3 +281,6 @@
   node labels missing `(address)` (attribute merge, G2.3c, 17 quick cases); magic node colours (G2.3d); `graph.nodes` length java=1 rust=0 for
   "every atom hidden" (G2.3d, e.g. phones proj=Phone); thm=hotel node order (`Desk` vs `Card0`, unexplained, check `thm` node visibility/order);
   thm node shape ELLIPSE vs BOX (theme `shape` for sets/types not applied yet); DASHED style for temporal trash (`AlloySet.VAR` / `var` style).
+- G2.3d-a (`magic.rs::node_colour`, `static_graph.rs` type loop): `DotColor.values()[0]` is MAGIC, so the first visible
+  user type gets MAGIC and then takes the MARTHA palette colour by type index (`ci` advances only for visible, non-empty,
+  non-private types). Java's type loop uses the EDGE palette for non-magic node colours (`c.getColor(getEdgePalette())`); mirrored.

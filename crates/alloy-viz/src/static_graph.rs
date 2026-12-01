@@ -3,7 +3,8 @@
 //! theme, `atom2node`), `atomname`, and the node loop of the constructor.
 //!
 //! `produce` runs the constructor in Java's order: the edge loop (`createEdge`/`edgesAsArcs`) and the
-//! relation legends, `edgesAsAttribute` and the merge of `attribs` into the node labels. Not ported yet: the magic node colours (`magicColor` is passed as `None` to nodes, G2.3d),
+//! relation legends, `edgesAsAttribute`, the merge of `attribs` into the node labels and the magic type
+//! colours (`MagicColor.nodeColour`). Not ported yet: `skolemColour` and the empty-graph messages (G2.3d).
 //! and `produceGraph`'s empty-graph messages. The instance passed in must already be projected
 //! (`StaticProjector.project`, done by the caller).
 
@@ -45,6 +46,8 @@ pub struct StaticGraphMaker<'a> {
     atom2node: BTreeMap<AlloyAtom, usize>,
     /// Java `attribs` (a `LinkedHashMap<GraphNode,TreeSet<String>>`): node index -> labels, in insertion order.
     attribs: Vec<(usize, BTreeSet<String>)>,
+    /// Java `magicColor` for types (the node colour of atoms whose theme colour is MAGIC), by type name.
+    type_colors: BTreeMap<String, Rgb>,
 }
 
 impl<'a> StaticGraphMaker<'a> {
@@ -56,24 +59,26 @@ impl<'a> StaticGraphMaker<'a> {
             instance,
             atom2node: BTreeMap::new(),
             attribs: Vec::new(),
+            type_colors: BTreeMap::new(),
         }
     }
 
     /// Java `StaticGraphMaker` constructor, first loop: one `createNode` per atom that is visible
-    /// through one of its sets, or through its type when it has no set. Magic colours are not
-    /// computed yet, so every node uses its theme colour.
+    /// through one of its sets, or through its type when it has no set. Each node gets the magic
+    /// colour of its type (`type_colors`, filled by `produce`).
     // Java: StaticGraphMaker constructor (atoms loop)
     pub fn create_all_nodes(&mut self) {
         let view = self.view;
         let inst = self.instance;
         let hide_skolem = view.hide_skolem;
         for atom in inst.all_atoms() {
+            let magic = self.type_colors.get(atom.ty().name()).copied();
             let mut any = false;
             for s in inst.atom2sets(atom) {
                 if !(hide_skolem && s.is_skolem) {
                     any = true;
                     if set_visible(view, s) && !set_hide_unconnected(view, s) {
-                        self.create_node(atom, None);
+                        self.create_node(atom, magic);
                         break;
                     }
                 }
@@ -81,7 +86,7 @@ impl<'a> StaticGraphMaker<'a> {
             if !any {
                 let ty = atom.ty();
                 if type_visible(view, ty) && !type_hide_unconnected(view, ty) {
-                    self.create_node(atom, None);
+                    self.create_node(atom, magic);
                 }
             }
         }
@@ -224,6 +229,17 @@ impl<'a> StaticGraphMaker<'a> {
             rels.push((rel, count, cc));
             if !skip && view.edge_visible(rel) && model.nonempty().contains(&AlloyElement::Relation(rel.clone())) {
                 ci = (ci + 1) % colors.len();
+            }
+        }
+        // Java: the type loop of the constructor, magic colour per type (node palette)
+        let node_colors = palette_colors(view.node_palette);
+        let mut nci = 0usize;
+        for typ in model.types() {
+            let c = view.node_color_map.resolve(&type_key(typ), model).copied().unwrap_or(DotColor::White);
+            let cc = if c == DotColor::Magic { node_colors[nci] } else { c.color(palette) };
+            self.type_colors.insert(typ.name().to_string(), cc);
+            if !(hide_private && typ.is_private) && type_visible(view, typ) && model.nonempty().contains(&type_key(typ)) {
+                nci = (nci + 1) % node_colors.len();
             }
         }
         self.create_all_nodes();

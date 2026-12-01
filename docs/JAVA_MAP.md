@@ -64,8 +64,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | `alloy-viz/src/projection.rs` | projection over top-level types (model + instance) |
 | `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |
 | `VIZ/StaticThemeReaderWriter.java` | 628 | — | `.thm` files |
-| `VIZ/Magic{Layout,Color,Util}.java` | 696 | `alloy-viz/src/magic.rs` (model-level steps: projection, enumeration + `/Ord` visibility, type label trimming; graph steps pending G1.7b) | "Magic Layout" button |
-| `VIZ/StaticGraphMaker.java` | 471 | `static_graph.rs` (`produce`: edge loop, nodes, `edges_as_attribute`, `attribs` merge, legends; magic colours pending); `viz_cmd.rs::graph_section` | instance + theme → Graph; level `graph` (287/789) |
+| `VIZ/Magic{Layout,Color,Util}.java` | 696 | `alloy-viz/src/magic.rs` (model-level steps: projection, enumeration + `/Ord` visibility, type label trimming; `nodeColour`; shapes/skolemColour pending G2.3d-b) | "Magic Layout" button |
+| `VIZ/StaticGraphMaker.java` | 471 | `static_graph.rs` (`produce`: edge loop, nodes, `edges_as_attribute`, `attribs` merge, legends; magic node colours in; magic shapes/styles pending); `viz_cmd.rs::graph_section` | instance + theme → Graph; level `graph` (293/789) |
 | `GR/Dot{Color,Shape,Style,Palette,Direction}.java` | 566 | `dot.rs` (G2.1, icons not ported) | enums, palettes |
 | `GR/GraphNode.java`, `GraphEdge.java` | 1606 | `graph.rs` (data model, G2.2); bounds/routing pending | bounds per shape, self loops, edge routing |
 | `GR/Graph.java`, `Curve.java`, `AvailableSpace.java` | 1529 | — | Sugiyama-style layout, DOT export; level `layout` |

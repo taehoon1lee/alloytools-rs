@@ -217,6 +217,10 @@
   `Expr.span`; binary/unary/join nodes keep `loc..loc`, so `name_at` only finds names. `alloy-translate` gui_macros test
   `tuples_of_relation_function_match_its_sig_atoms` failed once in a full `cargo test` and passed on 4 reruns: treat as flaky, not caused by spans.
 
+- (G5.4d-3) Java's LSP load = parse + `CompModule.resolveAll`, which typechecks facts/assertions/function bodies, so an unknown
+  name is a load error (cached, published, codeLens/documentSymbol answer null/[]). Rust: `sema::build` `Type` errors at load
+  time (same filter as `alloy_translate::check_types`); `Unsupported`/other kinds are ignored so unfinished features do not fail the LSP.
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

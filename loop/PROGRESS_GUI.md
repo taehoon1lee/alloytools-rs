@@ -433,3 +433,8 @@ Next: G5.4e-3 definition into opened library modules (filePathResolved/file URIs
 <sorted names>" like `Alloy.cup` `report_error`. Only the parser's own expectation set is listed (not CUP's LALR set).
 Score: diagnostics 0/185 -> 60/185 quick (diag_exact still 0; exact lists = G5.4k). Generic `err(msg)` sites keep the old text.
 Next: G5.4d-3 (missing publishes, models Rust accepts that Java rejects), or extend `err_expected` to the generic sites.
+
+## 2026-12-02 G5.4d-3 — resolution errors at LSP load (alloy-lsp server.rs)
+`comp_module` now also runs `alloy_core::sema::build` after parsing (Java `CompUtil.parseEverything` -> `CompModule.resolveAll`) and treats a `Type` error as the load error (cached, published, `latestFileUrisWithSyntaxError` untouched). Unknown names (`The name "X" cannot be found.`) now publish like Java and codeLens/symbols answer as Java does.
+Score: quick diagnostics 60 -> 136/185 (diag_exact 0 -> 76/185); full LSP run diagnostics 1368/1933, hover/definition unchanged (3942/4444 definition). lsp_best.json updated. LSP gate exit 0, CLI gate exit 0, viz gate exit 0, XML gate exit 0, alloy-lsp tests green.
+Next: G5.4d leftovers (generic `err(msg)` syntax messages need the CUP token lists; `sequniv` uri quirk), then G5.4e-3 definition into opened modules.

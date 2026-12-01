@@ -233,6 +233,9 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 " + sorted names) used by `expect(t)` (token
     CUP name via `cup_name`) and the NAME/NUMBER sites. diagnostics 0 -> 60/185 quick. Left: generic `err(msg)` sites
     (`expected expression`, ...) keep the old text (45 quick steps); exact token lists = G5.4k (diag_exact).
+  - [x] G5.4d-3 (2026-12-02) models Rust accepted but Java rejects: `comp_module` runs `sema::build` after parsing (Java `resolveAll`)
+    and publishes its `Type` errors (e.g. `The name "X" cannot be found.`). `alloy-lsp/src/server.rs`. diagnostics 1368 -> full run
+    (quick 60 -> 136/185). Left in G5.4d: generic `err(msg)` syntax texts (45 quick steps) and the `$.notes` uri quirk for `sequniv`.
 - [ ] G5.4e definition (split; G5.4e-0 done 2026-12-02): `CompModule.find(pos)` over `visitExpressionsResilient` (Java order, smallest span that
       contains the position, preferring expressions with `referenced() != null`), `Expr.referenced()` for
       sig/field/func/var/macro references, `getCurrentWordSelectionAsPos`, target = `referenced().pos()`; library

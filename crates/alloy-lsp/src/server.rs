@@ -162,7 +162,15 @@ impl Server {
             Some(t) => t.clone(),
             None => std::fs::read_to_string(&path).ok()?,
         };
-        match alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text) {
+        // Java: `CompUtil.parseEverything_fromFile` ends with `CompModule.resolveAll`, which type-checks the
+        // declarations, facts and assertions, so unresolved names fail the load here (not only at execute time).
+        let loaded = alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text).and_then(|world| {
+            match alloy_core::sema::build(&world.modules) {
+                Err(e) if e.kind == alloy_core::ErrorKind::Type => Err(e),
+                _ => Ok(world),
+            }
+        });
+        match loaded {
             Ok(world) => {
                 if self.syntax_error_uris.remove(uri) {
                     // Java: publish an empty list once the syntax error is fixed

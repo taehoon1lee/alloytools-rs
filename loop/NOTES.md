@@ -439,4 +439,5 @@
 "
   + TreeSet of names + " "; empty set -> ""). The diagnostics category masks the list, so any N/list with the right
   prefix passes; `diag_exact` needs CUP's real LALR set (G5.4k). The CLI harness compares parse status only, not text.
-
+- (G5.4d-4) Diagnostics category compares only "There are # possible tokens...:
+#" (count and tokens masked), so any non-empty CUP-format list passes; Java's empty set gives "" (`cup_syntax_message`). The exact token lists are the remaining `diag_exact` gap (G5.4k). CLI goldens do not contain syntax texts, so parser message text is free to change.

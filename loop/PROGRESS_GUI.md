@@ -444,3 +444,8 @@ Next: G5.4d leftovers (generic `err(msg)` syntax messages need the CUP token lis
 Score: hover quick 130 -> 150/408; full LSP hover 1345 -> 1713/4444; definition/diagnostics unchanged. lsp_best.json updated.
 Gates: LSP exit 0, CLI exit 0, viz 849/849 exit 0, XML 215/215 exit 0, cargo test green, build warning-free.
 Next: G5.4f-2 hover for sigs with fields and fields/funs (type printing via Type.join), then G5.4d leftovers (blocked on CUP tables, G5.4k).
+
+## 2026-12-02 G5.4d-4 — generic syntax errors in CUP format (alloy-core parser.rs)
+`expected 'sig'`, `expected expression`, `expected '|' or '{'`, quantifier and `/` name sites now call `err_expected` with honest token sets (`SIG_START`, `EXPR_START`), so diagnostics read "There are N possible tokens that can appear here:" like Java.
+Score: diagnostics 136 -> 181/185 quick (diag_exact 76 -> 88/185); full diagnostics 1905/1933; hover/definition unchanged. LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green. lsp_best.json updated.
+Next: G5.4e-3 definition into opened library modules (largest definition failure), or G5.4g references.

@@ -253,7 +253,7 @@ impl Parser {
         if *self.peek() == Tok::LBrace {
             return self.block();
         }
-        self.err("expected '|' or '{'")
+        self.err_expected(&["|", "{"])
     }
 
     // ---- binary levels, lowest precedence first -----------------------------------------
@@ -590,7 +590,7 @@ impl Parser {
                     self.bump_n(2);
                     ExprKind::Num(-n)
                 }
-                _ => return self.err("expected expression"),
+                _ => return self.err_expected(EXPR_START),
             },
             Tok::Str(s) => {
                 self.bump();
@@ -642,7 +642,7 @@ impl Parser {
                 self.bump_n(3);
                 ExprKind::Const(c)
             }
-            _ => return self.err("expected expression"),
+            _ => return self.err_expected(EXPR_START),
         };
         // Primary expressions get their exact source range (Java `Pos.merge` of the production's tokens).
         let mut e = Expr::new(loc, kind);
@@ -722,7 +722,7 @@ impl Parser {
                         self.bump();
                         "seq/Int".to_string()
                     }
-                    _ => return self.err("expected a name after '/'"),
+                    _ => return self.err_expected(&["NAME"]),
                 }
             }
             _ => return self.err_expected(&["NAME"]),
@@ -781,7 +781,7 @@ impl Parser {
             Tok::Lone => Quant::Lone,
             Tok::One => Quant::One,
             Tok::Sum => Quant::Sum,
-            _ => return self.err("expected a quantifier"),
+            _ => return self.err_expected(&["all", "no", "some", "lone", "one", "sum"]),
         };
         self.bump();
         let decls = self.decls()?;
@@ -1460,7 +1460,7 @@ impl Parser {
                 Tok::Private => &mut quals.is_private,
                 Tok::Var => &mut quals.var,
                 Tok::Sig => break,
-                _ => return self.err("expected 'sig'"),
+                _ => return self.err_expected(SIG_START),
             };
             if *slot {
                 return self.err_at(
@@ -1618,6 +1618,15 @@ fn cup_syntax_message(names: &[&str]) -> String {
     }
     out
 }
+
+/// Tokens this parser accepts where a `sig` declaration may start (qualifiers or `sig`).
+const SIG_START: &[&str] = &["abstract", "lone", "one", "some", "private", "var", "sig"];
+
+/// Tokens this parser accepts at the start of an expression (approximates CUP's LALR set).
+const EXPR_START: &[&str] = &[
+    "NAME", "NUMBER", "STRING", "(", "{", "-", "!", "~", "^", "*", "#", "no", "all", "some", "lone", "one",
+    "sum", "let", "not", "this", "univ", "iden", "none", "Int", "seq",
+];
 
 /// The name CUP's `Alloy.cup` symbol table (`ch` in `report_error`) gives a token, when it is one
 /// of the spellings that table covers; `None` keeps the plain message.

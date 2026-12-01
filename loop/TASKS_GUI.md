@@ -214,7 +214,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       `resolution == 2` branches); add that mode to alloy-core if a session needs it (7 models are rejected by
       Java's LSP, e.g. `models/utilities/types/sequniv`: "This name is ambiguous ...").
 - [x] G5.4d-1 (2026-12-02) hover/definition/references/rename call `comp_module` first (cache + publish side effects, references/rename `window/showMessage` warnings on a parse error). notes-length diagnostics 74 -> 0 in quick; diagnostics messages only remain (G5.4d-2 = G5.4k). Left for G5.4d-2: exact CUP message text (blocked on G5.4k), `latestFileUrisWithSyntaxError` edge cases.
-- [ ] G5.4d (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
+- [x] G5.4d (2026-12-02, leftovers closed: generic syntax errors now CUP-format, see G5.4d-4; exact token lists = G5.4k) (partly done in G5.4c-0: ranges from the error token, publish/clear notifications; messages still Rust's, so every syntax-error step fails until G5.4k) diagnostics: error ranges (`createRangeFromPos(err.pos)`) and messages for syntax errors (position of
       the token where Java's LALR parser stops) and type errors; severity 1 (2 for warnings). The CUP token list
       is masked in this category (`diag_exact` is the stretch goal, G5.4k).
       NOTE (environment builder, 2026-12-02): diagnostics is NOT blocked on G5.4k. The `diagnostics` category
@@ -233,6 +233,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 " + sorted names) used by `expect(t)` (token
     CUP name via `cup_name`) and the NAME/NUMBER sites. diagnostics 0 -> 60/185 quick. Left: generic `err(msg)` sites
     (`expected expression`, ...) keep the old text (45 quick steps); exact token lists = G5.4k (diag_exact).
+  - [x] G5.4d-4 (2026-12-02) generic parser syntax errors (`expected 'sig'`, `expected expression`, `expected '|' or '{'`, quantifier, `/` name) use `err_expected` with honest token sets (`parser.rs` `SIG_START`, `EXPR_START`). diagnostics 136 -> 181/185 quick, 1905/1933 full; lsp_best.json updated.
   - [x] G5.4d-3 (2026-12-02) models Rust accepted but Java rejects: `comp_module` runs `sema::build` after parsing (Java `resolveAll`)
     and publishes its `Type` errors (e.g. `The name "X" cannot be found.`). `alloy-lsp/src/server.rs`. diagnostics 1368 -> full run
     (quick 60 -> 136/185). Left in G5.4d: generic `err(msg)` syntax texts (45 quick steps) and the `$.notes` uri quirk for `sequniv`.

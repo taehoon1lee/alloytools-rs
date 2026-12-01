@@ -4,13 +4,15 @@
 //! G4.1a: candidate list. G4.1b: per-state tuples (`gui_macro_tuples`). G4.1c: `pastDepth` unrolls
 //! (`gui_unrolls`, `gui_state_count`). The XML emission with `<types>` (G4.1d) comes later.
 
+use crate::eval::expr::eval_expr_horizon;
+use crate::eval::temporal::TimeHorizon;
 use crate::eval::{eval_expr_unrolled, AtomIdx, TraceEnv, Value};
 use alloy_core::error::{AlloyError, ErrorKind};
 use alloy_core::jtype;
 use alloy_core::loader::LoadedModule;
 use crate::exact::Hier;
-use crate::xml::XmlGuiFunc;
-use alloy_core::sema::{FuncId, Model, RExpr, SigId, SIG_NONE};
+use crate::xml::{XmlGuiFunc, XmlState};
+use alloy_core::sema::{FuncId, Model, RExpr, SigId, SigKind, SIG_NONE, SIG_STRING};
 use alloy_core::syntax::{BinOp, UnOp};
 
 /// G4.1d: the `$name` skolems of `A4SolutionWriter.writeInstance` for one trace, ready for `XmlData::gui_funcs`.
@@ -51,6 +53,81 @@ pub fn gui_xml_funcs(
             types,
             tuples: per_state,
         });
+    }
+    Ok(out)
+}
+
+/// G4.1d-b2: XML states `range` of a trace, read from the evaluator instead of the instance. Java:
+/// `A4SolutionWriter.writeInstance` writes instance `i` with `writeSig` (`sol.eval(sig, i)` minus the direct
+/// children), `writeField` and `writeSkolem` (`sol.eval(x, i)`). `range` = `k..count` for the extra instances
+/// (`count` = [`gui_state_count`]), or `0..k` for a self-check against the solver's own states.
+/// State `t` reads lasso state `TimeHorizon::state_of(t)`; `unrolls` is the horizon depth (see `eval_expr_horizon`).
+/// `skolem_labels` = `XmlData.skolems` labels (with `$`), `strings` = the String atoms (constant over states).
+/// Tuple rows keep the evaluator's order; the solver path keeps its own, so compare them sorted.
+#[cfg_attr(not(test), allow(dead_code))] // wired into gui_xml_funcs by G4.1d-b3
+pub fn gui_states(
+    model: &Model,
+    env: &TraceEnv,
+    unrolls: usize,
+    range: std::ops::Range<usize>,
+    skolem_labels: &[String],
+    strings: &[String],
+) -> Result<Vec<XmlState>, AlloyError> {
+    let horizon = TimeHorizon::new(env.states.len(), env.loop_state, unrolls);
+    let mut out = Vec::with_capacity(range.len());
+    for t in range {
+        let rel = |e: RExpr, what: &str| -> Result<Vec<Vec<String>>, AlloyError> {
+            let v = eval_expr_horizon(model, env, &e, t, unrolls)
+                .map_err(|err| AlloyError::new(ErrorKind::Other, None, format!("{what}: {}", err.message)))?;
+            value_tuples(env, &v, what)
+        };
+        let n_sigs = model.sigs.len();
+        let user: Vec<bool> = model.sigs.iter().map(|s| s.kind == SigKind::User).collect();
+        let mut sig_rows: Vec<Vec<Vec<String>>> = vec![Vec::new(); n_sigs];
+        for sid in 0..n_sigs {
+            if user[sid] {
+                sig_rows[sid] = rel(RExpr::Sig(sid as SigId), "sig")?;
+            }
+        }
+        let mut sig_direct_atoms: Vec<Vec<String>> = vec![Vec::new(); n_sigs];
+        sig_direct_atoms[SIG_STRING as usize] = strings.to_vec();
+        for sid in 0..n_sigs {
+            if !user[sid] {
+                continue;
+            }
+            // Java writeSig: a prim sig lists its atoms minus its direct prim children's atoms; a subset sig lists all.
+            let mut child_atoms: std::collections::HashSet<&str> = std::collections::HashSet::new();
+            if model.sigs[sid].subset_of.is_empty() {
+                for c in 0..n_sigs {
+                    let cs = &model.sigs[c];
+                    if user[c] && cs.subset_of.is_empty() && cs.parent == Some(sid as SigId) {
+                        child_atoms.extend(sig_rows[c].iter().filter_map(|r| r.first().map(String::as_str)));
+                    }
+                }
+            }
+            sig_direct_atoms[sid] = sig_rows[sid]
+                .iter()
+                .filter_map(|r| r.first())
+                .filter(|a| !child_atoms.contains(a.as_str()))
+                .cloned()
+                .collect();
+        }
+        let mut field_tuples = Vec::with_capacity(model.fields.len());
+        for fid in 0..model.fields.len() {
+            field_tuples.push(rel(RExpr::Field(fid as _), "field")?);
+        }
+        // Skolems: the lasso state's own `skolem:*` relations (`state_skolems` has one list per solver state).
+        let sk_state = horizon.state_of(t);
+        let sk_vals: &[(String, Vec<Vec<AtomIdx>>)] =
+            env.state_skolems.get(sk_state).map(Vec::as_slice).unwrap_or(&[]);
+        let mut skolem_tuples = Vec::with_capacity(skolem_labels.len());
+        for label in skolem_labels {
+            // `state_skolems` names are the instance keys without their `skolem:` prefix (eval/mod.rs).
+            let rows = sk_vals.iter().find(|(n, _)| n == label).map(|(_, r)| r.as_slice()).unwrap_or(&[]);
+            let names = |a: AtomIdx| env.universe.atoms.get(a.0 as usize).cloned().unwrap_or_default();
+            skolem_tuples.push(rows.iter().map(|t| t.iter().map(|&a| names(a)).collect()).collect());
+        }
+        out.push(XmlState { sig_direct_atoms, field_tuples, skolem_tuples });
     }
     Ok(out)
 }
@@ -419,5 +496,72 @@ run { some A } for 3
         let got = gui_macro_tuples(&model, &env, &cands).unwrap();
         assert_eq!(got[0].len(), gui_state_count(env.states.len(), env.loop_state, 1));
         assert!(got[0].len() > env.states.len());
+    }
+
+    fn sorted(st: &XmlState) -> XmlState {
+        let norm = |rows: &Vec<Vec<String>>| {
+            let mut r = rows.clone();
+            r.sort();
+            r
+        };
+        let sort_lists = |lists: &Vec<Vec<Vec<String>>>| lists.iter().map(norm).collect::<Vec<_>>();
+        XmlState {
+            sig_direct_atoms: st.sig_direct_atoms.iter().map(|a| {
+                let mut a = a.clone();
+                a.sort();
+                a
+            }).collect(),
+            field_tuples: sort_lists(&st.field_tuples),
+            skolem_tuples: sort_lists(&st.skolem_tuples),
+        }
+    }
+
+    #[test]
+    fn gui_states_reproduce_solver_states() {
+        // G4.1d-b2 self-check: the evaluator-built states for 0..k equal the XML states the solver path writes.
+        let cases = [
+            "sig A { var r: set A }
+sig B extends A {}
+run { eventually some a: A | some a.r } for 2 but 3 steps
+",
+            "sig A { f: set A }
+sig B extends A {}
+fun g: set A { A }
+run { some a: A | some a.f } for 2
+",
+        ];
+        for (i, src) in cases.iter().enumerate() {
+            let dir = std::env::temp_dir().join(format!("alloy_rs_gui_states_{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let path = dir.join(format!("states{i}.als"));
+            std::fs::write(&path, src).unwrap();
+            let world = parse_everything_from_file(&path).unwrap();
+            let model = alloy_core::sema::build(&world.modules).unwrap();
+            let opt = crate::Options { want_instance: true, want_xml: true, ..Default::default() };
+            let sol = crate::execute_command(&world, 0, &opt).unwrap();
+            let inst = sol.instance.as_ref().expect("instance");
+            let data = sol.xml_data().expect("xml data");
+            let env = TraceEnv::from_instance(&model, 0, inst, &opt).unwrap();
+            let k = env.states.len();
+            let labels: Vec<String> = data.skolems.iter().map(|s| s.label.clone()).collect();
+            let strings = data.states[0].sig_direct_atoms[SIG_STRING as usize].clone();
+            let built = gui_states(&model, &env, 0, 0..k, &labels, &strings).unwrap();
+            assert_eq!(built.len(), data.states.len());
+            for (t, (a, b)) in built.iter().zip(&data.states).enumerate() {
+                let (a, b) = (sorted(a), sorted(b));
+                assert_eq!(a.sig_direct_atoms, b.sig_direct_atoms, "case {i} state {t}: sig atoms");
+                assert_eq!(a.field_tuples, b.field_tuples, "case {i} state {t}: fields");
+                assert_eq!(a.skolem_tuples, b.skolem_tuples, "case {i} state {t}: skolems");
+            }
+            // Extra instances (t >= k, unrolls = 1) read the lasso state they map to, as the solver's states do.
+            let h = TimeHorizon::new(k, env.loop_state, 1);
+            let extra = gui_states(&model, &env, 1, k..h.n_max, &labels, &strings).unwrap();
+            for (j, st) in extra.iter().enumerate() {
+                let want = &data.states[h.state_of(k + j)];
+                let (a, b) = (sorted(st), sorted(want));
+                assert_eq!(a.sig_direct_atoms, b.sig_direct_atoms, "case {i} extra {j}: sig atoms");
+                assert_eq!(a.field_tuples, b.field_tuples, "case {i} extra {j}: fields");
+            }
+        }
     }
 }

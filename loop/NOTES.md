@@ -354,3 +354,6 @@
   (expr.rs:53, horizon `n_max`, handles `RExpr::Sig`/`Field` at expr.rs:450); (c) `exact/instance.rs::build_xml_data` builds the XmlState per state from raw
   sig/field/skolem vectors, so extra states need the same direct-atom rule (atoms not in a child sig). No Java oracle for `--gui-macros` exists yet
   (`tools/xml_check` writes with `writeXML(..., emptyList, null)`), so extra-instance output cannot be verified until G4.1d-c.
+- G4.1d-b2 (2026-12-01): `TraceEnv.state_skolems` names are the instance keys WITHOUT the `skolem:` prefix (`$f`, not `skolem:$f`);
+  `eval_expr_unrolled` derives the horizon from the expression, so sig/field reads at t >= k need `eval_expr_horizon(.., unrolls)`
+  (a sig has past depth 0 and would be rejected). Solver tuple order differs from evaluator order: compare sorted.

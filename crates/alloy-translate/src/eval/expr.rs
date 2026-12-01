@@ -57,6 +57,18 @@ pub fn eval_expr_unrolled(
     state: usize,
 ) -> Result<Value, EvalError> {
     let h = past_depth(model, expr);
+    eval_expr_horizon(model, env, expr, state, h)
+}
+
+/// G4.1d-b2: [`eval_expr_unrolled`] with an explicit past depth `h` (the GUI writer's `unrolls`, which is
+/// not the depth of the expression itself: a sig or field has depth 0 but still needs the unrolled horizon).
+pub(crate) fn eval_expr_horizon(
+    model: &Model,
+    env: &TraceEnv,
+    expr: &RExpr,
+    state: usize,
+    h: usize,
+) -> Result<Value, EvalError> {
     let horizon = TimeHorizon::new(env.states.len(), env.loop_state, h);
     if state >= horizon.n_max {
         return Err(EvalError::new(format!(

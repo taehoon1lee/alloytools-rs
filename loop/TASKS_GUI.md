@@ -157,9 +157,7 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
         Errors (`Unsupported`) when `pastDepth` unrolls would write extra instances (count != trace length).
   - [x] G4.1d-b1 (2026-12-01, `eval/mod.rs`: `TraceEnv::state_skolems`, 1 unit test) per-state skolem values: keep `skolem:*` of every state in `TraceEnv` (today only state 0, eval/mod.rs ~836),
         so skolem tuples exist at each state < k. Verifiable by a unit test (state 0 unchanged, other states match the instance).
-  - [ ] G4.1d-b2 `gui_extra_states(model, env, count) -> Vec<XmlState>`: sig direct atoms (atoms not in a child sig), field
-        tuples and skolem tuples at states k..count via `eval_expr_unrolled` (RExpr::Sig/Field). Self-check unit test: for states < k
-        it must equal the `exact/instance.rs::build_xml_data` output of the same solution.
+  - [x] G4.1d-b2 (2026-12-01, `gui_macros.rs::gui_states(model, env, unrolls, range, labels, strings)`, `eval/expr.rs::eval_expr_horizon`; 2 unit tests) `gui_states` over `k..count` = extra states (sig direct atoms, field and skolem tuples via the evaluator at the lasso state `state_of(t)`). Self-check: states `0..k` equal the solver's `XmlData.states` (sorted), and extra states equal the lasso states they map to. Not yet wired into `gui_xml_funcs` (dead code outside tests; that is G4.1d-b3).
   - [ ] G4.1d-b3 wire extra states into `gui_xml_funcs` (drop the `Unsupported` error in gui_macros.rs) once G4.1d-c can confirm the
         output against Java on an unrolled model (pastDepth > 0, e.g. `{ a : A | once (some A) }`-style bodies).
   - [ ] G4.1d-c Java oracle mode in `tools/xml_check/XmlCheck.java` that calls `writeInstance` with

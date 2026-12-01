@@ -359,3 +359,9 @@ Score: unchanged (model 849/849 | graph 849/849 | layout 849/849 | draw 849/849)
 `TraceEnv::state_skolems` (one `skolem:*` list per state, same iteration order as the instance); legacy `skolems` stays = state 0, so the evaluator's witness path is unchanged. 1 unit test (state count, state 0 equals `skolems`, every state has each skolem name).
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
 Next: G4.1d-b2 `gui_extra_states` (extra XmlState builder + self-check against build_xml_data for states < k).
+
+## 2026-12-01 G4.1d-b2 — gui_states: extra XML states from the evaluator (gui_macros.rs, eval/expr.rs)
+`gui_states(model, env, unrolls, range, labels, strings)` builds `XmlState`s per instance from `eval_expr_horizon` (new: explicit past depth, so sig/field reads get the unrolled horizon) and `state_skolems[state_of(t)]`. Self-check test: states 0..k equal `XmlData.states` (sorted), extra states equal their lasso states. Not wired yet (dead code outside tests).
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 0 warnings).
+Next: G4.1d-b3 wire `gui_states(k..count)` into `gui_xml_funcs` (drop the Unsupported error) — needs G4.1d-c Java oracle to confirm; otherwise G4.1d-c first.
+

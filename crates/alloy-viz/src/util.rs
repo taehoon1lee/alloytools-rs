@@ -156,6 +156,20 @@ mod tests {
     }
 }
 
+/// Java `Util.tail`: the text after the last `/`; a leading `$` is kept when the rest does not start with one.
+// Java: Util.tail
+pub fn tail(s: &str) -> String {
+    let label = match s.rfind('/') {
+        Some(i) => &s[i + 1..],
+        None => s,
+    };
+    if s.starts_with('$') && !label.starts_with('$') {
+        format!("${label}")
+    } else {
+        label.to_string()
+    }
+}
+
 /// Java `Util.tailThis`: removes every `this/` (`string.replace("this/", "")`).
 // Java: Util.tailThis
 pub fn tail_this(s: &str) -> String {

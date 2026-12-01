@@ -131,6 +131,12 @@
   sig vector and Java's Sig object is shared across states. Trace loop = `states` (one per `<instance>`); assumed to equal Java's
   `getTraceLength()` (unverified for temporal models; check when G1.4b-2 lands).
 
+- G1.4b-2 (`sets.rs`): Java `Util.tail` (text after the last `/`, `$` kept) is NOT `util::tail_this` (which only strips `this/`); makeSet/makeRel use `tail`.
+  No Expr evaluator: `sol.eval(expr ∩ mask, i)` = rows of the sig's closure atoms / the field's `<tuple>`s whose column k is in mask sig k (matched by ID per state).
+  Open: tuple order inside a relation is BTreeSet (string order); Kodkod orders by universe index, so the tuple order may differ, but
+  AlloyInstance sorts rel2tuples. Missing atoms in `setOrRel` return ErrorFatal (Java would NPE). Subset-sig alternatives must be
+  supplied by the caller as `[[parent] ...]` (Java fold of `SubsetSig.type()`), not yet wired.
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

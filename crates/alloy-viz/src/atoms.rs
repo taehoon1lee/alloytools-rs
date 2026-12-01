@@ -6,6 +6,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::element::{AlloyAtom, AlloyType};
+use crate::raw::SolutionError;
+use crate::relation::AlloySet;
 use crate::solution::StateSolution;
 use crate::types::TypeTable;
 
@@ -13,8 +15,8 @@ use crate::types::TypeTable;
 #[derive(Debug, Default)]
 pub struct AtomTable {
     /// Java `atom2sets` (`LinkedHashMap<AlloyAtom, Set<AlloySet>>`): insertion order, `put` on an equal
-    /// key keeps the position. Values stay empty until `setOrRel` (G1.4b-2) fills them.
-    atom2sets: Vec<(AlloyAtom, Vec<usize>)>,
+    /// key keeps the position. The sets are added by `SetTable::set_or_rel` (`add_set`).
+    atom2sets: Vec<(AlloyAtom, Vec<AlloySet>)>,
     atom_pos: HashMap<AlloyAtom, usize>,
     /// Java `string2atom`: atom label -> atom (last `put` wins).
     pub string2atom: HashMap<String, AlloyAtom>,
@@ -44,6 +46,30 @@ impl AtomTable {
     /// The atoms in `atom2sets`, in Java's iteration order.
     pub fn atom2sets(&self) -> impl Iterator<Item = &AlloyAtom> {
         self.atom2sets.iter().map(|(a, _)| a)
+    }
+
+    /// `atom2sets` as (atom, sets) pairs in Java's iteration order.
+    pub fn atom_sets(&self) -> &[(AlloyAtom, Vec<AlloySet>)] {
+        &self.atom2sets
+    }
+
+    /// Java `atom2sets.get(string2atom.get(label)).add(set)` (a `LinkedHashSet`: no duplicates).
+    // Java: StaticInstanceReader.setOrRel (the atom2sets fill)
+    pub fn add_set(&mut self, label: &str, set: &AlloySet) -> Result<(), SolutionError> {
+        let pos = self
+            .string2atom
+            .get(label)
+            .and_then(|at| self.atom_pos.get(at))
+            .copied()
+            .ok_or_else(|| SolutionError {
+                kind: "ErrorFatal",
+                msg: format!("Unexpected XML inconsistency: cannot resolve atom {label}"),
+            })?;
+        let sets = &mut self.atom2sets[pos].1;
+        if !sets.contains(set) {
+            sets.push(set.clone());
+        }
+        Ok(())
     }
 
     /// Java `atoms(sol, s, state)` for the primitive sig at index `idx` of `states[state]`.

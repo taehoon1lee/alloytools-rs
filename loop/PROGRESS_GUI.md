@@ -56,3 +56,8 @@ Next: G1.4b atoms/sets/relations (sig2atom, atoms(), setOrRel, Int loop) — spl
 `AtomTable::atoms`: children first, own atoms = closure minus children's closure, `$`-index parse, unnumbered single-atom rule, atom2sets/string2atom, nonempty types over trace states. `TypeTable` now keyed by sig ID (trace states share types). 5 new unit tests (38 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.4b-2 `setOrRel` (sets from single-column products, relations from multi-column products, atom2sets fill).
+
+## 2026-12-01 G1.4b-2 — setOrRel (`sets.rs`)
+`SetTable::set_or_rel`: unary alternatives -> AlloySet (+ atom2sets fill), multi-column -> AlloyRelation with filtered tuples; `makeSet`/`makeRel` labels via new `util::tail` (Java Util.tail). `AtomTable::add_set` (LinkedHashSet semantics). 4 new unit tests (42 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4b-3 driver: subset sigs -> fields (per sig, XML order) -> skolems per state, then Int/seq atoms loop and sig/sigMETA; wire viz_cmd.rs.

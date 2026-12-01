@@ -8,6 +8,7 @@ pub mod element;
 pub mod instance;
 pub mod model;
 pub mod raw;
+pub mod sets;
 pub mod relation;
 pub mod solution;
 pub mod tuple;

@@ -5,6 +5,7 @@
 
 pub mod atoms;
 pub mod dot;
+pub mod graph;
 pub mod element;
 pub mod instance;
 pub mod instance_reader;

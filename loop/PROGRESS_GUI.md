@@ -123,3 +123,8 @@ Next: G2.1 graph enums (`DotColor`/`DotShape`/`DotStyle`/`DotPalette`) — then 
 Ported `DotColor` (palette-indexed Graphviz names, RGB chain, `valuesWithout`), `DotPalette`, `DotShape` (20 entries), `DotStyle`, `DotDirection`; icons skipped (UI-only). 3 unit tests.
 Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.2 graph data model (`GraphNode`/`GraphEdge`/`Graph` fields), then G2.3 `StaticGraphMaker`.
+
+## 2026-12-01 G2.2 — graph data model (`graph.rs`)
+Arena `Graph<M: TextMetrics>` with `GraphNode`/`GraphEdge` (Java list order, outs/ins/selfs as edge indices), `add_node`, `add_edge(_full)` (null group = fresh identity), legends (`put` semantics), edge labelbox via `SyntheticMetrics`. 4 unit tests (71 in alloy-viz).
+Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3 `StaticGraphMaker` (nodes first: `createNode` labels/attributes, then edges); legends need Java `compareTo` keys.

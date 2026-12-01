@@ -67,7 +67,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `VIZ/Magic{Layout,Color,Util}.java` | 696 | `alloy-viz/src/magic.rs` (model-level steps: projection, enumeration + `/Ord` visibility, type label trimming; graph steps pending G1.7b) | "Magic Layout" button |
 | `VIZ/StaticGraphMaker.java` | 471 | — | instance + theme → Graph; level `graph` |
 | `GR/Dot{Color,Shape,Style,Palette,Direction}.java` | 566 | `dot.rs` (G2.1, icons not ported) | enums, palettes |
-| `GR/GraphNode.java`, `GraphEdge.java` | 1606 | — | bounds per shape, self loops, edge routing |
+| `GR/GraphNode.java`, `GraphEdge.java` | 1606 | `graph.rs` (data model, G2.2); bounds/routing pending | bounds per shape, self loops, edge routing |
 | `GR/Graph.java`, `Curve.java`, `AvailableSpace.java` | 1529 | — | Sugiyama-style layout, DOT export; level `layout` |
 | `VIZ/VizGUI.java`, `VizGraphPanel.java`, `VizCustomizationPanel.java`, `VizTree.java`, `GR/GraphViewer.java`, `GR/Artist.java` | ~4800 | — | Swing UI: not ported 1:1 (new front end) |
 | `alloy4whole/SimpleGUI.java` (`doRun`, `text.takeSnapshot()`), `SimpleReporter.java` (verdict text) | ~3500 | `gui/src-tauri/src/backend.rs`, `gui/src/present.ts`, `alloy_core::parse_everything_from_text` | Tauri app (G5.2) |

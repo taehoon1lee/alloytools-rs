@@ -56,7 +56,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 
 ## G2 — Graph (level `graph`)
 - [x] G2.1 (2026-12-01) `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` → `dot.rs` (names, palettes, RGB; icons not ported).
-- [ ] G2.2 Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
+- [x] G2.2 (2026-12-01, `graph.rs`: arena `Graph<M>`/`GraphNode`/`GraphEdge`, `TextMetrics`+`SyntheticMetrics`, legends, edge labelbox; layout fields and `reverse` left for G3) Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
       (index-based arena; keep Java's list order and identity semantics).
 - [ ] G2.3 `VIZ/StaticGraphMaker.java` (471): nodes (`createNode`, labels incl. sets "(...)" and attributes),
       edges (`createEdge`, `edgesAsArcs`, `edgesAsAttribute`, merge arrows), magic colors per relation/type,

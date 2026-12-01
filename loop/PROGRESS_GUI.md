@@ -499,3 +499,8 @@ Next: opened-module fields/preds (`pred amemory/init`), header-param sigs (`sig 
 `func_hover` takes the module index (`pred amemory/init [ m : {amemory/Memory} ]`), header params explain as `sig Data`, let binds are recorded as `LocalDecl` (type = bound expr) so `Process : readable` answers.
 Score: hover quick 353 -> 376/408; full 4019 -> 4039/4444 (lsp_best.json updated, definition unchanged 4151). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
 Next: G5.4g references/rename (largest quick gap: references 17/80, rename 0/80), or the open-path `ModuleReference` quirk (G5.4e-3c) for hover/definition.
+
+## 2026-12-02 G5.4g-1 — same-file references (alloy-core resolve.rs, alloy-lsp references.rs)
+`all_name_refs` walks every name occurrence of the root module (Walker collect mode); targets are a use's resolution, a sig/field/fun name (`decl_name_at`) or a local decl (`local_decl_at`); the target declaration span is listed first, then each use.
+Score: references quick 17 -> 68/80; full 4151 -> 657/794 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
+Next: G5.4g-2 sibling files / library targets (7 steps), then rename (G5.4g-3).

@@ -503,3 +503,7 @@
   explains as `sig <alias>/<Name>` (model label minus `this/`), fields printed as for root sigs. Other kinds outside the root
   (fields, funs, preds of opened modules, e.g. `pred amemory/init [ m : {amemory/Memory} ]`) still answer null. Header
   parameter sigs (`sig Data` in `checkFixedSize` line 24) are still null: they have no SigDecl in their module.
+- (G5.4g-1) references: Java answers the target declaration span first, then each use's `expr.pos`. A declaration-name cursor is its own target
+  (Java `find` on a decl; sig decl span = name .. closing brace, e.g. `sig Addr { }` -> 4..12). Local decl names (quantifier/let) are targets too.
+  Remaining quirks: the visit order is not source order (handshake: index 11 differs), and library-module targets need the sibling scan (G5.4g-2).
+

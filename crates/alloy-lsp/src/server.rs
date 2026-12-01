@@ -219,12 +219,15 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.references`. A parse error shows the warning and answers null (Java's
-    /// `catch (Err)`); a parsable module answers `[]` until `findAllReferencesGlobally` is ported (G5.4g).
+    /// `catch (Err)`); otherwise `crate::references` (root module only, G5.4g-1).
     fn references(&mut self, params: &Value) -> Value {
         let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
-        match self.comp_module(uri) {
-            Some(_) => json!([]),
-            None => {
+        let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
+        let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
+        match (self.comp_module(uri), self.file_contents.get(uri)) {
+            (Some(world), Some(text)) => crate::references::references(&world, uri, text, line, character),
+            (Some(_), None) => json!([]),
+            (None, _) => {
                 self.show_warning("There are errors. Fix them first.");
                 Value::Null
             }

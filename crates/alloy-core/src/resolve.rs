@@ -89,6 +89,54 @@ pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
 /// declarations first, then each direct open's declarations; an opened module's own opens are not in scope).
 /// Returns the index into `modules` of the module that declares the name, with the declaration.
 pub fn resolve_in_world(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<(usize, Resolved)> {
+    let (globals, aliases) = world_scope(modules, root)?;
+    let lm = modules.get(root)?;
+    resolve_walk(&lm.module, &globals, &aliases, pos)
+}
+
+/// The root-module declaration whose name is at `pos` (a declaration, not a use). Java: `CompModule.find` on a
+/// declaration returns the declaration itself, so its `referenced()` target is the declaration span.
+pub fn decl_name_at(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<Resolved> {
+    let lm = modules.get(root)?;
+    collect_globals(&lm.module, root, true)
+        .entries
+        .into_iter()
+        .find(|(_, k, sp, _, module)| *module == root && *k != DeclKind::Macro && contains(*sp, pos))
+        .map(|(_, kind, name_span, decl_span, _)| Resolved { kind, name_span, decl_span })
+}
+
+/// The local variable (quantifier, comprehension or `let` declaration) whose name is at `pos`; its target is the
+/// name itself (Java: `find` on a local declaration gives the `ExprVar`, whose `referenced()` is its own name).
+pub fn local_decl_at(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<Resolved> {
+    let (globals, aliases) = world_scope(modules, root)?;
+    let lm = modules.get(root)?;
+    let mut w = Walker { pos, globals: &globals, aliases: &aliases, env: Vec::new(), found: None, done: false, all: None, decls: Vec::new() };
+    for p in &lm.module.paragraphs {
+        w.paragraph(p);
+    }
+    w.decls.into_iter().find(|sp| contains(*sp, pos)).map(|sp| Resolved { kind: DeclKind::Local, name_span: sp, decl_span: sp })
+}
+
+/// Every name occurrence of `modules[root]` (Java: `visitExpressionsResilient` over the root module) with the
+/// declaration it resolves to (`None` = unresolved). The span is the occurrence's span; `run name` and scope
+/// sig names are included with their own spans. Used by `textDocument/references` (G5.4g).
+pub fn all_name_refs(modules: &[LoadedModule], root: usize) -> Vec<(Span, Option<(usize, Resolved)>)> {
+    let Some((globals, aliases)) = world_scope(modules, root) else {
+        return Vec::new();
+    };
+    let Some(lm) = modules.get(root) else {
+        return Vec::new();
+    };
+    let mut w = Walker { pos: Loc { line: 0, col: 0 }, globals: &globals, aliases: &aliases, env: Vec::new(), found: None, done: false, all: Some(Vec::new()), decls: Vec::new() };
+    for p in &lm.module.paragraphs {
+        w.paragraph(p);
+    }
+    w.all.unwrap_or_default()
+}
+
+/// The names in scope of `modules[root]`: its own declarations, then the declarations of its direct opens
+/// (explicit opens first, the implicit ones after), and the `alias` table for qualified names.
+fn world_scope(modules: &[LoadedModule], root: usize) -> Option<(Globals, Vec<(String, usize)>)> {
     let lm = modules.get(root)?;
     let mut globals = collect_globals(&lm.module, root, true);
     // Explicit opens before the implicit `open util/integer` (whose `next` would otherwise win; Java answers the
@@ -102,11 +150,11 @@ pub fn resolve_in_world(modules: &[LoadedModule], root: usize, pos: Loc) -> Opti
     }
     // Java: `alias/name` names the declarations of the module opened under that alias
     let aliases: Vec<(String, usize)> = lm.opens.iter().map(|o| (o.alias.clone(), o.target)).collect();
-    resolve_walk(&lm.module, &globals, &aliases, pos)
+    Some((globals, aliases))
 }
 
 fn resolve_walk(m: &Module, globals: &Globals, aliases: &[(String, usize)], pos: Loc) -> Option<(usize, Resolved)> {
-    let mut w = Walker { pos, globals, aliases, env: Vec::new(), found: None, done: false };
+    let mut w = Walker { pos, globals, aliases, env: Vec::new(), found: None, done: false, all: None, decls: Vec::new() };
     for p in &m.paragraphs {
         if w.done {
             break;
@@ -225,6 +273,10 @@ struct Walker<'g> {
     found: Option<(usize, Resolved)>,
     /// Set once the name at `pos` was reached (its result is in `found`, possibly `None`).
     done: bool,
+    /// Collect mode (`all_name_refs`): every name occurrence with its resolution, `pos` is ignored.
+    all: Option<Vec<(Span, Option<(usize, Resolved)>)>>,
+    /// Name spans of the local declarations walked so far (quantifier, comprehension and `let` variables).
+    decls: Vec<Span>,
 }
 
 impl Walker<'_> {
@@ -268,18 +320,12 @@ impl Walker<'_> {
                 }
                 // `run name`: the name is a reference to a pred/fun/assert of the root module
                 if let (CommandTarget::Name(n), Some(sp)) = (&c.target, c.target_span) {
-                    if contains(sp, self.pos) {
-                        self.found = self.resolve(n);
-                        self.done = true;
-                    }
+                    self.name_ref(sp, n);
                 }
                 // `for 2 Book`: the scope's sig name is a reference to a root-module sig
                 for ts in &c.scopes.typescopes {
                     if let Some(sp) = ts.sig_span {
-                        if contains(sp, self.pos) {
-                            self.found = self.resolve(&ts.sig);
-                            self.done = true;
-                        }
+                        self.name_ref(sp, &ts.sig);
                     }
                 }
             }
@@ -290,10 +336,26 @@ impl Walker<'_> {
         }
     }
 
+    /// A name occurrence at `span`: in collect mode it is recorded, otherwise it is the answer when `span` holds `pos`.
+    fn name_ref(&mut self, span: Span, raw: &str) {
+        let r = self.resolve(raw);
+        match self.all.as_mut() {
+            Some(all) => all.push((span, r)),
+            None if contains(span, self.pos) => {
+                self.found = r;
+                self.done = true;
+            }
+            None => {}
+        }
+    }
+
     /// Walks a declaration's bound, then brings its names into scope (for the rest of the enclosing scope).
     fn decl(&mut self, d: &Decl) {
         self.expr(&d.expr);
         for (i, n) in d.names.iter().enumerate() {
+            if let Some(sp) = d.name_spans.get(i) {
+                self.decls.push(*sp);
+            }
             self.env.push((n.clone(), d.name_spans.get(i).copied()));
         }
     }
@@ -312,12 +374,7 @@ impl Walker<'_> {
             return;
         }
         match &e.kind {
-            ExprKind::Name(n) => {
-                if contains(e.span, self.pos) {
-                    self.found = self.resolve(n);
-                    self.done = true;
-                }
-            }
+            ExprKind::Name(n) => self.name_ref(e.span, n),
             ExprKind::Const(_) | ExprKind::Num(_) | ExprKind::Str(_) => {}
             ExprKind::Unary(_, a) | ExprKind::Paren(a) => self.expr(a),
             ExprKind::Binary(op, a, b) => {
@@ -345,6 +402,7 @@ impl Walker<'_> {
                     self.expr(&b.expr);
                     let len = b.name.chars().count() as i32;
                     let sp = Span { start: b.loc, end: Loc { line: b.loc.line, col: b.loc.col + len } };
+                    self.decls.push(sp);
                     self.env.push((b.name.clone(), Some(sp)));
                 }
                 self.expr(body);

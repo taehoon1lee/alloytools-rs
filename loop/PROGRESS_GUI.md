@@ -335,3 +335,8 @@ Next: G3.8c `GraphEdge.draw` (GraphEdge.java:459).
 `Graph::draw_edge` (Java `GraphEdge.draw`): highlight pen (BOLD / group colour / LIGHT_GRAY), self-loop curve or the `ins`/`outs` chain joined and drawn smoothly, label + erase box via `draw_label`, arrowheads via `draw_arrowhead` with the Java fan rule (fan from the edge's own style). 4 unit tests. Not yet in the draw section (G3.8d).
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 0/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.8d `Graph.draw` (Graph.java:1029): painting order, highlight label erase, legends, wire the `draw` section into `viz_cmd.rs`.
+
+## 2026-12-01 G3.8d — Graph.draw + draw section (graph_draw.rs, viz_cmd.rs)
+`Graph::draw(art, s, show_legends)` = Java `Graph.draw` with `highlight == null`: edges per node in `nodelist` order (`order`, not the id order; the first mismatch was this), node bodies, then the legend box. `viz_cmd` emits `draw` = `{scale, ops}` with the oracle's op names, `#rrggbb` colours and BasicStroke fields. 2 unit tests.
+Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G4.1 (gui-macros XML option in alloy-translate), or a G5 task from TASKS_GUI.md.

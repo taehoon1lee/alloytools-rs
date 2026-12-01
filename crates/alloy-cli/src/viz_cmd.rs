@@ -178,7 +178,77 @@ fn run_case(a: &VizArgs) -> CaseOutput {
         }
         Err(msg) => out.error = Some(("Exception".into(), "layout".into(), msg)),
     }
+    if out.error.is_some() {
+        return out;
+    }
+    // Java: GraphViewer.paintComponent at the initial zoom: g2.scale(s, s), then Graph.draw(artist, s, null, true)
+    set_stage("draw");
+    let s = graph.default_scale;
+    let mut art = alloy_viz::draw::Artist::new(s);
+    match graph.draw(&mut art, s, true) {
+        Ok(()) => {
+            let ops: Vec<Value> = art.into_ops().iter().map(draw_op_json).collect();
+            out.sections.insert("draw".into(), json!({"scale": s, "ops": ops}));
+        }
+        Err(e) => out.error = Some(("Exception".into(), "draw".into(), e.msg)),
+    }
     out
+}
+
+/// One paint call of the `draw` section (SCHEMA_VIZ.md): `op`, `color`, then the op's own fields.
+fn draw_op_json(p: &alloy_viz::draw::PaintOp) -> Value {
+    use alloy_viz::draw::{Op, PathSeg, Stroke};
+    let (r, g, b) = p.color;
+    let color = format!("#{:02x}{:02x}{:02x}", r, g, b);
+    let stroke_json = |st: &Stroke| {
+        json!({
+            "width": f64::from(st.width),
+            "cap": st.cap,
+            "join": st.join,
+            "miter": f64::from(st.miter),
+            "dash": st.dash.as_ref().map(|d| d.iter().map(|x| f64::from(*x)).collect::<Vec<f64>>()),
+            "phase": f64::from(st.phase),
+        })
+    };
+    let path_json = |path: &[PathSeg]| -> Vec<Value> {
+        path.iter()
+            .map(|seg| match *seg {
+                PathSeg::Move(x, y) => json!(["M", x, y]),
+                PathSeg::Line(x, y) => json!(["L", x, y]),
+                PathSeg::Quad(x1, y1, x, y) => json!(["Q", x1, y1, x, y]),
+                PathSeg::Cubic(x1, y1, x2, y2, x, y) => json!(["C", x1, y1, x2, y2, x, y]),
+                PathSeg::Close => json!(["Z"]),
+            })
+            .collect()
+    };
+    match &p.op {
+        Op::StrokePath { path, stroke } => {
+            json!({"op": "stroke_path", "color": color, "stroke": stroke_json(stroke), "path": path_json(path)})
+        }
+        Op::FillPath { path } => json!({"op": "fill_path", "color": color, "path": path_json(path)}),
+        Op::Rect { bx, stroke } => {
+            json!({"op": "rect", "color": color, "box": bx, "stroke": stroke_json(stroke)})
+        }
+        Op::FillRect { bx } => json!({"op": "fill_rect", "color": color, "box": bx}),
+        Op::RoundRect { bx, arc, stroke } => {
+            json!({"op": "round_rect", "color": color, "box": bx, "arc": arc, "stroke": stroke_json(stroke)})
+        }
+        Op::FillRoundRect { bx, arc } => {
+            json!({"op": "fill_round_rect", "color": color, "box": bx, "arc": arc})
+        }
+        Op::Line { from, to, stroke } => {
+            json!({"op": "line", "color": color, "from": [from.0, from.1], "to": [to.0, to.1], "stroke": stroke_json(stroke)})
+        }
+        Op::Arc { bx, start, extent, stroke } => {
+            json!({"op": "arc", "color": color, "box": bx, "start": start, "extent": extent, "stroke": stroke_json(stroke)})
+        }
+        Op::FillArc { bx, start, extent } => {
+            json!({"op": "fill_arc", "color": color, "box": bx, "start": start, "extent": extent})
+        }
+        Op::Text { text, at, bold, size } => {
+            json!({"op": "text", "color": color, "text": text, "at": [at.0, at.1], "bold": bold, "size": size})
+        }
+    }
 }
 
 /// The `layout` section of SCHEMA_VIZ.md: `Graph.layout()` coordinates, layers, edge curves, label

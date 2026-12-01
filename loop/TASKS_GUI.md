@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — corpus 789/789 at all levels (G1–G3); 849 cases since the synthetic set: model 837/849, graph 837/849, layout 837/849 (next: G3.7c, then G4.1c+)
+## STATUS (2026-12-01) — 849/849 at all levels model, graph, layout and draw (G1–G3 done; next: G4.1 gui-macros XML, then G5)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -135,8 +135,9 @@ device coordinates, exactly as the oracle records them, emitted as the `draw` se
       `GeneralPath` float coordinates, `CubicCurve2D` segments; device coordinates = scale × (translate + point).
 - [x] G3.8b (2026-12-01, `node_draw.rs`, 6 unit tests) `GraphNode.draw` (GraphNode.java:472) = `Graph::draw_node`: circle family, poly/poly2/poly3 outline, M-decorations, labels with `ad` spacing and the white-text rule. Not yet in the draw section (G3.8d).
 - [x] G3.8c (2026-12-01, `edge_draw.rs`, 4 unit tests) `GraphEdge.draw` (GraphEdge.java:459): path through virtual nodes, arrowheads, label box, highlight off.
-- [ ] G3.8d `Graph.draw` (Graph.java:1029) order of painting + legends (`drawLegends`, RoundRectangle2D frame); wire
-      the `draw` section into `viz_cmd.rs`. Goal: draw 849/849.
+- [x] G3.8d (2026-12-01, `graph_draw.rs`, 2 unit tests) `Graph.draw(gr, s, null, true)` (Graph.java:1029): edges of each node in `nodelist`
+      order (outs, then selfs), then node bodies, then the legend box (GRAY RoundRectangle2D, bold entries). Highlight branch not ported
+      (no selection in the viewer yet). `viz_cmd::run_case` emits the `draw` section. Draw 849/849.
 
 ## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,

@@ -15,6 +15,7 @@ pub mod draw;
 pub mod edge_draw;
 pub mod edgepath;
 pub mod graph;
+pub mod graph_draw;
 pub mod layout;
 pub mod element;
 pub mod instance;

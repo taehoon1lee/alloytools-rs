@@ -164,6 +164,10 @@
   Edge maps (`edgeColor`/`edgeStyle`/`edgeVisible`/`weight`/`layoutBack`/...) are still missing: G2.3b.
   DotColor/DotShape/DotStyle variants are CamelCase in Rust (`Yellow`, `Box`, `Dashed`).
 
+- G2.3d-b (`magic.rs`): `MagicColor.magic` order is nodeNames, nodeShape, nodeColour, skolemColour. Set labels live in their own map
+  (`VizTheme::put_set_label`, keyed by AlloySet), NOT in the type-name label map. `skolemColour` changes set labels, which
+  fixed the `($show_b)` vs `(b)` cases.
+
 - G2.3c (`static_graph.rs`): Java builds `attribs` in `createNode` (set labels, `(Set1, Set2)`) and `edgesAsAttribute`; the merge
   happens after ALL nodes exist and only drops empty strings (`addLabel`). Open (magic/thm cases): set labels show as `($show_b)`
   in Rust where Java prints `(b)`, so `AlloySet` names/labels for magic sets differ (G1.7b / set `label` theme entries).

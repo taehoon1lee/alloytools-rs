@@ -163,3 +163,8 @@ Next: G2.3d magic node colours (needs G1.7b), set labels `($show_b)` vs `(b)` in
 `MagicColor.nodeColour` (visible user types or topmost types when >5, `DotColor.values()` order so MAGIC comes first) and MARTHA node palette; `StaticGraphMaker` type loop fills `type_colors` used by `create_all_nodes`. 0 new failures; 11 magic-colour failures gone.
 Score: model 789/789 | graph 293/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3d-b magic node shape + skolemColour (BOLD style, label after last `_`), which explains the `(b)` vs `($show_b)` labels.
+
+## 2026-12-01 G2.3d-b — magic node shape + skolemColour (`magic.rs`, `theme.rs`)
+`MagicColor.nodeShape` (FAMILIES, exact then closest-larger family, `assignNodeShape`) and `skolemColour` (BOLD style on every set, label after last `_`, stored in a new set-keyed label map `VizTheme::put_set_label`). Shared helpers `visible_user_types` and `partially_visible_user_top_level_types`.
+Score: model 789/789 | graph 436/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
+Next: G2.3d-c "every atom hidden" node and the `thm:` variant paths (thm graph 0/8 in quick); then DASHED default set style (`buffer#0` default) and edge label `adjs` (magic).

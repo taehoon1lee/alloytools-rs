@@ -70,6 +70,8 @@ pub struct VizTheme {
     weight: HashMap<AlloyRelation, i32>,
     /// Java `MString label` for relations: a missing entry is the relation's name (trimmed).
     edge_label: HashMap<AlloyRelation, String>,
+    /// Java `label` entries whose key is a set (`MString` over `AlloyElement`); missing means the set's name.
+    set_label: HashMap<AlloySet, String>,
     /// Java `edgePalette` (CLASSIC from `resetTheme`).
     pub edge_palette: DotPalette,
 }
@@ -230,6 +232,7 @@ impl VizTheme {
             attribute_map,
             weight,
             edge_label: HashMap::new(),
+            set_label: HashMap::new(),
             edge_palette: DotPalette::Classic,
         }
     }
@@ -403,7 +406,16 @@ impl VizTheme {
     /// Set entries of `<set>` theme elements are not parsed yet (TASKS_GUI.md G1.6b).
     // Java: VizState.label (MString.get)
     pub fn label_of_set(&self, set: &AlloySet) -> String {
-        set.name().trim().to_string()
+        match self.set_label.get(set) {
+            Some(s) => s.clone(),
+            None => set.name().trim().to_string(),
+        }
+    }
+
+    /// Java `label.put(set, v)` on the label map (set keys).
+    // Java: VizState.label (MString.put, AlloySet key)
+    pub fn put_set_label(&mut self, set: &AlloySet, value: String) {
+        self.set_label.insert(set.clone(), value);
     }
 
     /// Java `label.put(type, v)` on the type label map.

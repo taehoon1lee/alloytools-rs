@@ -1,17 +1,29 @@
 //! Port of `edu.mit.csail.sdg.alloy4viz.MagicLayout` and of `MagicColor.nodeNames` / `MagicUtil`, for the
 //! parts that write model-level state: the projection, the type visibility that decides which types are
-//! "user types", and the type labels (which name the atoms).
+//! "user types", and the type labels (which name the atoms). `nodeShape`, `nodeColour` and `skolemColour`
+//! (set labels and styles) are ported too.
 //!
 //! Not ported yet (graph level, TASKS_GUI.md G1.7b): `spine`, `attributes`, `edgeLabels` (relation labels
-//! and edge visibility), `nodeShape`, `nodeColour`, `skolemColour` (set labels and styles), and the set
-//! entries of `nodeVisible`. None of them reach the `model` section.
+//! and edge visibility), and the set entries of `nodeVisible`. None of them reach the `model` section.
 //! Java swallows errors from `MagicLayout`/`MagicColor` in `VizOracle`/`VizGUI`; none of the steps below
 //! can throw, so they are applied unconditionally here.
 
-use crate::dot::{DotColor, DotPalette};
+use crate::dot::{DotColor, DotPalette, DotShape, DotStyle};
 use crate::element::AlloyType;
 use crate::model::AlloyModel;
+use crate::relation::{AlloyElement, AlloySet};
 use crate::theme::{type_key, VizTheme};
+
+/// Java `MagicColor.families`: the shape families, in Java's list order.
+// Java: MagicColor.families
+const FAMILIES: [&[DotShape]; 6] = [
+    &[DotShape::Box, DotShape::Trapezoid, DotShape::House],
+    &[DotShape::Ellipse, DotShape::Egg],
+    &[DotShape::Hexagon, DotShape::Octagon, DotShape::DoubleOctagon, DotShape::TripleOctagon],
+    &[DotShape::InvTriangle, DotShape::InvHouse, DotShape::InvTrapezoid],
+    &[DotShape::MDiamond, DotShape::MSquare, DotShape::MCircle],
+    &[DotShape::Parallelogram, DotShape::Diamond],
+];
 
 /// Java `MagicLayout.LIKELY_PROJECTION_TYPE_NAMES`.
 // Java: MagicLayout.LIKELY_PROJECTION_TYPE_NAMES
@@ -34,7 +46,89 @@ pub fn magic(theme: &mut VizTheme, original: &AlloyModel) {
     // Java: MagicColor.magic sets the node palette first
     theme.node_palette = DotPalette::Martha;
     node_names(theme);
+    node_shape(theme, original);
     node_colour(theme, original);
+    skolem_colour(theme);
+}
+
+/// Java `MagicUtil.visibleUserTypes`: the non-builtin types of the current model that are actually visible,
+/// in model order (a `LinkedHashSet`).
+// Java: MagicUtil.visibleUserTypes
+fn visible_user_types(theme: &VizTheme, model: &AlloyModel) -> Vec<AlloyType> {
+    model.types().iter().filter(|t| !t.is_builtin && is_actually_visible(theme, model, t)).cloned().collect()
+}
+
+/// Java `MagicUtil.partiallyVisibleUserTopLevelTypes`: the topmost super type (in the original model) of
+/// every visible user type, first occurrence order, without duplicates.
+// Java: MagicUtil.partiallyVisibleUserTopLevelTypes
+fn partially_visible_user_top_level_types(theme: &VizTheme, model: &AlloyModel, original: &AlloyModel) -> Vec<AlloyType> {
+    let mut out: Vec<AlloyType> = Vec::new();
+    for t in visible_user_types(theme, model) {
+        if let Some(top) = original.get_topmost_super_type(&t) {
+            if !out.contains(&top) {
+                out.push(top);
+            }
+        }
+    }
+    out
+}
+
+/// SYNTACTIC/VISUAL: shapes for nodes. Java `MagicColor.nodeShape`: each top-level type claims the shape
+/// family whose size equals (visible subtypes + 1 if the type itself is visible), else the closest larger
+/// unused family; a family is used at most once.
+// Java: MagicColor.nodeShape
+fn node_shape(theme: &mut VizTheme, original: &AlloyModel) {
+    let model = theme.current_model().clone();
+    let mut used: Vec<usize> = Vec::new();
+    for t in partially_visible_user_top_level_types(theme, &model, original) {
+        // Java: MagicUtil.visibleSubTypes (sub types of the current model that are visible user types)
+        let visible = visible_user_types(theme, &model);
+        let sub_types: Vec<AlloyType> = model.get_sub_types(&t).into_iter().filter(|s| visible.contains(s)).collect();
+        let is_visible = is_actually_visible(theme, &model, &t);
+        let size = sub_types.len() + usize::from(is_visible);
+
+        // 1. exact match
+        let exact = (0..FAMILIES.len()).find(|&i| size == FAMILIES[i].len() && !used.contains(&i));
+        // 2. approximate match: the smallest distance wins, the first family in list order on ties
+        let chosen = exact.or_else(|| {
+            let mut best: Option<usize> = None;
+            let mut best_distance = usize::MAX;
+            for (i, family) in FAMILIES.iter().enumerate() {
+                if size <= family.len() && !used.contains(&i) {
+                    let distance = family.len() - size;
+                    if distance < best_distance {
+                        best = Some(i);
+                        best_distance = distance;
+                    }
+                }
+            }
+            best
+        });
+        // 3. re-use a family matched to something else: give up (Java does the same)
+        if let Some(i) = chosen {
+            used.push(i);
+            assign_node_shape(theme, &t, &sub_types, is_visible, FAMILIES[i]);
+        }
+    }
+}
+
+/// Java `MagicColor.assignNodeShape`: the type takes the first shape of the family when visible, then each
+/// visible subtype takes the next one.
+// Java: MagicColor.assignNodeShape
+fn assign_node_shape(theme: &mut VizTheme, t: &AlloyType, sub_types: &[AlloyType], is_visible: bool, family: &[DotShape]) {
+    let mut index = 0usize;
+    if is_visible {
+        if let Some(shape) = family.get(index) {
+            theme.shape_map.put(Some(type_key(t)), Some(*shape));
+        }
+        index += 1;
+    }
+    for st in sub_types {
+        if let Some(shape) = family.get(index) {
+            theme.shape_map.put(Some(type_key(st)), Some(*shape));
+        }
+        index += 1;
+    }
 }
 
 /// SYNTACTIC/VISUAL: colours for nodes. Java `MagicColor.nodeColour`: when at most five user types are
@@ -43,28 +137,30 @@ pub fn magic(theme: &mut VizTheme, original: &AlloyModel) {
 // Java: MagicColor.nodeColour
 fn node_colour(theme: &mut VizTheme, original: &AlloyModel) {
     let model = theme.current_model().clone();
-    let visible: Vec<AlloyType> = {
-        let th: &VizTheme = theme;
-        model.types().iter().filter(|t| !t.is_builtin && is_actually_visible(th, &model, t)).cloned().collect()
-    };
-    let unique: Vec<AlloyType> = if visible.len() <= 5 {
-        visible
+    let unique: Vec<AlloyType> = if visible_user_types(theme, &model).len() <= 5 {
+        visible_user_types(theme, &model)
     } else {
-        // Java: MagicUtil.partiallyVisibleUserTopLevelTypes (a LinkedHashSet over the original model)
-        let mut out: Vec<AlloyType> = Vec::new();
-        for t in &visible {
-            if let Some(top) = original.get_topmost_super_type(t) {
-                if !out.contains(&top) {
-                    out.push(top);
-                }
-            }
-        }
-        out
+        partially_visible_user_top_level_types(theme, &model, original)
     };
     let mut index = 0usize;
     for t in &unique {
         theme.node_color_map.put(Some(type_key(t)), Some(DotColor::ALL[index]));
         index = (index + 1) % DotColor::ALL.len();
+    }
+}
+
+/// SYNTACTIC/VISUAL: skolem constants (sets) are drawn BOLD and labelled with the text after their last
+/// `_`. Java `MagicColor.skolemColour`.
+// Java: MagicColor.skolemColour
+fn skolem_colour(theme: &mut VizTheme) {
+    let sets: Vec<AlloySet> = theme.current_model().sets().to_vec();
+    for s in &sets {
+        theme.node_style_map.put(Some(AlloyElement::Set(s.clone())), Some(DotStyle::Bold));
+        let mut label = theme.label_of_set(s);
+        if let Some(i) = label.rfind('_') {
+            label = label[i + 1..].to_string();
+        }
+        theme.put_set_label(s, label);
     }
 }
 

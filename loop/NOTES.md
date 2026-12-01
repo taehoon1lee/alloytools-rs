@@ -346,3 +346,11 @@
 - G3.8d (`graph_draw.rs`): Java `Graph.draw` loops over `nodes`, which is `nodelist` = the `order` vector after `sortNodes` (layout), not the id order. Iterating the ids 0..n painted node 0's edges first and failed 28/32 quick cases. Java's `legends` are a TreeMap, so the legend order is `AlloyRelation` order; with no highlight the legend font is always bold (`groupFound` is false).
 - G4.1c: `Expr.pastDepth` (Java, used only for the writer's instance count) is NOT `temporal::past_depth` (the translator height used by the evaluator): it skips the ITE then-branch (Java reads `right` twice), ignores ExprCall args and ExprLet bindings, and an ExprChoice gives -1. Keep both; do not merge them.
 - G4.1c: Alloy 6 temporal operators (`once`, `before`, ...) take formulas only; `once A` on a relation is a type error in Java. Write test models as `{ a : A | once (some A) }`.
+- G4.1d-b research (2026-12-01, no code): Java `A4SolutionWriter.writeInstance` (A4SolutionWriter.java:326-345) runs the full
+  `writeSig`/`writeField`/`writeSkolem` for EVERY instance i < `traceLength + unrolls*(traceLength-loopState)`, so states >= k need
+  sig, field AND skolem tuples. Java gets them from `A4Solution.eval(x, state)` = Kodkod temporal evaluation (A4Solution.java:990-1021), not from the
+  instance. Rust blockers: (a) `eval/mod.rs` `TraceEnv.skolems` keeps only `skolem:*` of state 0 (line ~836), and `StateValuation` has no skolem
+  field, so per-state skolem values are dropped; (b) sig/field tuples at states >= k CAN come from `eval::eval_expr_unrolled(model, env, RExpr::Sig|Field, st)`
+  (expr.rs:53, horizon `n_max`, handles `RExpr::Sig`/`Field` at expr.rs:450); (c) `exact/instance.rs::build_xml_data` builds the XmlState per state from raw
+  sig/field/skolem vectors, so extra states need the same direct-atom rule (atoms not in a child sig). No Java oracle for `--gui-macros` exists yet
+  (`tools/xml_check` writes with `writeXML(..., emptyList, null)`), so extra-instance output cannot be verified until G4.1d-c.

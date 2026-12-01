@@ -350,3 +350,7 @@ Next: G4.1d `--gui-macros` in `alloy-rs exec --xml` + XmlCheck oracle mode (writ
 `Options::gui_macros` + CLI `--gui-macros`: `execute_command` adds `XmlData::gui_funcs` (`gui_macros::gui_xml_funcs`), written after the ordinary skolems as `<skolem label="$f" ID="m<K>" [private="yes"]>` with the folded static return type (ExprCall never grows it). Default output unchanged. Unsupported when `pastDepth` unrolls add instances (G4.1d-b). 1 new unit test (9 gui_macros tests green).
 Score: model 849/849 | graph 849/849 | layout 849/849 | draw 849/849 (viz gate exit 0, no regressions; CLI gate exit 0, no regressions; cargo test green; 1 pre-existing warning in alloy-viz/relayout.rs).
 Next: G4.1d-b extra instances for unrolls (states >= trace length through the lasso, sig/field tuples included).
+
+## 2026-12-01 G4.1d-b — split only (no code change, no commit of code)
+Blocker: per-state skolems are dropped by `TraceEnv` (only state 0 kept); extra-instance output has no Java oracle until G4.1d-c. Split into G4.1d-b1 (skolems per state), b2 (extra XmlState builder + self-check), b3 (wire + verify). Findings in NOTES "G4.1d-b research".
+Score: unchanged (model 849/849 | graph 849/849 | layout 849/849 | draw 849/849). Next: G4.1d-b1 or G4.1d-c (Java oracle mode, gives b3 a reference).

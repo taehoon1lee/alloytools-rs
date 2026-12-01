@@ -39,6 +39,8 @@ pub struct ModuleHeader {
     pub params: Vec<String>,
     /// Parameters declared `exactly` (their scope is forced to be exact).
     pub exact_params: Vec<String>,
+    /// Source range of each parameter name, parallel to `params` (Java: the `Sig` of the parameter's `pos`).
+    pub param_spans: Vec<Span>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

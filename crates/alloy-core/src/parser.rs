@@ -912,21 +912,23 @@ impl Parser {
         let name = self.name()?;
         let mut params = Vec::new();
         let mut exact_params = Vec::new();
+        let mut param_spans = Vec::new();
         if self.eat(&Tok::LBracket) {
             loop {
                 let exactly = self.eat(&Tok::Exactly);
-                let n = self.name()?;
+                let (n, sp) = self.name_span()?;
                 if exactly {
                     exact_params.push(n.clone());
                 }
                 params.push(n);
+                param_spans.push(sp);
                 if !self.eat(&Tok::Comma) {
                     break;
                 }
             }
             self.expect(&Tok::RBracket)?;
         }
-        Ok(ModuleHeader { loc, name, params, exact_params })
+        Ok(ModuleHeader { loc, name, params, exact_params, param_spans })
     }
 
     /// One paragraph. `[private]` is consumed here for the productions that accept `Vis`;

@@ -7,7 +7,8 @@
 //! declarations, `let`, function and predicate parameters) shadow global names; globals are the sigs,
 //! fields, functions, predicates, macros and assertions declared in the root module.
 //! Names of the direct `open`s are resolved by `resolve_in_world` (unqualified, and `alias/name`).
-//! Not yet: enum values, module header parameters (no spans in the AST), macro parameters (they resolve to nothing).
+//! Module header parameters (`module m [A, B]`) of the root module are sigs in root scope (Java `CompModule` params).
+//! Not yet: enum values, macro parameters (they resolve to nothing).
 
 use crate::loader::LoadedModule;
 use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, SigDecl, Span, SigExtends};
@@ -80,7 +81,7 @@ type Env = Vec<(String, Option<Span>)>;
 /// The declaration of the innermost `Name` expression of `m` that contains `pos` (1-based Java `Pos`).
 /// `None` if no name is at `pos`, or the name is not declared in the root module.
 pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
-    let globals = collect_globals(m, 0);
+    let globals = collect_globals(m, 0, true);
     resolve_walk(m, &globals, &[], pos).map(|(_, r)| r)
 }
 
@@ -89,14 +90,14 @@ pub fn resolve_at(m: &Module, pos: Loc) -> Option<Resolved> {
 /// Returns the index into `modules` of the module that declares the name, with the declaration.
 pub fn resolve_in_world(modules: &[LoadedModule], root: usize, pos: Loc) -> Option<(usize, Resolved)> {
     let lm = modules.get(root)?;
-    let mut globals = collect_globals(&lm.module, root);
+    let mut globals = collect_globals(&lm.module, root, true);
     // Explicit opens before the implicit `open util/integer` (whose `next` would otherwise win; Java answers the
     // explicit module for `t1.next` under `open util/ordering [Time] as timeOrder`)
     let explicit = lm.opens.iter().filter(|o| o.paragraph.is_some());
     let implicit = lm.opens.iter().filter(|o| o.paragraph.is_none());
     for o in explicit.chain(implicit) {
         if let Some(opened) = modules.get(o.target) {
-            globals.entries.extend(collect_globals(&opened.module, o.target).entries);
+            globals.entries.extend(collect_globals(&opened.module, o.target, false).entries);
         }
     }
     // Java: `alias/name` names the declarations of the module opened under that alias
@@ -130,8 +131,15 @@ pub fn sig_decl_of_name(m: &Module, name_span: Span) -> Option<(&SigDecl, usize)
     None
 }
 
-fn collect_globals(m: &Module, module: usize) -> Globals {
+/// `is_root`: the module being resolved in; only its header parameters are in scope (an opened module's
+/// parameters are bound to the open's arguments, not visible to the opening module).
+fn collect_globals(m: &Module, module: usize, is_root: bool) -> Globals {
     let mut entries = Vec::new();
+    if let (true, Some(h)) = (is_root, &m.header) {
+        for (n, sp) in h.params.iter().zip(&h.param_spans) {
+            entries.push((n.clone(), DeclKind::Sig, *sp, *sp));
+        }
+    }
     for p in &m.paragraphs {
         match p {
             Paragraph::Sig(s) => {
@@ -366,6 +374,16 @@ mod tests {
         assert_eq!(at(src, 4, 19), Some(Resolved { kind: DeclKind::Local, name_span: sp(4, 12), decl_span: sp(4, 12) }));
         // a space between names resolves to nothing
         assert_eq!(at(src, 3, 21), None);
+    }
+
+    #[test]
+    fn resolves_module_header_parameters_as_root_sigs() {
+        // `B` in the module header is at line 1, col 14; the use in `sig S` (line 2, col 16) answers it.
+        let src = "module m [A, B]
+sig S { f: set B }
+";
+        let sp = Span { start: Loc { line: 1, col: 14 }, end: Loc { line: 1, col: 15 } };
+        assert_eq!(at(src, 2, 16), Some(Resolved { kind: DeclKind::Sig, name_span: sp, decl_span: sp }));
     }
 
     #[test]

@@ -454,3 +454,8 @@ Next: G5.4e-3 definition into opened library modules (largest definition failure
 `resolve_in_world(modules, root, pos)`: root declarations, then direct opens (explicit before implicit `util/integer`); `alias/name` resolves inside the module opened as `alias`. Answer uri = declaring module: root keeps the request uri, embedded `models/...` written under `<temp>/alloy-tmp/`, sibling files by path.
 Score: definition quick 350 -> 378/408; full 3942 -> 4102/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
 Next: G5.4e-3b module header parameter spans (`Data` in `checkFixedSize [Addr, Data]`), then G5.4e-3c (`open` path word quirk) or G5.4g references.
+
+## 2026-12-02 G5.4e-3b — definition on module header parameters (alloy-core parser.rs/resolve.rs)
+`ModuleHeader.param_spans` recorded in `module_header`; root-module header params (`module m [A, B]`) are `Sig` globals whose name span is the decl (Java: param is a sig of root scope). Opened modules' params are not in scope (`is_root` flag).
+Score: definition quick 378 -> 380/408; full 4102 -> 4151/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green.
+Next: G5.4e-3c (`open util/ordering` path-word quirk), or G5.4e-4 / G5.4g references.

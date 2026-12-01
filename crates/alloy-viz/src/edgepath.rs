@@ -1,9 +1,7 @@
 //! Port of the edge-path part of `alloy4graph/GraphEdge.java` (`resetPath`, Graph.java:331) and of
 //! `Graph.java` `checkUpperCollision` / `checkLowerCollision` (Graph.java:606-688), plus the
 //! tail of `Graph.relayout_edges(boolean)` (Graph.java:914-924): reset every edge, then bend the
-//! edges that cross nodes. Arrowheads and label positions are not ported yet (G3.4c).
-
-#![allow(dead_code)] // relayout_edges_layer / reset_outs are wired in G3.4c (no output change yet)
+//! edges that cross nodes. Arrowheads and label positions live in `arrowhead.rs` / `label.rs`.
 
 use crate::curve::Curve;
 use crate::bounds::{SELF_LOOP_A, SELF_LOOP_GL, SELF_LOOP_GR};
@@ -224,6 +222,8 @@ impl<M: TextMetrics> Graph<M> {
     /// `Graph.relayout_edges(int i)` (Graph.java:942): nodes in layer `i` just moved horizontally, so
     /// re-layout the self loops of layer `i` and the edges between layer `i` and its neighbours.
     // Java: Graph.relayout_edges(int)
+    // Only the interactive re-layout calls this (no `layout()` caller), so no output reaches the harness yet.
+    #[allow(dead_code)]
     pub(crate) fn relayout_edges_layer(&mut self, i: usize) -> Result<(), GraphError> {
         if self.order.is_empty() {
             return Ok(()); // Java: the rest of the code assumes there is at least one node
@@ -258,6 +258,7 @@ impl<M: TextMetrics> Graph<M> {
 
     /// Java: `for (GraphNode n : layer) for (GraphEdge e : n.outs) e.resetPath();`
     // Java: Graph.relayout_edges(int) (the resetPath loops)
+    #[allow(dead_code)] // used by `relayout_edges_layer` only
     fn reset_outs(&mut self, layer: &[usize]) {
         for &n in layer {
             for e in self.nodes[n].outs.clone() {

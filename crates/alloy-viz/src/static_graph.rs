@@ -4,8 +4,8 @@
 //!
 //! `produce` runs the constructor in Java's order: the edge loop (`createEdge`/`edgesAsArcs`) and the
 //! relation legends, `edgesAsAttribute`, the merge of `attribs` into the node labels and the magic type
-//! colours (`MagicColor.nodeColour`). Not ported yet: `skolemColour` and the empty-graph messages (G2.3d).
-//! and `produceGraph`'s empty-graph messages. The instance passed in must already be projected
+//! colours (`MagicColor.nodeColour`), the skolem colour, and the 6.2.0 "every atom is hidden" node
+//! (`produceGraph`'s empty-graph message). The instance passed in must already be projected
 //! (`StaticProjector.project`, done by the caller).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -419,7 +419,7 @@ impl<'a> StaticGraphMaker<'a> {
         true
     }
 
-    /// Consumes the maker and returns the graph built so far (labels from `attribs` not yet merged).
+    /// Consumes the maker and returns the graph built so far (labels from `attribs` already merged).
     pub fn into_graph(self) -> Graph<SyntheticMetrics> {
         self.graph
     }

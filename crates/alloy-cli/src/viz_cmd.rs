@@ -7,13 +7,28 @@
 //! `model` (projected AlloyModel/AlloyInstance), `graph` (StaticGraphMaker output) and
 //! `layout` (Graph.layout() coordinates + DOT text), computed with the synthetic font metric.
 //!
-//! This file is infrastructure: keep the protocol stable. The visualizer itself (port of
-//! `edu.mit.csail.sdg.alloy4viz` / `alloy4graph`) belongs in a library crate; until it
-//! exists every case honestly reports `status: "unsupported"`.
+//! This file is a thin wrapper: keep the protocol stable. The visualizer itself (port of
+//! `edu.mit.csail.sdg.alloy4viz` / `alloy4graph`) lives in the `alloy-viz` crate; this file only
+//! reads the arguments, calls the pipeline in the Java order and serializes the sections.
 
 use serde_json::{json, Map, Value};
 
 const VIZ_STACK: usize = 1024 * 1024 * 1024; // same as `exec`: recursive ports must not overflow
+const TOOL: &str = concat!("alloy-rs-", env!("CARGO_PKG_VERSION"));
+
+/// The Java stage being computed (`model` / `graph` / `layout`), read by the panic fallback so a
+/// crash reports the stage it reached.
+static STAGE: std::sync::Mutex<&'static str> = std::sync::Mutex::new("model");
+
+fn set_stage(stage: &'static str) {
+    if let Ok(mut g) = STAGE.lock() {
+        *g = stage;
+    }
+}
+
+fn stage() -> &'static str {
+    STAGE.lock().map(|g| *g).unwrap_or("model")
+}
 
 pub struct VizArgs {
     /// Informational label echoed as `case` (the harness does not pass it).
@@ -40,6 +55,15 @@ fn usage() -> ! {
     std::process::exit(2)
 }
 
+/// Java `String.split(",")`: trailing empty items are removed (leading and inner ones are kept).
+fn java_split_comma(v: &str) -> Vec<String> {
+    let mut parts: Vec<String> = v.split(',').map(str::to_string).collect();
+    while parts.last().is_some_and(String::is_empty) {
+        parts.pop();
+    }
+    parts
+}
+
 fn parse_args() -> VizArgs {
     let mut it = std::env::args().skip(2);
     let mut a = VizArgs { case: String::new(), xml: String::new(), state: 0, theme: "default".into(), project: Vec::new() };
@@ -53,7 +77,7 @@ fn parse_args() -> VizArgs {
             "--theme" => a.theme = val(),
             "--project" => {
                 let v = val();
-                a.project = if v == "-" || v.is_empty() { Vec::new() } else { v.split(',').map(str::to_string).collect() };
+                a.project = if v == "-" || v.is_empty() { Vec::new() } else { java_split_comma(&v) };
             }
             _ => usage(),
         }
@@ -67,25 +91,21 @@ fn parse_args() -> VizArgs {
     a
 }
 
-/// Computes the `model` / `graph` / `layout` sections. Replace the body with calls into the
-/// visualizer library once it exists; on failure keep the sections already computed and report
-/// `(kind, stage, msg)` where Java would throw.
+/// Computes the `model` / `graph` / `layout` sections in Java's order. On failure keep the sections
+/// already computed and report `(kind, stage, msg)` where Java would throw.
 fn run_case(a: &VizArgs) -> CaseOutput {
+    set_stage("model");
     let mut out = CaseOutput { sections: Map::new(), error: None };
     // Java: StaticInstanceReader.parseInstance(new File(xml), state) reads the XML first;
-    // an XMLNode failure is an IOException at stage "model".
+    // `parseInstance` wraps any IOException (missing file, XML syntax) in an ErrorFatal at stage "model".
     let root = match alloy_viz::XmlNode::from_file(std::path::Path::new(&a.xml)) {
         Ok(r) => r,
         Err(e) => {
-            out.error = Some(("IOException".into(), "model".into(), e.to_string()));
+            let msg = format!("Error reading the XML file: java.io.IOException: {e}");
+            out.error = Some(("ErrorFatal".into(), "model".into(), msg));
             return out;
         }
     };
-    if !(a.theme == "default" || a.theme == "magic" || a.theme.starts_with("thm:")) {
-        // Java: VizOracle.makeState throws IllegalArgumentException("unknown theme ...")
-        out.error = Some(("IllegalArgumentException".into(), "model".into(), format!("unknown theme {}", a.theme)));
-        return out;
-    }
     let inst = match load_instance(&root, a.state) {
         Ok(i) => i,
         Err(e) => {
@@ -93,6 +113,11 @@ fn run_case(a: &VizArgs) -> CaseOutput {
             return out;
         }
     };
+    // Java: VizOracle.makeState runs after parseInstance; an unknown theme is an IllegalArgumentException.
+    if !(a.theme == "default" || a.theme == "magic" || a.theme.starts_with("thm:")) {
+        out.error = Some(("IllegalArgumentException".into(), "model".into(), format!("unknown theme {}", a.theme)));
+        return out;
+    }
     // Java: VizOracle.makeState: a fresh VizState (resetTheme), or loadPaletteXML for `thm:`.
     let mut theme = match a.theme.strip_prefix("thm:") {
         Some(path) => match alloy_viz::theme::VizTheme::load(&inst.model, path) {
@@ -130,6 +155,7 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     let proj = alloy_viz::projection::make_projection(&inst, &projected);
     let pinst = alloy_viz::projection::project_instance(&inst, &proj);
     out.sections.insert("model".into(), model_section(&inst, &theme, &projected, &proj, &pinst));
+    set_stage("graph");
     // Java: VizGraphPanel -> StaticGraphMaker.produceGraph on the projected instance.
     // Java: produceGraph's `new VizState(view)` copy, whose constructor runs applyDefaultVar
     let mut gtheme = theme.clone();
@@ -141,6 +167,7 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     let mut graph = maker.into_graph();
     out.sections.insert("graph".into(), graph_section(&graph));
     // Java: GraphViewer's constructor calls graph.layout(); the `layout` section is what it computes.
+    set_stage("layout");
     if let Err(e) = graph.layout() {
         out.error = Some(("Exception".into(), "layout".into(), e.to_string()));
         return out;
@@ -402,7 +429,7 @@ fn model_section(
 fn document(a: &VizArgs) -> Value {
     let mut doc = Map::new();
     doc.insert("schema".into(), json!(1));
-    doc.insert("tool".into(), json!(concat!("alloy-rs-", env!("CARGO_PKG_VERSION"))));
+    doc.insert("tool".into(), json!(TOOL));
     doc.insert("case".into(), json!(a.case));
     let out = run_case(a);
     match out.error {
@@ -422,13 +449,20 @@ fn document(a: &VizArgs) -> Value {
 
 pub fn main() {
     let a = parse_args();
+    let case = a.case.clone();
     let doc = std::thread::Builder::new()
         .stack_size(VIZ_STACK)
         .spawn(move || document(&a))
         .expect("spawn")
         .join()
         .unwrap_or_else(|_| {
-            json!({"schema": 1, "status": "crash", "error": {"kind": "panic", "stage": "model", "msg": "panic in alloy-rs viz"}})
+            json!({
+                "schema": 1,
+                "tool": TOOL,
+                "case": case,
+                "status": "crash",
+                "error": {"kind": "panic", "stage": stage(), "msg": "panic in alloy-rs viz"}
+            })
         });
     println!("{doc}");
 }

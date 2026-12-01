@@ -25,8 +25,22 @@ pub struct AlloySet {
 
 impl AlloySet {
     // Java: AlloySet(String, boolean x4, AlloyType)
-    pub fn new(name: &str, is_private: bool, is_meta: bool, is_var: bool, is_skolem: bool, ty: AlloyType) -> Self {
-        AlloySet { name: name.to_string(), ty, is_private, is_meta, is_var, is_skolem }
+    pub fn new(
+        name: &str,
+        is_private: bool,
+        is_meta: bool,
+        is_var: bool,
+        is_skolem: bool,
+        ty: AlloyType,
+    ) -> Self {
+        AlloySet {
+            name: name.to_string(),
+            ty,
+            is_private,
+            is_meta,
+            is_var,
+            is_skolem,
+        }
     }
 
     // Java: AlloySet.ABSTRACT / ONE / LONE / SOME / VAR / ENUM / ENUMMEM (static constants, parent UNIV)
@@ -97,7 +111,14 @@ impl AlloyRelation {
         if types.len() < 2 {
             return Err("An AlloyRelation object must have 2 or more types.".to_string());
         }
-        Ok(AlloyRelation { name: name.to_string(), types, is_private, is_meta, is_var, is_skolem })
+        Ok(AlloyRelation {
+            name: name.to_string(),
+            types,
+            is_private,
+            is_meta,
+            is_var,
+            is_skolem,
+        })
     }
 
     // Java: AlloyRelation.EXTENDS / MEMBER / IN / EQ (static constants)
@@ -114,7 +135,14 @@ impl AlloyRelation {
         Self::builtin("=", AlloyType::set(), AlloyType::univ())
     }
     fn builtin(name: &str, a: AlloyType, b: AlloyType) -> Self {
-        AlloyRelation { name: name.to_string(), types: vec![a, b], is_private: false, is_meta: false, is_var: false, is_skolem: false }
+        AlloyRelation {
+            name: name.to_string(),
+            types: vec![a, b],
+            is_private: false,
+            is_meta: false,
+            is_var: false,
+            is_skolem: false,
+        }
     }
 
     pub fn name(&self) -> &str {
@@ -133,7 +161,12 @@ impl AlloyRelation {
 
     // Java: AlloyRelation.project(Collection<Integer> columns): the types of the columns NOT listed
     pub fn project(&self, columns: &[usize]) -> Vec<AlloyType> {
-        self.types.iter().enumerate().filter(|(i, _)| !columns.contains(i)).map(|(_, t)| t.clone()).collect()
+        self.types
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !columns.contains(i))
+            .map(|(_, t)| t.clone())
+            .collect()
     }
 
     // Java: AlloyRelation.compareTo(AlloyRelation): name, then arity, then each column type
@@ -143,7 +176,11 @@ impl AlloyRelation {
             return n;
         }
         if self.types.len() != other.types.len() {
-            return if self.types.len() < other.types.len() { -1 } else { 1 };
+            return if self.types.len() < other.types.len() {
+                -1
+            } else {
+                1
+            };
         }
         for (a, b) in self.types.iter().zip(other.types.iter()) {
             let n = a.compare_to(b);
@@ -245,11 +282,28 @@ mod tests {
 
     #[test]
     fn relation_compares_name_then_arity_then_types() {
-        let r2 = AlloyRelation::new("r", false, false, false, false, vec![house(), AlloyType::int()]).unwrap();
-        let r3 = AlloyRelation::new("r", false, false, false, false, vec![house(), house(), house()]).unwrap();
+        let r2 = AlloyRelation::new(
+            "r",
+            false,
+            false,
+            false,
+            false,
+            vec![house(), AlloyType::int()],
+        )
+        .unwrap();
+        let r3 = AlloyRelation::new(
+            "r",
+            false,
+            false,
+            false,
+            false,
+            vec![house(), house(), house()],
+        )
+        .unwrap();
         assert_eq!(r2.compare_to(&r3), -1);
         assert_eq!(r3.compare_to(&r2), 1);
-        let r2b = AlloyRelation::new("r", false, false, false, false, vec![house(), house()]).unwrap();
+        let r2b =
+            AlloyRelation::new("r", false, false, false, false, vec![house(), house()]).unwrap();
         assert_eq!(r2.compare_to(&r2b), AlloyType::int().compare_to(&house()));
         assert_eq!(r2.to_string_java(), "r :  House -> Int");
         assert!(AlloyRelation::new("bad", false, false, false, false, vec![house()]).is_err());
@@ -257,9 +311,20 @@ mod tests {
 
     #[test]
     fn relation_project_drops_listed_columns() {
-        let r = AlloyRelation::new("r", false, false, false, false, vec![house(), AlloyType::int(), AlloyType::univ()])
-            .unwrap();
-        let p: Vec<String> = r.project(&[1]).iter().map(|t| t.name().to_string()).collect();
+        let r = AlloyRelation::new(
+            "r",
+            false,
+            false,
+            false,
+            false,
+            vec![house(), AlloyType::int(), AlloyType::univ()],
+        )
+        .unwrap();
+        let p: Vec<String> = r
+            .project(&[1])
+            .iter()
+            .map(|t| t.name().to_string())
+            .collect();
         assert_eq!(p, vec!["House", "univ"]);
         assert_eq!(r.project(&[]).len(), 3);
     }

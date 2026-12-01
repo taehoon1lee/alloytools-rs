@@ -133,7 +133,10 @@ mod tests {
     fn slash_order_matches_java_rules() {
         let mut v = vec!["this/a", "b", "a/c", "extends", "a/B", "in", "B", "a/b"];
         v.sort_by(|x, y| slash_comparator(Some(x), Some(y)).cmp(&0));
-        assert_eq!(v, vec!["extends", "in", "this/a", "B", "b", "a/B", "a/b", "a/c"]);
+        assert_eq!(
+            v,
+            vec!["extends", "in", "this/a", "B", "b", "a/B", "a/b", "a/c"]
+        );
     }
 
     #[test]

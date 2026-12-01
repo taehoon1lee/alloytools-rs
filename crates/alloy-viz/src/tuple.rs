@@ -42,7 +42,12 @@ impl AlloyTuple {
 
     // Java: AlloyTuple.project(Collection<Integer> columns): the atoms of the columns NOT listed
     pub fn project(&self, columns: &[usize]) -> Vec<AlloyAtom> {
-        self.atoms.iter().enumerate().filter(|(i, _)| !columns.contains(i)).map(|(_, a)| a.clone()).collect()
+        self.atoms
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !columns.contains(i))
+            .map(|(_, a)| a.clone())
+            .collect()
     }
 
     // Java: AlloyTuple.reverse()
@@ -112,7 +117,11 @@ mod tests {
 
     #[test]
     fn display_and_ends() {
-        let t = AlloyTuple::new(vec![AlloyAtom::new(house(), 0), AlloyAtom::new(AlloyType::int(), 3)]).unwrap();
+        let t = AlloyTuple::new(vec![
+            AlloyAtom::new(house(), 0),
+            AlloyAtom::new(AlloyType::int(), 3),
+        ])
+        .unwrap();
         assert_eq!(t.to_string(), "<House0, 3>");
         assert_eq!(t.start().index(), 0);
         assert_eq!(t.end().index(), 3);
@@ -122,10 +131,16 @@ mod tests {
 
     #[test]
     fn compares_arity_then_atoms() {
-        let a = AlloyTuple::new(vec![AlloyAtom::new(house(), 1), AlloyAtom::new(house(), 2)]).unwrap();
-        let b = AlloyTuple::new(vec![AlloyAtom::new(house(), 1), AlloyAtom::new(house(), 3)]).unwrap();
-        let c = AlloyTuple::new(vec![AlloyAtom::new(house(), 0), AlloyAtom::new(house(), 0), AlloyAtom::new(house(), 0)])
-            .unwrap();
+        let a =
+            AlloyTuple::new(vec![AlloyAtom::new(house(), 1), AlloyAtom::new(house(), 2)]).unwrap();
+        let b =
+            AlloyTuple::new(vec![AlloyAtom::new(house(), 1), AlloyAtom::new(house(), 3)]).unwrap();
+        let c = AlloyTuple::new(vec![
+            AlloyAtom::new(house(), 0),
+            AlloyAtom::new(house(), 0),
+            AlloyAtom::new(house(), 0),
+        ])
+        .unwrap();
         assert_eq!(a.compare_to(&b), -1);
         assert_eq!(a.compare_to(&c), -1);
         assert_eq!(c.compare_to(&a), 1);

@@ -55,7 +55,14 @@ impl XmlNode {
     }
 
     fn parse_units(units: &[u16], parse_text: bool) -> XmlResult<XmlNode> {
-        let mut p = Parser { src: units, pos: 0, x: 1, y: 1, read: -2, want_text: parse_text };
+        let mut p = Parser {
+            src: units,
+            pos: 0,
+            x: 1,
+            y: 1,
+            read: -2,
+            want_text: parse_text,
+        };
         let mut root = XmlNode::default();
         if p.skip_nondata(false)? != '<' as i32 {
             return p.malform("Expects start of root element.");
@@ -109,14 +116,23 @@ impl XmlNode {
 
     /// Java `getAttribute(name, defaultValue)`.
     pub fn get_attribute_or<'a>(&'a self, name: &str, default: &'a str) -> &'a str {
-        self.attrs.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str()).unwrap_or(default)
+        self.attrs
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+            .unwrap_or(default)
     }
 
     fn add_text(&mut self, buf: &mut Vec<u16>) {
         if buf.is_empty() {
             return;
         }
-        let node = XmlNode { ty: String::new(), text: String::from_utf16_lossy(buf), attrs: Vec::new(), sub: Vec::new() };
+        let node = XmlNode {
+            ty: String::new(),
+            text: String::from_utf16_lossy(buf),
+            attrs: Vec::new(),
+            sub: Vec::new(),
+        };
         buf.clear();
         self.sub.push(node);
     }
@@ -174,7 +190,10 @@ fn java_parse_int(s: &[u16], radix: u32) -> Option<i64> {
 
 impl<'a> Parser<'a> {
     fn malform<T>(&self, msg: &str) -> XmlResult<T> {
-        Err(XmlError(format!("Error at line {} column {}: {}", self.y, self.x, msg)))
+        Err(XmlError(format!(
+            "Error at line {} column {}: {}",
+            self.y, self.x, msg
+        )))
     }
 
     /// Java `read()`: consumes one character (or the pushback); EOF is an error.
@@ -302,7 +321,10 @@ impl<'a> Parser<'a> {
         loop {
             let ch = self.read()?;
             let delim = is_ws(ch)
-                || matches!(char::from_u32(ch as u32), Some('=' | '/' | '<' | '>' | '[' | ']'));
+                || matches!(
+                    char::from_u32(ch as u32),
+                    Some('=' | '/' | '<' | '>' | '[' | ']')
+                );
             if delim {
                 self.read = ch;
                 return Ok(String::from_utf16_lossy(&sb));
@@ -333,9 +355,13 @@ impl<'a> Parser<'a> {
                 let hex = sb2.len() > 2 && sb2[0] == '#' as u16 && sb2[1] == 'x' as u16;
                 let dec = !hex && sb2.len() > 1 && sb2[0] == '#' as u16;
                 ch = if hex {
-                    java_parse_int(&sb2[2..], 16).map(|v| v as i32).unwrap_or(-1)
+                    java_parse_int(&sb2[2..], 16)
+                        .map(|v| v as i32)
+                        .unwrap_or(-1)
                 } else if dec {
-                    java_parse_int(&sb2[1..], 10).map(|v| v as i32).unwrap_or(-1)
+                    java_parse_int(&sb2[1..], 10)
+                        .map(|v| v as i32)
+                        .unwrap_or(-1)
                 } else {
                     match name.as_str() {
                         "amp" => '&' as i32,
@@ -408,15 +434,23 @@ impl<'a> Parser<'a> {
     /// Java `parseContent(parent)`: children, character data (when wanted), comments, CDATA
     /// and processing instructions, up to the closing `</`.
     fn parse_content(&mut self, parent: &mut XmlNode) -> XmlResult<()> {
-        let mut sb: Option<Vec<u16>> = if self.want_text { Some(Vec::new()) } else { None };
+        let mut sb: Option<Vec<u16>> = if self.want_text {
+            Some(Vec::new())
+        } else {
+            None
+        };
         'again: loop {
             match sb.as_mut() {
-                None => {
-                    while self.read()? != '<' as i32 {}
-                }
+                None => while self.read()? != '<' as i32 {},
                 Some(buf) => {
                     let text = self.parse_value('<' as i32)?;
-                    buf.extend(text.into_iter().map(|c| if c == '\r' as u16 || c == '\n' as u16 { ' ' as u16 } else { c }));
+                    buf.extend(text.into_iter().map(|c| {
+                        if c == '\r' as u16 || c == '\n' as u16 {
+                            ' ' as u16
+                        } else {
+                            c
+                        }
+                    }));
                     parent.add_text(buf);
                 }
             }
@@ -515,18 +549,33 @@ mod tests {
     #[test]
     fn java_error_messages() {
         let e = XmlNode::parse("<a></b>").unwrap_err();
-        assert_eq!(e.0, "Error at line 1 column 9: Start tag and end tag must have matching types.");
+        assert_eq!(
+            e.0,
+            "Error at line 1 column 9: Start tag and end tag must have matching types."
+        );
         let e = XmlNode::parse("<a x=1/>").unwrap_err();
-        assert_eq!(e.0, "Error at line 1 column 10: Expects ' or \" as the start of the attribute value.");
+        assert_eq!(
+            e.0,
+            "Error at line 1 column 10: Expects ' or \" as the start of the attribute value."
+        );
         let e = XmlNode::parse_with_text("<a>&foo;</a>", true).unwrap_err();
-        assert_eq!(e.0, "Error at line 1 column 10: The entity \"&foo;\" is unknown.");
+        assert_eq!(
+            e.0,
+            "Error at line 1 column 10: The entity \"&foo;\" is unknown."
+        );
         let e = XmlNode::parse_with_text("<a>&#x;</a>", true).unwrap_err();
-        assert_eq!(e.0, "Error at line 1 column 9: The entity \"&#x;\" is unknown.");
+        assert_eq!(
+            e.0,
+            "Error at line 1 column 9: The entity \"&#x;\" is unknown."
+        );
         assert_eq!(XmlNode::parse("<a>&foo;</a>").unwrap().count(), 0);
         let e = XmlNode::parse("<a>").unwrap_err();
         assert_eq!(e.0, "Error at line 1 column 5: Unexpected end of file.");
         let e = XmlNode::parse("x<a/>").unwrap_err();
-        assert_eq!(e.0, "Error at line 1 column 1: Expects start of root element.");
+        assert_eq!(
+            e.0,
+            "Error at line 1 column 1: Expects start of root element."
+        );
         let e = XmlNode::parse("<a/>x").unwrap_err();
         assert_eq!(e.0, "Error at line 1 column 6: Expects end of file.");
     }
@@ -543,7 +592,8 @@ mod tests {
             if path.extension().and_then(|e| e.to_str()) != Some("xml") {
                 continue;
             }
-            let root = XmlNode::from_file(&path).unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
+            let root =
+                XmlNode::from_file(&path).unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
             assert!(!root.get_type().is_empty(), "{}", path.display());
             n += 1;
         }

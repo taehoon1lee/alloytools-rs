@@ -57,7 +57,9 @@ impl AlloyInstance {
             // contain the atom's type.
             let mut sets: Vec<AlloySet> = sets_in
                 .into_iter()
-                .filter(|s| model.sets().contains(s) && model.is_equal_or_subtype(atom.ty(), s.ty()))
+                .filter(|s| {
+                    model.sets().contains(s) && model.is_equal_or_subtype(atom.ty(), s.ty())
+                })
                 .collect();
             // Java: Collections.sort(sets) (stable)
             sets.sort_by(|a, b| a.compare_to(b).cmp(&0));
@@ -86,7 +88,10 @@ impl AlloyInstance {
         for (atom, _) in &a2s {
             let mut t = Some(atom.ty().clone());
             while let Some(cur) = t {
-                type2atoms.entry(cur.clone()).or_default().push(atom.clone());
+                type2atoms
+                    .entry(cur.clone())
+                    .or_default()
+                    .push(atom.clone());
                 t = model.get_super_type(&cur);
             }
         }
@@ -114,7 +119,10 @@ impl AlloyInstance {
                 let mut ok = true;
                 for (i, a) in tuple.atoms().iter().enumerate() {
                     // Every atom must exist (Java containsKey on the TreeMap: compareTo equality).
-                    if a2s.binary_search_by(|(k, _)| k.compare_to(Some(a)).cmp(&0)).is_err() {
+                    if a2s
+                        .binary_search_by(|(k, _)| k.compare_to(Some(a)).cmp(&0))
+                        .is_err()
+                    {
                         ok = false;
                         break;
                     }
@@ -156,7 +164,10 @@ impl AlloyInstance {
 
     // Java: atom2sets(AlloyAtom): sorted sets of this atom; empty if the atom is unknown.
     pub fn atom2sets(&self, atom: &AlloyAtom) -> &[AlloySet] {
-        match self.atom2sets.binary_search_by(|(k, _)| k.compare_to(Some(atom)).cmp(&0)) {
+        match self
+            .atom2sets
+            .binary_search_by(|(k, _)| k.compare_to(Some(atom)).cmp(&0))
+        {
             Ok(i) => &self.atom2sets[i].1,
             Err(_) => &[],
         }
@@ -174,7 +185,10 @@ impl AlloyInstance {
 
     // Java: relation2tuples(AlloyRelation): sorted tuples of this relation; empty if none.
     pub fn relation2tuples(&self, rel: &AlloyRelation) -> &[AlloyTuple] {
-        self.rel2tuples.get(rel).map(|v| v.as_slice()).unwrap_or(&[])
+        self.rel2tuples
+            .get(rel)
+            .map(|v| v.as_slice())
+            .unwrap_or(&[])
     }
 }
 
@@ -200,7 +214,15 @@ mod tests {
         let dog = ty("Dog");
         let pets = AlloySet::new("pets", false, false, false, false, ty("Animal"));
         let other = AlloySet::new("other", false, false, false, false, ty("Dog"));
-        let walks = AlloyRelation::new("walks", false, false, false, false, vec![ty("Dog"), ty("Animal")]).unwrap();
+        let walks = AlloyRelation::new(
+            "walks",
+            false,
+            false,
+            false,
+            false,
+            vec![ty("Dog"), ty("Animal")],
+        )
+        .unwrap();
         let model = model_with(&[pets.clone()], &[walks.clone()]);
         let d1 = AlloyAtom::new(dog.clone(), 1);
         let d0 = AlloyAtom::new(dog.clone(), 0);
@@ -214,12 +236,13 @@ mod tests {
                 (d0.clone(), vec![pets.clone()]),
                 (ghost.clone(), vec![pets.clone()]), // type not in the model: dropped
             ],
-            vec![
-                (walks.clone(), vec![
+            vec![(
+                walks.clone(),
+                vec![
                     AlloyTuple::new(vec![d1.clone(), d0.clone()]).unwrap(), // Dog, Dog: ok (Dog <: Animal)
                     AlloyTuple::new(vec![d1.clone(), ghost.clone()]).unwrap(), // ghost atom: dropped
-                ]),
-            ],
+                ],
+            )],
             false,
             3,
             -1,
@@ -239,14 +262,18 @@ mod tests {
     #[test]
     fn tuple_arity_and_type_checks() {
         let d = AlloyAtom::new(ty("Dog"), 0);
-        let rel = AlloyRelation::new("r", false, false, false, false, vec![ty("Dog"), ty("Dog")]).unwrap();
+        let rel = AlloyRelation::new("r", false, false, false, false, vec![ty("Dog"), ty("Dog")])
+            .unwrap();
         let model = model_with(&[], &[rel.clone()]);
         let inst = AlloyInstance::new(
             "f.als",
             "c",
             model,
             vec![(d.clone(), vec![])],
-            vec![(rel.clone(), vec![AlloyTuple::new(vec![d.clone(), d.clone(), d.clone()]).unwrap()])],
+            vec![(
+                rel.clone(),
+                vec![AlloyTuple::new(vec![d.clone(), d.clone(), d.clone()]).unwrap()],
+            )],
             false,
             0,
             0,

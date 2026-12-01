@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a done)
+## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -22,7 +22,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.2d `AlloyInstance` (atom2sets, set2atoms, type2atoms, rel2tuples; `instance.rs`).
 - [x] G1.3a `raw.rs`: XML side of `A4SolutionReader` (header attrs, sigs/fields/skolems/tuples per `<instance>` state,
       Java validation errors and order; no Sig/Expr objects).
-- [ ] G1.3b Object side: sig-atom closure over ancestors (`expr2ts`), sig/field id→object mapping, subset-sig parents,
+- [x] G1.3b Object side (`solution.rs`, done): sig-atom closure over ancestors (`expr2ts`), sig/field id→object mapping, subset-sig parents,
       per-state `A4Solution`-like struct that `StaticInstanceReader` can consume.
 - [ ] G1.3 (rest) Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
       `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,

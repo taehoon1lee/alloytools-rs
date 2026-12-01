@@ -124,6 +124,9 @@
   Unverified: Java `Expr.plus` on `<types>` alternatives of different arity (raw.rs uses the first product's arity).
   Atom ordering uses Rust String order (code points); Java TreeSet<String> uses UTF-16 units (differs only for non-BMP text).
 
+- G1.3b (`solution.rs`): builtin sigs (univ/Int/seq/String) get NO XML atoms in Java (parseSig returns before `expr2ts`), and
+  primitive ancestors stop at builtins. Top-level sigs have parent = univ (not None). Int/String atoms come from the solution-level sets (G1.4).
+
 ## HARNESS ISSUES (write evidence here instead of editing harness/)
 - Overloads: `Tr::resolve(expr, Exp)` filters `RExpr::Choice` candidates by static atom-type overlap (arity + common tuple; JoinLeft/JoinRight use last/first column). Calls are filtered by arg-vs-param types.
 - Fields are translated as `all this: owner | this.f in decl` (`in_formula`, Java `isIn` arrow multiplicities); `Field.this_local` is the local id of `this`.

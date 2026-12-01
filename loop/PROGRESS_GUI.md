@@ -41,3 +41,8 @@ fields and skolems (column products, arity, tuples) per `<instance>` state, plus
 texts and order as Java. 3 new unit tests (29 in alloy-viz).
 Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
 Next: G1.3b object side (sig-atom closure over ancestors, id -> sig mapping, per-state solution struct for StaticInstanceReader).
+
+## 2026-12-01 G1.3b — object side of A4SolutionReader (`solution.rs`)
+Builds per-state sigs (index parents, subset parents, closure atoms over primitive ancestors, builtins empty), fields and skolems (column index lists per <types> alternative, sorted tuple sets). Java parent/subset/cycle errors. 3 new unit tests (32 in alloy-viz).
+Score: model 0/789 | graph 0/789 | layout 0/789 (unchanged; viz gate and CLI gate exit 0; viz_best updated).
+Next: G1.4 StaticInstanceReader (sig/sigMETA meta sets, atoms() minus children, setOrRel, Int/seq loop) wired into viz_cmd.rs.

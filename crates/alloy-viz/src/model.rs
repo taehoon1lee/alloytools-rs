@@ -57,16 +57,20 @@ impl AlloyModel {
         map: &HashMap<AlloyType, AlloyType>,
     ) -> Self {
         let all_types = tree_set(
-            types.iter().cloned().chain(std::iter::once(AlloyType::univ())),
+            types
+                .iter()
+                .cloned()
+                .chain(std::iter::once(AlloyType::univ())),
             |a, b| a.compare_to(b),
         );
         let has_type = |t: &AlloyType| all_types.iter().any(|x| x == t);
-        let all_sets = tree_set(
-            sets.iter().filter(|s| has_type(s.ty())).cloned(),
-            |a, b| a.compare_to(b),
-        );
+        let all_sets = tree_set(sets.iter().filter(|s| has_type(s.ty())).cloned(), |a, b| {
+            a.compare_to(b)
+        });
         let all_rels = tree_set(
-            rels.iter().filter(|r| r.types().iter().all(|t| has_type(t))).cloned(),
+            rels.iter()
+                .filter(|r| r.types().iter().all(|t| has_type(t)))
+                .cloned(),
             |a, b| a.compare_to(b),
         );
 
@@ -74,7 +78,11 @@ impl AlloyModel {
         let mut hierarchy = HashMap::new();
         let univ = AlloyType::univ();
         for t in &all_types {
-            let sup = if is_cycle(map, t) { None } else { map.get(t).cloned() };
+            let sup = if is_cycle(map, t) {
+                None
+            } else {
+                map.get(t).cloned()
+            };
             let sup = match sup {
                 Some(s) if has_type(&s) => s,
                 _ => univ.clone(),
@@ -94,7 +102,12 @@ impl AlloyModel {
 
     /// Java `AlloyModel(types, sets, rels, old)`: reuses `old`'s nonempty set and hierarchy.
     // Java: AlloyModel(Collection, Collection, Collection, AlloyModel)
-    pub fn with_old(types: &[AlloyType], sets: &[AlloySet], rels: &[AlloyRelation], old: &AlloyModel) -> Self {
+    pub fn with_old(
+        types: &[AlloyType],
+        sets: &[AlloySet],
+        rels: &[AlloyRelation],
+        old: &AlloyModel,
+    ) -> Self {
         Self::new(types, sets, rels, old.nonempty.clone(), &old.hierarchy)
     }
 
@@ -104,7 +117,12 @@ impl AlloyModel {
         if ty.name() == "univ" {
             return None;
         }
-        Some(self.hierarchy.get(ty).cloned().unwrap_or_else(AlloyType::univ))
+        Some(
+            self.hierarchy
+                .get(ty)
+                .cloned()
+                .unwrap_or_else(AlloyType::univ),
+        )
     }
 
     /// Java `getTopmostSuperType`: `None` for `univ` or null input.
@@ -127,13 +145,21 @@ impl AlloyModel {
     /// Java `getSubTypes`: every type that is a proper subtype of `ty`, in sorted order.
     // Java: AlloyModel.getSubTypes
     pub fn get_sub_types(&self, ty: &AlloyType) -> Vec<AlloyType> {
-        self.types.iter().filter(|s| self.is_subtype(s, ty)).cloned().collect()
+        self.types
+            .iter()
+            .filter(|s| self.is_subtype(s, ty))
+            .cloned()
+            .collect()
     }
 
     /// Java `getDirectSubTypes`.
     // Java: AlloyModel.getDirectSubTypes
     pub fn get_direct_sub_types(&self, ty: &AlloyType) -> Vec<AlloyType> {
-        self.types.iter().filter(|s| self.is_direct_subtype(s, ty)).cloned().collect()
+        self.types
+            .iter()
+            .filter(|s| self.is_direct_subtype(s, ty))
+            .cloned()
+            .collect()
     }
 
     /// Java `isSubtype`: strict; `isSubtype(X, X)` is false.
@@ -198,7 +224,9 @@ impl AlloyModel {
     /// Java `hasRelation(name, types)`: `List.equals` on the column types.
     // Java: AlloyModel.hasRelation
     pub fn has_relation(&self, name: &str, types: &[AlloyType]) -> Option<&AlloyRelation> {
-        self.relations.iter().find(|r| r.name() == name && r.types() == types)
+        self.relations
+            .iter()
+            .find(|r| r.name() == name && r.types() == types)
     }
 
     // Java: AlloyModel.getTypes / getSets / getRelations / getNonEmpty
@@ -255,7 +283,11 @@ mod tests {
     #[test]
     fn subtypes() {
         let m = sample();
-        let subs: Vec<String> = m.get_sub_types(&ty("Animal")).iter().map(|t| t.name().to_string()).collect();
+        let subs: Vec<String> = m
+            .get_sub_types(&ty("Animal"))
+            .iter()
+            .map(|t| t.name().to_string())
+            .collect();
         assert_eq!(subs, ["Cat", "Dog"]);
         assert!(!m.is_subtype(&ty("Animal"), &ty("Animal")));
         assert!(m.is_equal_or_subtype(&ty("Animal"), &ty("Animal")));

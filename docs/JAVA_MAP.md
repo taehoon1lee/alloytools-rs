@@ -56,7 +56,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `VIZ/Alloy{Element,NodeElement,Type,Set,Relation,Atom,Tuple}.java` | ~900 | `src/element.rs` (Type, Atom), `src/relation.rs` (Element enum, Set, Relation), `src/tuple.rs` (Tuple), `src/util.rs` (`slash_comparator`) | G1.2a/b ported: AlloyType, AlloyAtom, AlloySet, AlloyRelation, AlloyTuple (compare/toString/project); theme-name branch pending (G1.6) |
 | `VIZ/AlloyModel.java` | 349 | `crates/alloy-viz/src/model.rs` | ported (G1.2c): sorted types/sets/relations (TreeSet dedup), hierarchy, subtype queries, lookups |
 | `VIZ/AlloyInstance.java` | 348 | `crates/alloy-viz/src/instance.rs` | ported (G1.2d): constructor filters, atom2sets/set2atoms/type2atoms/rel2tuples, accessors; `originalA4` not ported |
-| `CORE/translator/A4SolutionReader.java` (XML side) | 525 | `crates/alloy-viz/src/raw.rs` | partial (G1.3a): header, sigs/fields/skolems/tuples per state, Java validation; object side (G1.3b) pending |
+| `CORE/translator/A4SolutionReader.java` (object side: parseSig atom closure, field/skolem columns + tuple sets) | 525 | `crates/alloy-viz/src/solution.rs` | ported (G1.3b): `build_states` → per-state sigs (index-based parents, closure atoms), fields, skolems |
+| `CORE/translator/A4SolutionReader.java` (XML side) | 525 | `crates/alloy-viz/src/raw.rs` | partial (G1.3a): header, sigs/fields/skolems/tuples per state, Java validation; object side (G1.3b) in `solution.rs` |
 | `VIZ/StaticInstanceReader.java` | 549 | — | XML (one state) → AlloyInstance; level `model` |
 | `VIZ/AlloyProjection.java`, `StaticProjector.java` | 325 | — | projection over top-level types |
 | `VIZ/VizState.java` | 777 | — | theme state (`resetTheme` defaults, `MMap`/`MInt`/`MString` resolve via super types) |

@@ -107,12 +107,20 @@ impl AlloyAtom {
     // Java: AlloyAtom(AlloyType, int): originalName = type.getName() + "." + index
     pub fn new(ty: AlloyType, index: i32) -> Self {
         let original_name = format!("{}.{}", ty.name(), index);
-        AlloyAtom { original_name, ty, index }
+        AlloyAtom {
+            original_name,
+            ty,
+            index,
+        }
     }
 
     // Java: AlloyAtom(AlloyType, int, String)
     pub fn with_original_name(ty: AlloyType, index: i32, original_name: &str) -> Self {
-        AlloyAtom { original_name: original_name.to_string(), ty, index }
+        AlloyAtom {
+            original_name: original_name.to_string(),
+            ty,
+            index,
+        }
     }
 
     pub fn index(&self) -> i32 {
@@ -147,8 +155,16 @@ impl AlloyAtom {
         };
         let int = AlloyType::int();
         // Java: seq/Int is treated as Int so that Int and seq/Int atoms interleave by index
-        let at = if self.ty == AlloyType::seq_int() { &int } else { &self.ty };
-        let bt = if other.ty == AlloyType::seq_int() { &int } else { &other.ty };
+        let at = if self.ty == AlloyType::seq_int() {
+            &int
+        } else {
+            &self.ty
+        };
+        let bt = if other.ty == AlloyType::seq_int() {
+            &int
+        } else {
+            &other.ty
+        };
         if *at == int && *bt == int {
             return match self.index.cmp(&other.index) {
                 Ordering::Less => -1,
@@ -185,10 +201,22 @@ mod tests {
     #[test]
     fn atom_names_without_theme() {
         let s = AlloyType::new("House", false, false, false, false, false, false, false);
-        assert_eq!(AlloyAtom::new(s.clone(), 2).viz_name_no_theme(true), "House2");
-        assert_eq!(AlloyAtom::new(s.clone(), 2).viz_name_no_theme(false), "House");
-        assert_eq!(AlloyAtom::new(s.clone(), i32::MAX).viz_name_no_theme(true), "House");
-        assert_eq!(AlloyAtom::new(AlloyType::int(), 7).viz_name_no_theme(true), "7");
+        assert_eq!(
+            AlloyAtom::new(s.clone(), 2).viz_name_no_theme(true),
+            "House2"
+        );
+        assert_eq!(
+            AlloyAtom::new(s.clone(), 2).viz_name_no_theme(false),
+            "House"
+        );
+        assert_eq!(
+            AlloyAtom::new(s.clone(), i32::MAX).viz_name_no_theme(true),
+            "House"
+        );
+        assert_eq!(
+            AlloyAtom::new(AlloyType::int(), 7).viz_name_no_theme(true),
+            "7"
+        );
         assert_eq!(AlloyAtom::new(s, 0).original_name(), "House.0");
     }
 

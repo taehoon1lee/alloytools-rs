@@ -28,22 +28,33 @@ impl fmt::Display for SolutionError {
 impl std::error::Error for SolutionError {}
 
 fn io_err(msg: String) -> SolutionError {
-    SolutionError { kind: "IOException", msg }
+    SolutionError {
+        kind: "IOException",
+        msg,
+    }
 }
 
 fn syntax_err(msg: &str) -> SolutionError {
-    SolutionError { kind: "ErrorSyntax", msg: msg.to_string() }
+    SolutionError {
+        kind: "ErrorSyntax",
+        msg: msg.to_string(),
+    }
 }
 
 fn fatal_err(msg: String) -> SolutionError {
-    SolutionError { kind: "ErrorFatal", msg }
+    SolutionError {
+        kind: "ErrorFatal",
+        msg,
+    }
 }
 
 /// Java `Integer.parseInt` on an attribute; a failure is the `NumberFormatException` that
 /// `A4SolutionReader.read` wraps into `ErrorFatal("Fatal error occurred: ...")`.
 fn java_int(s: &str) -> Result<i32, SolutionError> {
     s.parse::<i32>().map_err(|_| {
-        fatal_err(format!("Fatal error occurred: java.lang.NumberFormatException: For input string: \"{s}\""))
+        fatal_err(format!(
+            "Fatal error occurred: java.lang.NumberFormatException: For input string: \"{s}\""
+        ))
     })
 }
 
@@ -127,10 +138,14 @@ pub struct RawSolution {
 pub fn read_solution(root: &XmlNode) -> Result<RawSolution, SolutionError> {
     // Java: if (!xml.is("alloy")) throw new ErrorSyntax(...)
     if !root.is("alloy") {
-        return Err(syntax_err("The XML file's root node must be <alloy> or <instance>."));
+        return Err(syntax_err(
+            "The XML file's root node must be <alloy> or <instance>.",
+        ));
     }
     let instances: Vec<&XmlNode> = root.children_of("instance").collect();
-    let first = *instances.first().ok_or_else(|| syntax_err("The XML file must contain an <instance> element."))?;
+    let first = *instances
+        .first()
+        .ok_or_else(|| syntax_err("The XML file must contain an <instance> element."))?;
 
     let bitwidth = java_int(first.get_attribute("bitwidth"))?;
     let maxseq = java_int(first.get_attribute("maxseq"))?;
@@ -143,7 +158,8 @@ pub fn read_solution(root: &XmlNode) -> Result<RawSolution, SolutionError> {
         ))
     })();
     // Java: try { parseInt x4 } catch (Exception) { throw new ErrorSyntax("Missing trace attributes."); }
-    let (mintrace, maxtrace, tracelength, looplength) = trace.ok_or_else(|| syntax_err("Missing trace attributes."))?;
+    let (mintrace, maxtrace, tracelength, looplength) =
+        trace.ok_or_else(|| syntax_err("Missing trace attributes."))?;
 
     let header = RawHeader {
         command: first.get_attribute("command").to_string(),
@@ -184,7 +200,12 @@ pub fn read_solution(root: &XmlNode) -> Result<RawSolution, SolutionError> {
     for inst in &instances {
         states.push(parse_state(inst)?);
     }
-    Ok(RawSolution { header, states, atoms, strings })
+    Ok(RawSolution {
+        header,
+        states,
+        atoms,
+        strings,
+    })
 }
 
 fn yes(node: &XmlNode, attr: &str) -> bool {
@@ -240,14 +261,26 @@ fn raw_sig(node: &XmlNode) -> RawSig {
         is_exact: yes(node, "exact"),
         is_var: yes(node, "var"),
         parent_id: node.get_attribute("parentID").to_string(),
-        parents: node.children_of("type").map(|t| t.get_attribute("ID").to_string()).collect(),
-        atoms: node.children_of("atom").map(|a| a.get_attribute("label").to_string()).collect(),
+        parents: node
+            .children_of("type")
+            .map(|t| t.get_attribute("ID").to_string())
+            .collect(),
+        atoms: node
+            .children_of("atom")
+            .map(|a| a.get_attribute("label").to_string())
+            .collect(),
     }
 }
 
 /// Java `A4SolutionReader.parseSig` validation (the object creation is left out).
-fn validate_sig(nmap: &HashMap<String, &XmlNode>, id: &str, depth: usize) -> Result<(), SolutionError> {
-    let node = *nmap.get(id).ok_or_else(|| io_err(format!("Unknown SigID {id} encountered.")))?;
+fn validate_sig(
+    nmap: &HashMap<String, &XmlNode>,
+    id: &str,
+    depth: usize,
+) -> Result<(), SolutionError> {
+    let node = *nmap
+        .get(id)
+        .ok_or_else(|| io_err(format!("Unknown SigID {id} encountered.")))?;
     if !node.is("sig") {
         return Err(io_err(format!("ID {id} is not a sig.")));
     }
@@ -259,7 +292,9 @@ fn validate_sig(nmap: &HashMap<String, &XmlNode>, id: &str, depth: usize) -> Res
         };
     }
     if depth > nmap.len() {
-        return Err(io_err(format!("Sig {label} (id={id}) is in a cyclic inheritance relationship.")));
+        return Err(io_err(format!(
+            "Sig {label} (id={id}) is in a cyclic inheritance relationship."
+        )));
     }
     let subset_parents: Vec<&XmlNode> = node.children_of("type").collect();
     if !subset_parents.is_empty() {
@@ -269,9 +304,13 @@ fn validate_sig(nmap: &HashMap<String, &XmlNode>, id: &str, depth: usize) -> Res
     } else {
         let parent_id = node.get_attribute("parentID");
         validate_sig(nmap, parent_id, depth + 1)?;
-        let parent = *nmap.get(parent_id).ok_or_else(|| io_err(format!("Unknown SigID {parent_id} encountered.")))?;
+        let parent = *nmap
+            .get(parent_id)
+            .ok_or_else(|| io_err(format!("Unknown SigID {parent_id} encountered.")))?;
         if parent.children_of("type").next().is_some() {
-            return Err(io_err(format!("Parent of sig {label} (id={id}) must not be a subset sig.")));
+            return Err(io_err(format!(
+                "Parent of sig {label} (id={id}) must not be a subset sig."
+            )));
         }
     }
     Ok(())
@@ -279,7 +318,10 @@ fn validate_sig(nmap: &HashMap<String, &XmlNode>, id: &str, depth: usize) -> Res
 
 /// Java `A4SolutionReader.parseType` for one `<types>` node: its `<type>` children, each validated as a sig.
 /// Returns the product (sig ids in order).
-fn parse_types(nmap: &HashMap<String, &XmlNode>, types: &XmlNode) -> Result<Vec<String>, SolutionError> {
+fn parse_types(
+    nmap: &HashMap<String, &XmlNode>,
+    types: &XmlNode,
+) -> Result<Vec<String>, SolutionError> {
     let mut product = Vec::new();
     for t in types.children_of("type") {
         let id = t.get_attribute("ID");
@@ -297,19 +339,28 @@ fn parse_tuples(node: &XmlNode, arity: usize) -> Result<Vec<Vec<String>>, Soluti
     const EXPECT: &str = "Expecting: <tuple> <atom label=\"..\"/> .. </tuple>";
     let mut out = Vec::new();
     for tuple in node.children_of("tuple") {
-        let atoms: Vec<String> = tuple.children_of("atom").map(|a| a.get_attribute("label").to_string()).collect();
+        let atoms: Vec<String> = tuple
+            .children_of("atom")
+            .map(|a| a.get_attribute("label").to_string())
+            .collect();
         if atoms.is_empty() {
             return Err(fatal_err(EXPECT.to_string()));
         }
         if atoms.len() != arity {
-            return Err(fatal_err(format!("Expecting: tuple of arity {arity} but got tuple of arity {}", atoms.len())));
+            return Err(fatal_err(format!(
+                "Expecting: tuple of arity {arity} but got tuple of arity {}",
+                atoms.len()
+            )));
         }
         out.push(atoms);
     }
     Ok(out)
 }
 
-fn parse_field(nmap: &HashMap<String, &XmlNode>, node: &XmlNode) -> Result<RawRelation, SolutionError> {
+fn parse_field(
+    nmap: &HashMap<String, &XmlNode>,
+    node: &XmlNode,
+) -> Result<RawRelation, SolutionError> {
     let id = node.get_attribute("ID");
     let label = node.get_attribute("label");
     let mut types: Vec<Vec<String>> = Vec::new();
@@ -340,7 +391,10 @@ fn parse_field(nmap: &HashMap<String, &XmlNode>, node: &XmlNode) -> Result<RawRe
     })
 }
 
-fn parse_skolem(nmap: &HashMap<String, &XmlNode>, node: &XmlNode) -> Result<RawRelation, SolutionError> {
+fn parse_skolem(
+    nmap: &HashMap<String, &XmlNode>,
+    node: &XmlNode,
+) -> Result<RawRelation, SolutionError> {
     let id = node.get_attribute("ID");
     let label = node.get_attribute("label");
     let mut types: Vec<Vec<String>> = Vec::new();
@@ -398,28 +452,48 @@ mod tests {
         assert_eq!(st.fields.len(), 1);
         assert_eq!(st.fields[0].arity, 2);
         assert_eq!(st.fields[0].parent_id.as_deref(), Some("5"));
-        assert_eq!(st.fields[0].types, vec![vec!["5".to_string(), "8".to_string()]]);
+        assert_eq!(
+            st.fields[0].types,
+            vec![vec!["5".to_string(), "8".to_string()]]
+        );
         assert_eq!(st.fields[0].tuples.len(), 1);
         // bitwidth 4 gives the ints -8..=7 as atoms
-        assert!(sol.atoms.contains("-8") && sol.atoms.contains("7") && sol.atoms.contains("Addr$1"));
+        assert!(
+            sol.atoms.contains("-8") && sol.atoms.contains("7") && sol.atoms.contains("Addr$1")
+        );
         assert!(!sol.atoms.contains("8"));
     }
 
     #[test]
     fn rejects_bad_roots_and_attributes() {
         assert_eq!(parse("<foo/>").unwrap_err().kind, "ErrorSyntax");
-        assert_eq!(parse("<alloy/>").unwrap_err().msg, "The XML file must contain an <instance> element.");
+        assert_eq!(
+            parse("<alloy/>").unwrap_err().msg,
+            "The XML file must contain an <instance> element."
+        );
         let no_trace = SAMPLE.replace("tracelength=\"1\" ", "");
-        assert_eq!(parse(&no_trace).unwrap_err().msg, "Missing trace attributes.");
+        assert_eq!(
+            parse(&no_trace).unwrap_err().msg,
+            "Missing trace attributes."
+        );
     }
 
     #[test]
     fn rejects_unknown_sig_and_arity_mismatch() {
         let bad_parent = SAMPLE.replace("ID=\"4\" parentID=\"5\"", "ID=\"4\" parentID=\"99\"");
-        assert_eq!(parse(&bad_parent).unwrap_err().msg, "Unknown SigID 99 encountered.");
-        let bad_tuple = SAMPLE.replace("<atom label=\"Alias$0\"/> <atom label=\"Addr$1\"/>", "<atom label=\"Alias$0\"/>");
+        assert_eq!(
+            parse(&bad_parent).unwrap_err().msg,
+            "Unknown SigID 99 encountered."
+        );
+        let bad_tuple = SAMPLE.replace(
+            "<atom label=\"Alias$0\"/> <atom label=\"Addr$1\"/>",
+            "<atom label=\"Alias$0\"/>",
+        );
         let e = parse(&bad_tuple).unwrap_err();
         assert_eq!(e.kind, "ErrorFatal");
-        assert_eq!(e.msg, "Expecting: tuple of arity 2 but got tuple of arity 1");
+        assert_eq!(
+            e.msg,
+            "Expecting: tuple of arity 2 but got tuple of arity 1"
+        );
     }
 }

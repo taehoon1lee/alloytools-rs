@@ -202,7 +202,9 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       (`Sig/Field/Func/Assert.labelPos`, `Macro.namePos`) rename needs. Expected ranges: the `symbols` and
       `commands` steps of `harness/golden_lsp` via `check_lsp.py --id <session> --verbose`; unit-test a few in
       alloy-core. The CLI gate must stay green (Pos equality must not change error output).
-- [ ] G5.4c `getCompModuleForFileUri` + `documentSymbol` + `codeLens` + `documentLink` + `ListAlloyCommands`.
+- [ ] G5.4c-1 (2026-12-02) `documentSymbol` (root module only): `symbols.rs` = `moduleSymbols` (commands, sigs, fields, funcs, asserts, macros); parser: `Command.start` (label), `Command.end` without `expect`, `SigDecl.end` after the appended fact. symbols 0 -> 129/199 full run. Left: `Univ`/`Default` implicit sigs, `integer` (Java null: resolution-mode-2 error), opened modules, cache + diagnostics side effects.
+- [ ] G5.4c-2 `codeLens` + `documentLink` + `ListAlloyCommands` (`getCommands`, `ExecuteAlloyCommand` args, `alloy/commandsListResult`).
+- [ ] G5.4c-0 original spec: `getCompModuleForFileUri` cache + diagnostics on error + `documentSymbol` + `codeLens` + `documentLink` + `ListAlloyCommands`.
       Port the cache (`cachedCompModuleForFileUri[_Uri]`, kept even when a parse fails), the diagnostics it
       publishes on an error and the clear-after-syntax-error (`latestFileUrisWithSyntaxError`), `moduleSymbols`
       (order: commands, sigs, fields, funcs, assertions, macros; `SymbolKind` per sig/func kind; `Util.tailThis`),

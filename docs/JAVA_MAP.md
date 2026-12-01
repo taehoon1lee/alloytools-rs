@@ -82,8 +82,10 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Field.pos` (name .. type), `Field.labelPos` | `Decl.name_spans`, `Decl.end` (`parser.rs` `decl`) |
 | `Func.pos` (`pred`/`fun` .. `}`), `Func.labelPos` | `Func.name_span`, `Func.end` (`parser.rs` `func`) |
 | `Assert.pos` / `labelPos`, `Macro.pos` / `namePos` | `Assert.name_span/end`, `Macro.name_span/end` (`parser.rs` `assert`, `macro_decl`) |
-| `Command.pos`, `Command.commandKeyword.pos` | `Command.end`, `Command.keyword_span` (`parser.rs` `command`) |
+| `Command.pos` (label or keyword .. scopes, no `expect`), `Command.commandKeyword.pos` | `Command.start`, `Command.end`, `Command.keyword_span` (`parser.rs` `command`) |
 | LSP server (`AlloyTextDocumentService`) | `alloy-lsp/src/server.rs` (framing `rpc.rs`, URIs `uri.rs`) |
+| `AlloyTextDocumentService.moduleSymbols` + `Lsp4jUtil.newSymbolInformation` + `posToLocation` | `alloy-lsp/src/symbols.rs` `module_symbols` (root module only) |
+| `AlloyTextDocumentService.documentSymbol` (`getCompModuleForFileUri` without cache) | `alloy-lsp/src/server.rs` `document_symbol`, `parse_uri` |
 
 ## Where things actually live now (2026-11-24)
 | Java | Rust |

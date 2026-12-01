@@ -9,6 +9,7 @@
 
 pub mod rpc;
 pub mod server;
+pub mod symbols;
 pub mod uri;
 
 pub use server::{serve_stdio, Server};

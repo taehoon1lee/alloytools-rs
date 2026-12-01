@@ -386,3 +386,13 @@
 - G4.1e (`sema.rs`): Java `Func.label` is `fullname` = `(path.isEmpty() ? "this/" : path + "/") + name` (CompModule.java:1682), the same
   rule as sigs. The XML macro label is `$` + that. Unroll cases (pastDepth > 0) are the only XML-gate failures left.
 - G4.1d-b3 (2026-12-01): `gui_macro_tuples` must evaluate each macro with the GUI `unrolls` horizon (`eval_expr_horizon`), not `eval_expr_unrolled` (which uses the call's own past depth 0 and fails at states >= k). Extra XML states are appended to `XmlData::states` by `lib.rs`. Unroll cases now match Java (XML gate 215/215).
+- documentSymbol (G5.4c-1): Java `Pos` is 1-based, LSP 0-based: start = line-1/col-1, end = end_col-1 (exclusive).
+  Ranges (verified on goldens): sig = its name .. closing brace (after the appended fact block); each name of `sig A, B`
+  starts at its own name; field decl `f, g: T` gives ALL its fields the first name's start .. end of T; command = label
+  (if any) else keyword .. end of scopes (`expect N` NOT included); assert = label or `assert` keyword .. `}`;
+  pred/fun/macro = keyword .. `}`. Kinds: sig Class 5 (one/lone sig -> Object 19), field 8, pred Boolean 17, fun 12,
+  assert 7, macro 9, command 24. `this/` is stripped from names (Util.tailThis).
+- Still unexplained: Java adds a `Univ` class symbol at 0:0-0:1 (uri = directory) for models using `univ`
+  (appendixA/tree, closure, spanning...) and `Default`/`$$Default` for some models (addressBook2, barbers); not ported.
+- `models/utilities/types/integer` documentSymbol is null in Java (its parse fails under resolution mode 2: diagnostics
+  at 96:43); the Rust parse succeeds -> needs mode 2 (see the resolution note above).

@@ -60,8 +60,8 @@ impl Server {
                 self.shutdown = true;
                 Ok(Value::Null)
             }
-            // TODO(G5.4b) moduleSymbols(getCompModuleForFileUri(uri))
-            "textDocument/documentSymbol" => Ok(Value::Null),
+            // Java: documentSymbol -> moduleSymbols(getCompModuleForFileUri(uri)); any failure answers null
+            "textDocument/documentSymbol" => Ok(self.document_symbol(params)),
             // TODO(G5.4b) getCommands(uri) -> CodeLens / DocumentLink; ListAlloyCommands -> alloy/commandsListResult
             "textDocument/codeLens" => Ok(json!([])),
             "textDocument/documentLink" => Ok(json!([])),
@@ -117,6 +117,28 @@ impl Server {
             _ => {}
         }
         Flow::Continue
+    }
+
+    /// `getCompModuleForFileUri` (without its cache and diagnostics yet): parse the open text, or the file on
+    /// disk when the editor does not have it open; `None` where Java's call throws.
+    fn parse_uri(&self, uri: &str) -> Option<alloy_core::World> {
+        let path = uri_to_path(uri)?;
+        let text = match self.file_contents.get(uri) {
+            Some(t) => t.clone(),
+            None => std::fs::read_to_string(&path).ok()?,
+        };
+        alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text).ok()
+    }
+
+    /// Java: `AlloyTextDocumentService.documentSymbol`.
+    fn document_symbol(&self, params: &Value) -> Value {
+        let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) else {
+            return Value::Null;
+        };
+        match self.parse_uri(uri) {
+            Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri)),
+            None => Value::Null,
+        }
     }
 
     /// Java: `AlloyLanguageServer.initialize`.

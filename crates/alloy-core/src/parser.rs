@@ -923,8 +923,11 @@ impl Parser {
             let Tok::Id(label) = self.peek().clone() else {
                 unreachable!("checked above")
             };
+            let label_loc = self.loc();
             self.bump_n(2);
-            Paragraph::Command(self.command(Some(label))?)
+            let mut cmd = self.command(Some(label))?;
+            cmd.start = label_loc;
+            Paragraph::Command(cmd)
         } else {
             match self.peek() {
                 Tok::Open => Paragraph::Open(self.open(is_private)?),
@@ -1021,6 +1024,8 @@ impl Parser {
             }
         };
         let scopes = self.scope()?;
+        // Java `CompModule.addCommand` merges the keyword, name/block and scope positions, not `expect`.
+        let end = self.prev_end();
         let expect = if self.eat(&Tok::Expect) {
             Some(self.number()?)
         } else {
@@ -1031,9 +1036,9 @@ impl Parser {
                 "follow-up commands (`cmd => cmd`) are not parsed yet",
             ));
         }
-        let end = self.prev_end();
         Ok(Command {
             loc,
+            start: loc,
             keyword_span,
             end,
             label,
@@ -1450,12 +1455,12 @@ impl Parser {
         self.expect(&Tok::LBrace)?;
         let fields = self.decl_list(&Tok::RBrace)?;
         self.expect(&Tok::RBrace)?;
-        let end = self.prev_end();
         let appended_fact = if *self.peek() == Tok::LBrace {
             Some(self.super_block()?)
         } else {
             None
         };
+        let end = self.prev_end();
         Ok(SigDecl {
             loc,
             name_spans,

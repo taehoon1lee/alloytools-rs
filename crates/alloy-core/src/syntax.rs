@@ -93,7 +93,7 @@ pub struct SigDecl {
     pub loc: Loc,
     /// Java `Sig.labelPos` of each name in `names` (same order).
     pub name_spans: Vec<Span>,
-    /// End of the closing `}` of the field block (Java `Sig.pos` = name .. closing brace).
+    /// End of the appended fact block, or of the field block's `}` (Java `Sig.pos` = name .. closing brace).
     pub end: Loc,
     pub quals: SigQuals,
     /// `sig A, B` declares several sigs sharing one body.
@@ -223,8 +223,11 @@ pub struct Steps {
 pub struct Command {
     pub loc: Loc,
     /// Java `Command.commandKeyword.pos`: the `run` / `check` keyword.
+    /// Start of Java `Command.pos`: the label of `label: run ...` when there is one, else the keyword.
+    pub start: Loc,
     pub keyword_span: Span,
     /// End of the whole command (Java `Command.pos`, keyword .. last token).
+    /// End of the name/block and scopes (Java `Command.pos`; `expect N` is not included).
     pub end: Loc,
     /// Label: `L: run ...` (the `ID : RUN` rewrite of `CompFilter`) or `run L foo` / `run L { }`.
     pub label: Option<String>,

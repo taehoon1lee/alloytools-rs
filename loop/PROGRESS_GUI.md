@@ -391,3 +391,8 @@ Next: G5.2b and G5.3 are environment-builder tasks; loop candidates left are G5.
 `Token.end_line/end_col` (exclusive, set after each lexed token); `Span{start,end}`; `SigDecl`/`Decl` get `name_spans` + `end`, `Func`/`Macro` `name_span` + `end`, `Assert` `name_span` (opt) + `end`, `Command` `keyword_span` + `end`. Rust `loc` unchanged (CLI error positions). 2 unit tests `spans_*` check addressBook1-style ranges.
 Score: lsp init 199/199 | symbols 0/199 | commands 0/597 | diagnostics 0/1933 | hover 1345/4444 (lsp gate exit 0, no regressions; numbers unchanged, no update-best needed). CLI gate exit 0; viz gate exit 0; XML gate exit 0; cargo test green.
 Next: G5.4c `getCompModuleForFileUri` + documentSymbol + codeLens + commands (needs resolution mode 2 in alloy-core first if a session needs it).
+
+## 2026-12-02 G5.4c-1 — documentSymbol (alloy-lsp symbols.rs, parser.rs)
+`textDocument/documentSymbol` = `moduleSymbols` of the root module (commands, sigs, fields, funcs, asserts, macros; Java order and kinds). Parser: `Command.start` (label), `Command.end` excludes `expect`, `SigDecl.end` includes the appended fact. Unit test `symbols_order_kinds_and_ranges`.
+Score: symbols 129/199 full (was 0); quick 15/20. LSP gate exit 0 (no regressions); CLI gate exit 0; viz gate exit 0; XML gate 215/215; cargo test green (one pre-existing unused-Result warning in alloy-viz/relayout.rs:266).
+Next: G5.4c-2 codeLens + documentLink + ListAlloyCommands (commands category); then the `Univ`/`Default` implicit sigs in symbols.

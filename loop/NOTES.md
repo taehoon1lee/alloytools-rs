@@ -168,6 +168,9 @@
   (`VizTheme::put_set_label`, keyed by AlloySet), NOT in the type-name label map. `skolemColour` changes set labels, which
   fixed the `($show_b)` vs `(b)` cases.
 
+- G3.4b-3a (`label.rs`): `Curve.makeline` puts the control points at 0.3/0.6, so a straight edge is NOT linear in t: x(0.5)=46.25 for (0,0)-(100,0).
+  Expected values in unit tests must come from that bend, not from the geometry. `relayout_edges(int)` has no caller in Java's `layout()` (interactive only).
+
 - G2.3c (`static_graph.rs`): Java builds `attribs` in `createNode` (set labels, `(Set1, Set2)`) and `edgesAsAttribute`; the merge
   happens after ALL nodes exist and only drops empty strings (`addLabel`). Open (magic/thm cases): set labels show as `($show_b)`
   in Rust where Java prints `(b)`, so `AlloySet` names/labels for magic sets differ (G1.7b / set `label` theme entries).

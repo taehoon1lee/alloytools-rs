@@ -233,3 +233,8 @@ Next: G3.4b-2b edge reset + checkUpper/LowerCollision (Graph.java:606-688, 919-9
 `reset_path` = `GraphEdge.resetPath` (straight/fan-out parallel edges, self loops with label box); `check_upper_collision` / `check_lower_collision` with the layer loop in `relayout_edges_collide`. 4 unit tests. Java's `right = left` quirk in both checks is mirrored.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
 Next: G3.4b-3 `relayout_edges(int i)` (Graph.java:942-1027).
+
+## 2026-12-01 G3.4b-3a — repositionLabel (`label.rs`)
+`reposition_label` = `GraphEdge.repositionLabel`: dummy-node walk via `ins[0]`/`outs[0]`, `Curve.join`, t-search from 0.5 in 0.05 steps, `failed` fallback at t>=1. 3 unit tests.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; no output change yet).
+Next: G3.4b-3b `layout_arrowHead` needs `GraphNode.contains` (Polygon first, then the Path winding test).

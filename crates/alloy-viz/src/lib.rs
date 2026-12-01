@@ -14,6 +14,7 @@ pub mod layout;
 pub mod element;
 pub mod instance;
 pub mod instance_reader;
+pub mod label;
 pub mod magic;
 pub mod meta_reader;
 pub mod model;

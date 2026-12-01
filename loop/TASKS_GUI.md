@@ -87,7 +87,9 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G3.4b-1 (2026-12-01) `GR/AvailableSpace.java` = `avail.rs` (ok/add/clear, inclusive-edge tests). 3 unit tests.
 - [x] G3.4b-2a (2026-12-01) `relayout.rs`: `free` + `rect_intersects_line` (Line2D/Rectangle2D) + straighten branch of `relayout_edges` (virtual-node moves, chain moves, per-layer sort + bunching). Not wired (no output change). 3 unit tests.
 - [x] G3.4b-2b (2026-12-01) `edgepath.rs`: `GraphEdge.path` (`reset_path`, self loops incl. label box), `check_upper/lower_collision` (Java's `right = left` quirk kept), `relayout_edges_collide` = reset + layer loop. 4 unit tests (hand-traced). Not yet called from a `layout()` driver: the Rust `layout()` (Graph.java:707) does not exist yet, so the wiring waits for G3.6; `relayout_edges(true)` = `relayout_straighten()` then `relayout_edges_collide()`.
-- [ ] G3.4b-3 `Graph.relayout_edges(int i)` (Graph.java:942-1027): re-layout edges to/from layer i after horizontal moves.
+- [x] G3.4b-3a (2026-12-01) `label.rs` = `GraphEdge.repositionLabel` (GraphEdge.java:385): label box beside the curve, `AvailableSpace` search, dummy-node walk. 3 unit tests (values from Java's makeline, x(0.5)=46.25 on a straight edge).
+- [ ] G3.4b-3b `GraphEdge.layout_arrowHead` (GraphEdge.java:429) = chop start/end at the node outline. Needs `GraphNode.contains` (GraphNode.java:460): `Outline::Points` = java.awt.Polygon.contains (even-odd, bbox test); `Outline::Path` (ELLIPSE/EGG GeneralPath) needs the cubic winding test, so split again if that is not a one-step port.
+- [ ] G3.4b-3c `Graph.relayout_edges(int i)` (Graph.java:942-976): reset self loops and layer i±1 edges, collision passes, then arrowheads + `reposition_label` for every edge. Depends on G3.4b-3a/3b. Only interactive re-layout calls it, so it has no output effect in `layout()`.
 - [ ] G3.4c `Graph.recalcBound(boolean)` (Graph.java:775) and the arrow/label-box parts of `GraphEdge` needed by `layout()` (Graph.java:707-769).
 - [ ] G3.5 `Graph.toString()` DOT export (`GraphNode.toString`, `GraphEdge.toString`, `esc`).
 - [ ] G3.6 Make every case pass the `layout` level.

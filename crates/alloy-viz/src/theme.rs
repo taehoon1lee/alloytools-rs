@@ -316,6 +316,41 @@ impl VizTheme {
         self.node_color_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotColor::White)
     }
 
+    /// Java `VizState.applyDefaultVar()`: a var type or var set is dashed unless its style is set
+    /// (a var type whose supertype is var or styled inherits instead). Run on the copy that
+    /// `produceGraph` draws from (Java `new VizState(old)` calls it), never on the saved theme.
+    // Java: VizState.applyDefaultVar
+    pub fn apply_default_var(&mut self) {
+        let model = self.current.clone();
+        for ty in model.types() {
+            let key = type_key(ty);
+            if self.node_style_map.get(Some(&key)).is_none() && ty.is_var {
+                let sup = model.get_super_type(ty);
+                let sup_var = sup.as_ref().is_some_and(|s| s.is_var);
+                let sup_styled = sup.as_ref().is_some_and(|s| self.node_style_map.get(Some(&type_key(s))).is_some());
+                if !(sup_var || sup_styled) {
+                    self.node_style_map.put(Some(key), Some(DotStyle::Dashed));
+                }
+            }
+        }
+        for rel in model.relations() {
+            let key = rel_key(rel);
+            if self.edge_style_map.get(Some(&key)).is_none() && rel.is_var {
+                self.edge_style_map.put(Some(key), Some(DotStyle::Dashed));
+            }
+        }
+        for set in model.sets() {
+            let key = AlloyElement::Set(set.clone());
+            let ty_key = type_key(set.ty());
+            if self.node_style_map.get(Some(&key)).is_none() && set.is_var {
+                let ty = set.ty();
+                if !(ty.is_var || self.node_style_map.get(Some(&ty_key)).is_some()) {
+                    self.node_style_map.put(Some(key), Some(DotStyle::Dashed));
+                }
+            }
+        }
+    }
+
     /// Java `VizState.nodeStyle(AlloyAtom, AlloyInstance)`; same walk as `node_color_for`.
     // Java: VizState.nodeStyle
     pub fn node_style_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotStyle {

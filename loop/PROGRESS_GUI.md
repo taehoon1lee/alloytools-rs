@@ -178,3 +178,8 @@ Next: G2.3d-c2 (`<node color>` set colours in thm, "every atom hidden" node, thm
 Java `Graph.legends` is a TreeMap keyed by the AlloyRelation; Rust sorted by the `toString()` string, which mis-ordered 62+ legends. Legend keys are now `AlloyRelation` with Ord = `compareTo`; JSON key stays `toString()`.
 Score: model 789/789 | graph 582/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3d-c2 (`every atom hidden` node graph.nodes length, DASHED temporal style, thm labels `(...)`/`prefixes:`).
+
+## 2026-12-01 G2.3d-c2a — "every atom hidden" node + applyDefaultVar (`static_graph.rs`, `theme.rs`, `viz_cmd.rs`)
+6.2.0 jar `produceGraph`: empty `graph.nodes` adds one node (uuid "", two labels, white, SOLID, BOX). `VizTheme::apply_default_var` (Java `VizState.applyDefaultVar`, run by the `new VizState(view)` copy in produceGraph) dashes var types/sets/relations.
+Score: model 789/789 | graph 642/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green). Default graph 225/225.
+Next: G2.3d-c2b (thm node colours and uuid order, thm label `prefixes:`, magic edge colour/label/endpoints).

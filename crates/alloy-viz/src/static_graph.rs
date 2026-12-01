@@ -262,6 +262,11 @@ impl<'a> StaticGraphMaker<'a> {
                 self.graph.add_legend(rel, rel.name(), None);
             }
         }
+        // Java: StaticGraphMaker.produceGraph (6.2.0 jar): no node at all -> one BOX node with the
+        // "every atom is hidden" text (uuid "", white, SOLID). Only the jar's text, not the master source's.
+        if self.graph.nodes.is_empty() {
+            self.graph.add_node("", &["Due to your theme settings, every atom is hidden.", "Please click Theme and adjust your settings."]);
+        }
     }
 
     /// Java `edgesAsAttribute`: each visible tuple of an `attribute` relation adds a line `label: B->C, D`

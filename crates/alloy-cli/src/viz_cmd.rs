@@ -132,7 +132,10 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     out.sections.insert("model".into(), model_section(&inst, &theme, &projected, &proj, &pinst));
     // Java: VizGraphPanel -> StaticGraphMaker.produceGraph on the projected instance; the font
     // size is the default 12, so default_scale = 12 / 12.0 = 1.0.
-    let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&theme, &pinst, 1.0);
+    // Java: produceGraph's `new VizState(view)` copy, whose constructor runs applyDefaultVar
+    let mut gtheme = theme.clone();
+    gtheme.apply_default_var();
+    let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&gtheme, &pinst, 1.0);
     maker.produce();
     out.sections.insert("graph".into(), graph_section(&maker.into_graph()));
     out

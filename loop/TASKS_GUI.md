@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 582/789, layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1–G2.3b done; graph section wired)
+## STATUS (2026-12-01) — model 789/789 (default 225/225, thm 126/126, proj 213/213, magic 225/225), graph 642/789 (default 225/225), layout 0/789 (G1.1–G1.8 done; G1.6b, G1.7b open; G2.1–G2.3b done; graph section wired)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -70,7 +70,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3d-b (2026-12-01) magic node shape (`MagicColor.nodeShape`, families, `assignNodeShape`) and `skolemColour` (BOLD style, label after last `_`, set labels in `VizTheme::put_set_label`). Graph level 436/789.
   - [x] G2.3d-c1 (2026-12-01) `<view nodetheme/edgetheme>` parsed into the node/edge palettes (`theme.rs::parse_view`).
   - [x] G2.3d-c0 (2026-12-01) legend map keyed by `AlloyRelation` (Java `compareTo` order, `AlloyRelation: Ord`); graph level default 138→214/225, viz graph 582/789.
-  - [ ] G2.3d-c2 6.2.0 "every atom is hidden" node, `<node color>` set colours in thm (firewire node order), thm node uuid order (hotel `Desk` vs `Card0`).
+  - [x] G2.3d-c2a (2026-12-01) 6.2.0 "every atom is hidden" node (`static_graph.rs::produce`) + `VizTheme::apply_default_var` (dashed var types/sets/relations, run on the copy in `viz_cmd`). Default graph 225/225.
+  - [ ] G2.3d-c2b thm/magic graph gaps: `<node color>` set colours in thm (firewire node order), thm node uuid order (hotel `Desk` vs `Card0`), thm labels `prefixes:`/`($show_a)`, magic edge colour `#d6d6d6`, edge label `adjs`, edge `a` endpoints (file_system magic).
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
 - [ ] G2.4 Make every case pass the `graph` level.
 

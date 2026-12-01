@@ -72,7 +72,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
   - [x] G2.3d-c0 (2026-12-01) legend map keyed by `AlloyRelation` (Java `compareTo` order, `AlloyRelation: Ord`); graph level default 138→214/225, viz graph 582/789.
   - [x] G2.3d-c2a (2026-12-01) 6.2.0 "every atom is hidden" node (`static_graph.rs::produce`) + `VizTheme::apply_default_var` (dashed var types/sets/relations, run on the copy in `viz_cmd`). Default graph 225/225.
   - [x] G2.3d-c2b (2026-12-01) thm graph parity: `<node>`/`<edge>` attributes and `<set>`/`<relation>` children parsed (`theme.rs`). thm graph 126/126, default 225/225, proj 213/213.
-  - [ ] G2.3d-c2c magic graph gaps (graph 171/225): magic edge colour `#d6d6d6` (21), node labels length `ringlead` (11), edge label `adjs` where Java is empty (10), node uuid order `Id0` vs `Send` (8), edge `a` endpoints `file_system` (2), `($events, $last)` vs `$prev: Send` labels (2).
+  - [x] G2.3d-c2c-a (2026-12-01) `MagicLayout.spine` (`magic.rs`): non-spine relations grey `#d6d6d6`, spines inherit, `parent` layoutBack. Magic graph 194/225.
+  - [ ] G2.3d-c2c-b magic graph gaps (magic graph 194/225): node labels length `ringlead` (11), edge label `adjs` where Java is empty (10, likely `MagicLayout.edgeLabels`), node uuid order `Id0` vs `Send` (8), edge `a` endpoints `file_system` (2), `($events, $last)` vs `$prev: Send` labels (2).
   Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
 - [ ] G2.4 Make every case pass the `graph` level.
 

@@ -188,3 +188,8 @@ Next: G2.3d-c2b (thm node colours and uuid order, thm label `prefixes:`, magic e
 `parse_view` now handles `<node>`/`<edge>` attributes for default, type, set and relation targets (visible, hideunconnected, showlabel/showinattr, numberatoms, style, color, shape, label, weight, attribute, merge, layout) plus `<set>`/`<relation>` lookups in the projected model (Java `parseAlloySet`/`parseAlloyRelation`). Fixes thm shape/colour/label/node-order failures.
 Score: model 789/789 | graph 735/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G2.3d-c2c magic graph gaps (edge colour #d6d6d6, edge label adjs, node labels/uuid order in magic).
+
+## 2026-12-01 G2.3d-c2c-a — MagicLayout.spine (`magic.rs`)
+`identify_enumeration_types` now returns the list; `spine` greys non-spine relations (`edgeColor GRAY`), spines inherit the default colour, binary `parent` relations get `layoutBack`. Fixes 21 magic `#d6d6d6` edge colours.
+Score: model 789/789 | graph 758/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G2.3d-c2c-b (magic node label length `ringlead`, edge label `adjs` = MagicLayout.edgeLabels, node uuid order).

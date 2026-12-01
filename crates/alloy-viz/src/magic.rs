@@ -3,15 +3,15 @@
 //! "user types", and the type labels (which name the atoms). `nodeShape`, `nodeColour` and `skolemColour`
 //! (set labels and styles) are ported too.
 //!
-//! Not ported yet (graph level, TASKS_GUI.md G1.7b): `spine`, `attributes`, `edgeLabels` (relation labels
-//! and edge visibility), and the set entries of `nodeVisible`. None of them reach the `model` section.
+//! `spine` (edge colours, `layoutBack`) is ported too. Not ported yet (TASKS_GUI.md G1.7b): `attributes`,
+//! `edgeLabels` (relation labels and edge visibility), and the set entries of `nodeVisible`. None of them reach the `model` section.
 //! Java swallows errors from `MagicLayout`/`MagicColor` in `VizOracle`/`VizGUI`; none of the steps below
 //! can throw, so they are applied unconditionally here.
 
 use crate::dot::{DotColor, DotPalette, DotShape, DotStyle};
 use crate::element::AlloyType;
 use crate::model::AlloyModel;
-use crate::relation::{AlloyElement, AlloySet};
+use crate::relation::{AlloyElement, AlloyRelation, AlloySet};
 use crate::theme::{type_key, VizTheme};
 
 /// Java `MagicColor.families`: the shape families, in Java's list order.
@@ -40,9 +40,10 @@ fn has_likely_projection_type_name(n: &str) -> bool {
 /// `original` is the unprojected model (`VizState.originalInstance.model`).
 // Java: MagicLayout.magic + MagicColor.magic (model-level steps)
 pub fn magic(theme: &mut VizTheme, original: &AlloyModel) {
-    identify_enumeration_types(theme);
+    let enumeration_types = identify_enumeration_types(theme);
     projection(theme, original);
     node_visibility(theme);
+    spine(theme, &enumeration_types);
     // Java: MagicColor.magic sets the node palette first
     theme.node_palette = DotPalette::Martha;
     node_names(theme);
@@ -190,7 +191,7 @@ fn is_actually_visible(theme: &VizTheme, model: &AlloyModel, t: &AlloyType) -> b
 
 /// SYNTACTIC: An enumeration follows the pattern "abstract sig Colour; one sig Red; one sig Blue".
 // Java: MagicLayout.identifyEnumerationTypes
-fn identify_enumeration_types(theme: &mut VizTheme) {
+fn identify_enumeration_types(theme: &mut VizTheme) -> Vec<AlloyType> {
     let model = theme.current_model().clone();
     // Java: enumerationTypes (LinkedHashSet); only membership is read here
     let mut enumeration_types: Vec<AlloyType> = Vec::new();
@@ -221,6 +222,42 @@ fn identify_enumeration_types(theme: &mut VizTheme) {
                 theme.set_node_visible(t, Some(visible));
             }
         }
+    }
+    enumeration_types
+}
+
+/// SEMANTIC/LAYOUT: which relations form the spine (they influence the layout; the others are grey).
+/// Only the colour and the `layoutBack` entries are written here (the constraint flag is not stored).
+// Java: MagicLayout.spine
+fn spine(theme: &mut VizTheme, enumeration_types: &[AlloyType]) {
+    let model = theme.current_model().clone();
+    let relations: Vec<AlloyRelation> = model.relations().to_vec();
+    if relations.is_empty() {
+        return; // only mess with the relations if there are some
+    }
+    // only binary relations are candidates; the target must not be an enumeration type
+    let mut spines: Vec<AlloyRelation> = Vec::new();
+    for r in &relations {
+        if r.arity() == 2 {
+            let target_type = &r.types()[1];
+            if !enumeration_types.contains(target_type) && !spines.contains(r) {
+                spines.push(r.clone());
+            }
+            // however, binary relations named parent are laid out backwards
+            if r.name() == "parent" {
+                theme.layout_back_map.put(Some(AlloyElement::Relation(r.clone())), Some(true));
+            }
+        }
+    }
+    // do we have any spines? if so, use them, if not use all relations
+    let spine_relations: &[AlloyRelation] = if spines.is_empty() { &relations } else { &spines };
+    // set everything to not influence layout (grey)
+    for r in &relations {
+        theme.edge_color_map.put(Some(AlloyElement::Relation(r.clone())), Some(DotColor::Gray));
+    }
+    // set spines to influence layout; inherit the default colour (black)
+    for s in spine_relations {
+        theme.edge_color_map.put(Some(AlloyElement::Relation(s.clone())), None);
     }
 }
 

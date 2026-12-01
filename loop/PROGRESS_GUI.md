@@ -128,3 +128,8 @@ Next: G2.2 graph data model (`GraphNode`/`GraphEdge`/`Graph` fields), then G2.3 
 Arena `Graph<M: TextMetrics>` with `GraphNode`/`GraphEdge` (Java list order, outs/ins/selfs as edge indices), `add_node`, `add_edge(_full)` (null group = fresh identity), legends (`put` semantics), edge labelbox via `SyntheticMetrics`. 4 unit tests (71 in alloy-viz).
 Score: model 789/789 | graph 0/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated).
 Next: G2.3 `StaticGraphMaker` (nodes first: `createNode` labels/attributes, then edges); legends need Java `compareTo` keys.
+
+## 2026-12-01 G2.3 — split into subtasks (no code change)
+G2.3 (StaticGraphMaker, 471 Java lines) needs VizState graph fields and magic colours first; split into G2.3-pre, G2.3a–d in TASKS_GUI.md, Java facts recorded in NOTES.md.
+Score: model 789/789 | graph 0/789 | layout 0/789 (no code change, gates unaffected).
+Next: G2.3-pre (VizState graph fields with reset defaults in `theme.rs`).

@@ -58,9 +58,16 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G2.1 (2026-12-01) `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` → `dot.rs` (names, palettes, RGB; icons not ported).
 - [x] G2.2 (2026-12-01, `graph.rs`: arena `Graph<M>`/`GraphNode`/`GraphEdge`, `TextMetrics`+`SyntheticMetrics`, legends, edge labelbox; layout fields and `reverse` left for G3) Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
       (index-based arena; keep Java's list order and identity semantics).
-- [ ] G2.3 `VIZ/StaticGraphMaker.java` (471): nodes (`createNode`, labels incl. sets "(...)" and attributes),
-      edges (`createEdge`, `edgesAsArcs`, `edgesAsAttribute`, merge arrows), magic colors per relation/type,
-      the 6.2.0 "every atom is hidden" node. Goal: `--variant default` graph ≥ 200/225.
+- [ ] G2.3 (split 2026-12-01, too big for one iteration) `VIZ/StaticGraphMaker.java` (471) = subtasks below.
+  - [ ] G2.3-pre `VizState` graph fields (G1.6b-a): `nodeColor`/`nodeStyle`/`shape`/`nodeVisible`/`hideUnconnected`/
+        `showAsLabel`/`showAsAttr`/`label` as `MMap`s with the `VizState.reset` defaults (null key: WHITE, SOLID, ELLIPSE,
+        visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
+  - [ ] G2.3a `static_graph.rs`: `produceGraph` shell (empty-graph messages, `wrap`, `findNonIntAtoms`), `atomname`,
+        `createNode` for the default theme only (labels from sets, no magic colour), `atom2node`/`nodes` maps.
+  - [ ] G2.3b `createEdge` + `edgesAsArcs` (default theme), legends with `(n)` counts.
+  - [ ] G2.3c `edgesAsAttribute` + the `attribs` merge (sorted `TreeSet` labels) into node labels.
+  - [ ] G2.3d magic colours (needs G1.7b), 6.2.0 "every atom is hidden" node, `thm:` variant paths.
+  Goal: `--variant default` graph ≥ 200/225 after G2.3b–c.
 - [ ] G2.4 Make every case pass the `graph` level.
 
 ## G3 — Layout (level `layout`)

@@ -248,3 +248,11 @@
   i.e. type labels. Atom names come out as `label + index`, so Java's `MagicColor.nodeNames` setting the label of
   the single visible user type to "" printed `0` instead of `Phone0`. Magic label/visibility steps other than these are graph-level.
   `VizOracle` swallows exceptions from Magic, so a partial failure would leave the earlier steps applied (not observed).
+
+- G2.3 study (2026-12-01, no code): `StaticGraphMaker` constructor order = edges per relation first (`edgesAsArcs`, legends
+  count `name: n`), then node colour ci-cycle, then `createNode` per atom (sets loop: `nodeVisible(set) && !hideUnconnected(set)`
+  for any non-skolem set, else the atom's type), then `edgesAsAttribute`, then `attribs` (TreeSet of `(set, ...)` strings
+  appended as node labels), then legends. `createNode` returns the existing node if present (re-colours only for MAGIC).
+  `atomname(atom,false)` = `atom.getVizName(view, view.number.resolve(type))` (theme branch for thm/magic; default = `viz_name_no_theme`).
+  Default VizState values come from `reset()` (VizState.java ~104-121). Java `view.label.get(set)` is "" unless a theme sets it.
+  Not yet in Rust: VizState graph fields (`theme.rs` has only model-level state), so G2.3-pre comes first.

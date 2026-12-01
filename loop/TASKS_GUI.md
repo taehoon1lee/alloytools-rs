@@ -106,7 +106,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 The environment builder added 60 cases (`thm=syn-a/b/c` generated themes, `synthetic/unicode/...` inputs with sigs
 renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths. Work them like any failure bucket
 (`python harness/check_viz.py --filter syn` / `--filter unicode`).
-- [ ] G3.7a Theme `fontsize` (`StaticThemeReaderWriter.parseView`: `getint` → malformed = 0; `VizState.setFontSize` guard)
+- [x] G3.7a (2026-12-01, graph 32 syn-a cases fixed) Theme `fontsize` (`StaticThemeReaderWriter.parseView`: `getint` → malformed = 0; `VizState.setFontSize` guard)
       → the graph's scale is `fontSize / 12.0` (StaticGraphMaker.produceGraph). 32 cases fail at `graph.default_scale`.
 - [ ] G3.7b `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
       resolve; note Java prints Int atoms as their value here). 16 cases fail at `model.atoms[].viz_name`.

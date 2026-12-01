@@ -130,12 +130,13 @@ fn run_case(a: &VizArgs) -> CaseOutput {
     let proj = alloy_viz::projection::make_projection(&inst, &projected);
     let pinst = alloy_viz::projection::project_instance(&inst, &proj);
     out.sections.insert("model".into(), model_section(&inst, &theme, &projected, &proj, &pinst));
-    // Java: VizGraphPanel -> StaticGraphMaker.produceGraph on the projected instance; the font
-    // size is the default 12, so default_scale = 12 / 12.0 = 1.0.
+    // Java: VizGraphPanel -> StaticGraphMaker.produceGraph on the projected instance.
     // Java: produceGraph's `new VizState(view)` copy, whose constructor runs applyDefaultVar
     let mut gtheme = theme.clone();
     gtheme.apply_default_var();
-    let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&gtheme, &pinst, 1.0);
+    // Java: new Graph(view.getFontSize() / 12.0D)
+    let default_scale = f64::from(gtheme.font_size) / 12.0;
+    let mut maker = alloy_viz::static_graph::StaticGraphMaker::new(&gtheme, &pinst, default_scale);
     maker.produce();
     let mut graph = maker.into_graph();
     out.sections.insert("graph".into(), graph_section(&graph));

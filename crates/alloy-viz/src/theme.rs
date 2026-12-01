@@ -74,6 +74,8 @@ pub struct VizTheme {
     set_label: HashMap<AlloySet, String>,
     /// Java `edgePalette` (CLASSIC from `resetTheme`).
     pub edge_palette: DotPalette,
+    /// Java `VizState.fontSize` (12 by default; `StaticGraphMaker` uses `fontSize / 12.0` as the scale).
+    pub font_size: i32,
 }
 
 /// Java `VizState.MMap<T>`: a map from elements (and the null key, the default for everything) to a
@@ -234,6 +236,16 @@ impl VizTheme {
             edge_label: HashMap::new(),
             set_label: HashMap::new(),
             edge_palette: DotPalette::Classic,
+            font_size: 12,
+        }
+    }
+
+    /// Java `VizState.setFontSize(n)`: the new size is ignored when it equals the current one, and
+    /// once the size is 0 (or negative) it can no longer change.
+    // Java: VizState.setFontSize
+    pub fn set_font_size(&mut self, n: i32) {
+        if self.font_size != n && self.font_size > 0 {
+            self.font_size = n;
         }
     }
 
@@ -548,6 +560,10 @@ impl VizTheme {
                 self.edge_palette = p;
             }
         }
+        // Java: now.setFontSize(getint(x, "fontsize")); getint gives 0 for a malformed value
+        if has(x, "fontsize") {
+            self.set_font_size(get_int(x, "fontsize"));
+        }
         for xml in x.children() {
             if xml.is("defaultnode") {
                 self.parse_node_viz(xml, None);
@@ -779,6 +795,12 @@ fn has(x: &XmlNode, attr: &str) -> bool {
     x.attributes().any(|(k, _)| k == attr)
 }
 
+/// Java `StaticThemeReaderWriter.getint`: `Integer.parseInt` of the attribute, 0 when malformed.
+// Java: StaticThemeReaderWriter.getint
+fn get_int(x: &XmlNode, attr: &str) -> i32 {
+    x.get_attribute(attr).parse::<i32>().unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -843,6 +865,21 @@ mod tests {
         let t = VizTheme::from_xml(&m, &root);
         let key = m.type_by_name("Key").unwrap().clone();
         assert_eq!(t.viz_name(&AlloyAtom::with_original_name(key, 1, "Key$1"), true), "Key$1");
+    }
+
+    #[test]
+    fn font_size_follows_java_set_font_size() {
+        let m = model();
+        let t = |xml: &str| VizTheme::from_xml(&m, &XmlNode::parse(xml).unwrap()).font_size;
+        assert_eq!(t(r#"<alloy><view/></alloy>"#), 12);
+        assert_eq!(t(r#"<alloy><view fontsize="24"/></alloy>"#), 24);
+        // Java getint: a malformed value is 0, and VizState.setFontSize(0) then freezes the size
+        assert_eq!(t(r#"<alloy><view fontsize="abc"/></alloy>"#), 0);
+        assert_eq!(t(r#"<alloy><view fontsize="0"/></alloy>"#), 0);
+        let mut th = VizTheme::reset(&m);
+        th.set_font_size(0);
+        th.set_font_size(30);
+        assert_eq!(th.font_size, 0);
     }
 
     #[test]

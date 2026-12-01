@@ -294,3 +294,8 @@ A review of alloy-viz found gaps the corpus never reaches (theme fontsize, UTF-1
 synthetic cases (generated themes `thm=syn-*`, `synthetic/unicode/*` inputs); the 789 corpus goldens are unchanged.
 Score: model 821/849 | graph 789/849 | layout 789/849 (no regressions; the new cases are G3.7a–c).
 Next: G3.7a fontsize.
+
+## 2026-12-01 G3.7a — theme fontsize (`theme.rs` `font_size`/`set_font_size`/`get_int`, `viz_cmd.rs` default_scale)
+`parse_view` reads `fontsize` via `getint` (malformed = 0) and `VizState.setFontSize` guard (ignored when equal or when current <= 0); graph scale = `font_size / 12.0`. Unit test `font_size_follows_java_set_font_size`.
+Score: model 821/849 | graph 821/849 | layout 821/849 (viz gate and CLI gate exit 0; viz_best updated; cargo test green; 0 warnings).
+Next: G3.7b `numberatoms="no"` and the other syn-b view settings.

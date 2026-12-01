@@ -10,6 +10,7 @@ pub mod raw;
 pub mod relation;
 pub mod solution;
 pub mod tuple;
+pub mod types;
 pub mod util;
 pub mod xml;
 

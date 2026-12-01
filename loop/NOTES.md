@@ -188,3 +188,6 @@
   `&#...;` values use `(char)` truncation (low 16 bits). Java's `parseInt` accepts a leading +/-; mirrored.
   Real Java check: a scratch class `new XMLNode(new StringReader(s), true)` against reference/bin dist jar
   (keep scratch under the session scratchpad, not in the repo).
+- G1.4a (`types.rs`): Java `makeType` uses `tailThis` (replace all `this/`), not `tail`; the uniqueness check sees the builtin types
+  (univ/Int/seq-Int/String) even when those sigs are absent from the solution. `ts.put(child, sig(parent))` evaluates the parent first,
+  so the parent's ts entry precedes the child's in iteration order.

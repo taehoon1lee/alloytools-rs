@@ -155,3 +155,9 @@ mod tests {
         assert_eq!(java_compare_to("B", "b"), -32);
     }
 }
+
+/// Java `Util.tailThis`: removes every `this/` (`string.replace("this/", "")`).
+// Java: Util.tailThis
+pub fn tail_this(s: &str) -> String {
+    s.replace("this/", "")
+}

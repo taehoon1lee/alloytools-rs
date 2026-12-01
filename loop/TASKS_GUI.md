@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b done)
+## STATUS (2026-12-01) — model 0/789, graph 0/789, layout 0/789 (G1.1–G1.2d + G1.3a/b + G1.4a done)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -29,7 +29,8 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       `<atom>`s per state), subset sigs (`<type ID>`), fields and skolems (`<types>` product types → `Type.fold()`
       lists of PrimSig columns, `<tuple>`s per state), atom names as Java prints them. Port only what the
       visualizer reads; no `Expr` evaluator: compute `sig minus children` and `expr ∩ (T1->...->Tn)` on tuple sets.
-- [ ] G1.4 `VIZ/StaticInstanceReader.java` (549) on top of G1.3: `sig`/`sigMETA` (types, `exts`/`mems`, the
+- [x] G1.4a `types.rs`: StaticInstanceReader type half (non-meta preamble, `makeType` unique labels, `sig(PrimSig)`, `ts`).
+- [ ] G1.4b atoms/sets/relations half of `StaticInstanceReader` (`sig2atom`, `atoms()`, `setOrRel`, Int loop) on top of G1.3 + G1.4a: `sig`/`sigMETA` (types, `exts`/`mems`, the
       abstract/one/lone/some/var/enum meta sets), `atoms()` (state `s` minus children; `nonempty` scans **every**
       trace state), `setOrRel()` (one AlloySet/AlloyRelation per folded column list, nonempty across states), the
       Int/seq atoms loop (l.401), metamodel mode. Wire `viz_cmd.rs::run_case` to emit `model` for `default`

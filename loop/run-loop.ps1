@@ -66,8 +66,9 @@ $Protected = @(
 
 # Baselines only grow through the driver's own `--update-best`: any edit by the agent is undone before the gates.
 $Baselines = @("harness/results/best.json", "harness/results/viz_best.json")
-# Rust code must never read the answers or run the Java oracle (comments naming oracle classes are fine).
-$AuditPattern = 'harness/golden|golden_viz|golden_count|harness/viz/|cases\.json|java-oracle|Command::new\(.java'
+# Rust code must never read the answers or run the Java oracle (comments naming oracle classes are fine; reading the
+# Java-made inputs under harness/viz/inputs in tests is fine too).
+$AuditPattern = 'harness/golden|golden_viz|golden_count|cases\.json|java-oracle|Command::new\(.java'
 
 function Write-Log([string]$m) {
     $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m

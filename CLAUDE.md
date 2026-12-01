@@ -11,6 +11,7 @@ The per-iteration procedure is in `loop/PROMPT.md`. The task list is `loop/TASKS
 | `crates/kodkod` | relational engine (port of Kodkod/Pardinus `kodkod.*`) | YES |
 | `crates/satsolver` | SAT solver trait + pure-Rust backend (batsat) | YES |
 | `crates/alloy-translate` | Alloy→Kodkod translation, bounds, solutions (port of `edu.mit.csail.sdg.translator`) | YES |
+| `crates/alloy-viz` | GUI visualizer: instance XML → model → graph → layout (port of `alloy4viz`/`alloy4graph`; `loop/TASKS_GUI.md`) | YES (create it in G1.1; std only) |
 | `crates/alloy-cli` | `alloy-rs` binary; harness JSON protocol | only to add features; keep the protocol (`harness/SCHEMA.md`) |
 | `gui/` | Tauri desktop app (own Cargo workspace; build recipe in `gui/README.md`) | only for GUI tasks in `loop/TASKS_GUI.md` |
 | `loop/TASKS.md`, `loop/PROGRESS.md`, `loop/NOTES.md` | your plan / log / knowledge base | YES (keep them short) |

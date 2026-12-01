@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 0/789 (G1 and G2 done; G3.1–G3.4a done: node bounds, layout steps 1–7, Curve; next G3.4b AvailableSpace + relayout_edges)
+## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 0/789 (G1 and G2 done; G3.1–G3.4b-1 done: node bounds, layout steps 1–7, Curve, AvailableSpace; next G3.4b-2 relayout_edges(boolean))
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -84,7 +84,9 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       `layout_decideLayer`, `layout_dummyNodesIfNeeded`, `layout_reorderPerLayer` (barycenter, stable sort). Not yet wired into `viz_cmd` (no output).
 - [x] G3.3 (2026-12-01) x/y assignment in `xpos.rs`: initial x per layer, 3 × `layout_x_assignment` (Block merging, des/wt), layer y (`layerPH`, `yJump`). `layout_positions` returns `layerPH`. 3 unit tests (hand-traced). Not wired to `viz_cmd` yet (no output).
 - [x] G3.4a (2026-12-01) `GR/Curve.java` = `curve.rs` (cubic segments as `Rc<Cell<Cubic>>` so `join` shares segments like Java; chop/bend/getX/getXatY). 6 unit tests.
-- [ ] G3.4b `GR/AvailableSpace.java` (86 lines) + `Graph.relayout_edges(boolean)` (Graph.java:846) and `relayout_edges(int)` (:942): straight/curved edges, self loops.
+- [x] G3.4b-1 (2026-12-01) `GR/AvailableSpace.java` = `avail.rs` (ok/add/clear, inclusive-edge tests). 3 unit tests.
+- [ ] G3.4b-2 `Graph.relayout_edges(boolean straighten)` (Graph.java:846-940): straighten virtual-node pairs (`free`), `sortLayer` + bunching, `resetPath`, `checkUpperCollision`/`checkLowerCollision`, arrowhead + `repositionLabel` loop (needs G3.4c parts or stubs; say which).
+- [ ] G3.4b-3 `Graph.relayout_edges(int i)` (Graph.java:942-1027): re-layout edges to/from layer i after horizontal moves.
 - [ ] G3.4c `Graph.recalcBound(boolean)` (Graph.java:775) and the arrow/label-box parts of `GraphEdge` needed by `layout()` (Graph.java:707-769).
 - [ ] G3.5 `Graph.toString()` DOT export (`GraphNode.toString`, `GraphEdge.toString`, `esc`).
 - [ ] G3.6 Make every case pass the `layout` level.

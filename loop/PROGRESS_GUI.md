@@ -218,3 +218,8 @@ Next: G3.4 `relayout_edges` (straight/curved edges, self loops, arrow heads, lab
 Port of `alloy4graph/Curve.java`: segments as `Rc<Cell<Cubic>>` so `join` shares segments like Java; `dup`, `line_to`, `cubic_to`, `bend_up/down`, `chop_start/end`, `get_x/get_y`, `get_x_at_y`, `divide`. 6 unit tests. No output change yet.
 Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.4b `AvailableSpace` + `relayout_edges` (Graph.java:846, :942).
+
+## 2026-12-01 G3.4b-1 — AvailableSpace (`avail.rs`)
+Port of `alloy4graph/AvailableSpace.java`: `ok` (inclusive-edge overlap tests both ways), `add` (drops empty boxes), `clear`. 3 unit tests. No output change yet.
+Score: model 789/789 | graph 789/789 | layout 0/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G3.4b-2 `relayout_edges(boolean)` (Graph.java:846-940); task split in TASKS_GUI.md.

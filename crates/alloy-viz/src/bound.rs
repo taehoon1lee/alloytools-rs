@@ -25,21 +25,23 @@ impl<M: TextMetrics> Graph<M> {
             return;
         }
         // Java `nodes.get(0)` = the head of `nodelist`.
-        let first = &self.nodes[self.order[0]];
+        // Java uses getWidth()/getHeight()/getReserved() (side*2, updown*2), not the `width`/`height`
+        // fields: dummy nodes have `width` 10 but getWidth() 30.
+        let first = self.order[0];
         if fresh {
-            self.frame.top = first.y - first.bounds.height / 2 - 5;
-            self.frame.bottom = first.y + first.bounds.height / 2 + 5;
+            self.frame.top = self.nodes[first].y - self.node_height(first) / 2 - 5;
+            self.frame.bottom = self.nodes[first].y + self.node_height(first) / 2 + 5;
         }
         // Find the leftmost and rightmost pixel
-        let mut min_x = first.x - first.bounds.width / 2 - 5;
-        let mut max_x = first.x + first.bounds.width / 2 + first.bounds.reserved + 5;
+        let mut min_x = self.nodes[first].x - self.node_width(first) / 2 - 5;
+        let mut max_x = self.nodes[first].x + self.node_width(first) / 2 + self.node_reserved(first) + 5;
         for &id in &self.order {
             let n = &self.nodes[id];
-            let min = n.x - n.bounds.width / 2 - 5;
+            let min = n.x - self.node_width(id) / 2 - 5;
             if min_x > min {
                 min_x = min;
             }
-            let max = n.x + n.bounds.width / 2 + n.bounds.reserved + 5;
+            let max = n.x + self.node_width(id) / 2 + self.node_reserved(id) + 5;
             if max_x < max {
                 max_x = max;
             }
@@ -62,11 +64,11 @@ impl<M: TextMetrics> Graph<M> {
         for layer in self.layers.iter().rev() {
             for &id in layer {
                 let n = &self.nodes[id];
-                let ytop = n.y - n.bounds.height / 2 - 5;
+                let ytop = n.y - self.node_height(id) / 2 - 5;
                 if self.frame.top > ytop {
                     self.frame.top = ytop;
                 }
-                let ybottom = n.y + n.bounds.height / 2 + 5;
+                let ybottom = n.y + self.node_height(id) / 2 + 5;
                 if self.frame.bottom < ybottom {
                     self.frame.bottom = ybottom;
                 }
@@ -108,6 +110,9 @@ mod tests {
         g.nodes[n].y = y;
         g.nodes[n].bounds.width = w;
         g.nodes[n].bounds.height = h;
+        // Java getWidth()/getHeight() read side/updown (a box has side = w/2, updown = h/2)
+        g.nodes[n].bounds.side = w / 2;
+        g.nodes[n].bounds.updown = h / 2;
         n
     }
 

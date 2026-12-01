@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 425/789 (G1, G2 done; G3.1–G3.6a done: layout driver wired; next G3.6b frame parity for legend cases)
+## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 789/789 (G1–G3 done; next G4.1 gui-macros skolems)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -95,12 +95,12 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] (2026-12-01) G3.5 `Graph.toString()` DOT export (`dot_export.rs`, 4 unit tests; not yet in the layout output) (`GraphNode.toString`, `GraphEdge.toString`, `esc`).
 - [x] G3.6a (2026-12-01) `Graph::layout()` driver (`layout.rs`, Graph.java:707-769) + `relayout_edges_straight` + the `layout` section
       in `viz_cmd::layout_section`; fixed self-loop height (`h = getHeight()/2*0.7`). Layout level 425/789.
-- [ ] G3.6b Frame parity (`left`, `total_width`, `bottom`, `top`): 303 of 364 remaining failures. Nodes and edges match Java in the
+- [x] G3.6b (2026-12-01) DONE: recalc_bound used the `width`/`height` fields; Java uses getWidth()/getHeight()/getReserved() (side*2, updown*2). Former text: Frame parity (`left`, `total_width`, `bottom`, `top`): 303 of 364 remaining failures. Nodes and edges match Java in the
       magic cases, so the difference is in `recalcBound` inputs (legends: width widening, `bottom`/`top` legend height). Start with
       `addressBook1#0@0/magic` (Java left -226 / Rust -218, bottom 306 / 298) and `ring#0@0/magic` (Java top 0 where nodes give 8,
       total_height 62 = 30 + 2*16 but golden shows 1 legend with color null). `javap` shows recalcBound == source, so dump the Java
       legends map (VizOracle field) to see which entries widen the frame.
-- [ ] G3.6c remaining edge `path` diffs (`layout.edges[].path`) after G3.6b.
+- [x] G3.6c (2026-12-01, already green after G3.6b: layout 789/789) remaining edge `path` diffs (`layout.edges[].path`) after G3.6b.
 
 ## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,

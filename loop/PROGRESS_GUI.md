@@ -268,3 +268,8 @@ Next: G3.6 wire the `layout()` driver (Graph.java:707-769) and emit `layout.dot`
 `Graph::layout()` = Graph.java:707-769 (order/layers/dummies/reorder, `layout_positions`, `relayout_edges(true)` via `relayout_edges_straight`, `recalc_bound(true)`); `layout` JSON section (frame, layers, nodes, edges with curves/labelbox, DOT). Fixed self-loop height (`getHeight()/2*0.7`). 2 driver tests.
 Score: model 789/789 | graph 789/789 | layout 425/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
 Next: G3.6b frame parity for legend cases (magic left/bottom/total_width; see NOTES "Layout frame").
+
+## 2026-12-01 G3.6b — frame parity (`bound.rs::recalc_bound`)
+The frame used the node `width`/`height` fields; Java `recalcBound` uses `getWidth()`/`getHeight()`/`getReserved()` (side*2, updown*2). Dummy nodes (width 10, getWidth 30) moved the left and right edges by 10 px. Fixed; unit test helper now sets side/updown like calcBounds.
+Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate and CLI gate exit 0; viz_best updated; cargo test green).
+Next: G4.1 `--gui-macros` zero-argument user functions as `$name` skolems in the XML writer (crates/alloy-translate/src/xml.rs).

@@ -60,7 +60,7 @@ impl<M: TextMetrics> Graph<M> {
 
     /// Java `GraphNode.getHeight()` (`updown + updown`).
     // Java: GraphNode.getHeight
-    fn node_height(&self, n: usize) -> i32 {
+    pub(crate) fn node_height(&self, n: usize) -> i32 {
         self.nodes[n].bounds.updown + self.nodes[n].bounds.updown
     }
 

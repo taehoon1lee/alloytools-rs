@@ -192,6 +192,8 @@ pub enum CommandTarget {
 pub struct TypeScope {
     pub loc: Loc,
     pub sig: String,
+    /// Source range of a user sig name in the scope (`but 2 Book`); `None` for `int`, `seq`, `String`, `steps`.
+    pub sig_span: Option<Span>,
     pub exactly: bool,
     pub start: i32,
     pub end: i32,
@@ -233,6 +235,8 @@ pub struct Command {
     pub label: Option<String>,
     pub check: bool,
     pub target: CommandTarget,
+    /// Source range of the `Name` target (Java: the `ExprVar` of `run name`); `None` for a block.
+    pub target_span: Option<Span>,
     pub scopes: Scopes,
     /// `expect N`.
     pub expect: Option<i32>,

@@ -422,3 +422,8 @@ Next: G5.4e-1 link a name reference to its declaration (sema), then G5.4e-2 defi
 `resolve::resolve_at(module, pos)`: innermost Name at pos, scope-aware (locals from quantifiers/comprehensions/let/params shadow root-module sigs, fields, funs, preds, macros, asserts; `this/` and `@` stripped; qualified names unresolved). Returns kind + name span. 2 unit tests.
 Score: unchanged (lsp quick definition 130/408, hover 130/408). LSP gate exit 0 (no regressions); CLI gate exit 0; viz gate exit 0; XML gate exit 0; cargo build/test green, no new warnings.
 Next: G5.4e-2 definition answer (`getCurrentWordSelectionAsPos` -> resolve_at -> Location; check Java target range vs golden first).
+
+## 2026-12-02 G5.4e-2 — textDocument/definition (alloy-lsp definition.rs, alloy-core resolve.rs, parser.rs)
+`definition.rs`: Java word selection (`selection_anchor`, UTF-16 units, `inWord`) then `resolve_at` -> declaration range (`Resolved.decl_span`: sig name..`}`, field decl, fun/pred/assert/macro keyword..end). Parser: exact `sig_ref` spans, `Command.target_span`, `TypeScope.sig_span`. Java quirks mirrored: `open` args, macro bodies/invocations, sig on the left of `<:` get no answer.
+Score: definition 130/408 quick -> full 3942/4444 (lsp_best.json updated). LSP gate exit 0; CLI gate exit 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo test green (pre-existing unused-Result warning in alloy-viz).
+Next: G5.4e-3 definition into opened library modules (filePathResolved/file URIs), biggest remaining definition failure.

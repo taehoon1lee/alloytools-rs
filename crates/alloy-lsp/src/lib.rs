@@ -8,6 +8,7 @@
 //! and notification. Tasks: loop/TASKS_GUI.md (G5.4*).
 
 pub mod commands;
+pub mod definition;
 pub mod rpc;
 pub mod server;
 pub mod symbols;

@@ -86,16 +86,13 @@ impl Server {
             // Java: ListAlloyCommands(uri) -> notification alloy/commandsListResult, then null
             "ListAlloyCommands" => Ok(self.list_alloy_commands(params)),
             // Java: hover/definition/references/rename call getCompModuleForFileUri first (its parse side effects:
-            // diagnostics, cache). The answers are still TODO: module.find(pos) -> referenced().explain() (G5.4f),
-            // module.find(word at pos) -> referenced().pos() (G5.4e), findAllReferencesGlobally (G5.4g).
+            // diagnostics, cache). The hover answer is still TODO: module.find(pos) -> referenced().explain() (G5.4f),
+            // findAllReferencesGlobally (G5.4g).
             "textDocument/hover" => {
                 self.module_side_effects(params);
                 Ok(Value::Null)
             }
-            "textDocument/definition" => {
-                self.module_side_effects(params);
-                Ok(json!([]))
-            }
+            "textDocument/definition" => Ok(self.definition(params)),
             "textDocument/references" => Ok(self.references(params)),
             "textDocument/rename" => Ok(self.rename(params)),
             // TODO(G5.4e) folderSymbols(directory) filtered by the query
@@ -197,6 +194,19 @@ impl Server {
     fn module_side_effects(&mut self, params: &Value) {
         if let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) {
             let _ = self.comp_module(uri);
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.definition`. `getCompModuleForFileUri` runs first (side effects even when
+    /// the text is missing); any failure answers [].
+    fn definition(&mut self, params: &Value) -> Value {
+        let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).unwrap_or("");
+        let line = params.pointer("/position/line").and_then(Value::as_i64).unwrap_or(0);
+        let character = params.pointer("/position/character").and_then(Value::as_i64).unwrap_or(0);
+        let module = self.comp_module(uri);
+        match (module, self.file_contents.get(uri)) {
+            (Some(world), Some(text)) => crate::definition::definition(&world, uri, text, line, character),
+            _ => json!([]),
         }
     }
 

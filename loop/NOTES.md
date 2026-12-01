@@ -418,3 +418,11 @@
 - G5.4e-1 (2026-12-02): `alloy-core/src/resolve.rs` resolves names on the surface tree (not the sema IR). Opened modules
   and enum values are not resolved yet; `definition` must add the library-target path (G5.4e-2). Sig field declarations bind no locals
   (their names are globals); a bug where they leaked into later paragraphs was caught by the unit test.
+- Definition (G5.4e-2): target = `referenced().pos()` = the DECLARATION span, not the name: sig = name start .. sig end
+  (`SigDecl.end`, after the appended fact), field = `Decl.span()` (keywords/names .. bounding expr end), fun/pred/assert/macro =
+  keyword .. body end, local = the name. Only root-module targets answer; `open util/x` targets need file URIs (G5.4e-3).
+- Java `find` skips `open` arguments: `open util/ordering [Book]` gives no definition for `Book` (a regression before this fix).
+- Word selection (`selection_anchor`): the anchor is the START of the word around the cursor; a cursor on a non-word char still
+  extends left over a word char before it (`a.b` on `.` -> `a.b`). `Pos.toStartEnd` clamps end to text length.
+- Spans that were missing for definition: `sig_ref` (extends/in clauses, `Expr.span` set), `Command.target_span` (`run name`),
+  `TypeScope.sig_span` (`for 2 Book`). Java's command names are ExprVars, so they resolve to the pred/sig.

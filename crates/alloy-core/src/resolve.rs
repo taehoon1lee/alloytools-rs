@@ -8,7 +8,7 @@
 //! fields, functions, predicates, macros and assertions declared in the root module.
 //! Not yet: names from `open`ed modules, enum values, macro parameters (they resolve to nothing).
 
-use crate::syntax::{contains, CommandTarget, Decl, Expr, ExprKind, Loc, Module, Paragraph, Span, SigExtends};
+use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, Span, SigExtends};
 
 /// What a name refers to (subset of Java `Sig`/`Field`/`Func`/`Macro`/`Assert`/`ExprVar` classes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,11 +29,14 @@ pub enum DeclKind {
 pub struct Resolved {
     pub kind: DeclKind,
     pub name_span: Span,
+    /// Java `referenced().pos()`: the whole declaration (sig: name .. closing brace; field: decl;
+    /// fun/pred/assert/macro: keyword .. body end). Locals: the name itself.
+    pub decl_span: Span,
 }
 
-/// Global declarations of the root module in source order: (name, kind, name span).
+/// Global declarations of the root module in source order: (name, kind, name span, declaration span).
 struct Globals {
-    entries: Vec<(String, DeclKind, Span)>,
+    entries: Vec<(String, DeclKind, Span, Span)>,
 }
 
 impl Globals {
@@ -49,11 +52,15 @@ impl Globals {
             DeclKind::Local => 5,
         };
         let mut best: Option<(u8, Resolved)> = None;
-        for (n, k, sp) in &self.entries {
+        for (n, k, sp, decl) in &self.entries {
+            // Java: macro invocations (`overlap[a, b]`) are expanded before name resolution, so they have no referenced()
+            if *k == DeclKind::Macro {
+                continue;
+            }
             if n == name {
                 let r = rank(*k);
                 if best.map_or(true, |(b, _)| r < b) {
-                    best = Some((r, Resolved { kind: *k, name_span: *sp }));
+                    best = Some((r, Resolved { kind: *k, name_span: *sp, decl_span: *decl }));
                 }
             }
         }
@@ -83,21 +90,26 @@ fn collect_globals(m: &Module) -> Globals {
     for p in &m.paragraphs {
         match p {
             Paragraph::Sig(s) => {
+                // Java: Sig.pos = name .. closing brace (WHERE attribute), per name
                 for (i, n) in s.names.iter().enumerate() {
                     if let Some(sp) = s.name_spans.get(i) {
-                        entries.push((n.clone(), DeclKind::Sig, *sp));
+                        let decl = Span { start: sp.start, end: s.end };
+                        entries.push((n.clone(), DeclKind::Sig, *sp, decl));
                     }
                 }
                 for d in &s.fields {
                     push_decl_names(&mut entries, d, DeclKind::Field);
                 }
             }
-            Paragraph::Pred(f) => entries.push((f.name.clone(), DeclKind::Pred, f.name_span)),
-            Paragraph::Fun(f) => entries.push((f.name.clone(), DeclKind::Fun, f.name_span)),
-            Paragraph::Macro(mc) => entries.push((mc.name.clone(), DeclKind::Macro, mc.name_span)),
+            Paragraph::Pred(f) => entries.push((f.name.clone(), DeclKind::Pred, f.name_span, func_span(f))),
+            Paragraph::Fun(f) => entries.push((f.name.clone(), DeclKind::Fun, f.name_span, func_span(f))),
+            Paragraph::Macro(mc) => {
+                let decl = Span { start: mc.loc, end: mc.end };
+                entries.push((mc.name.clone(), DeclKind::Macro, mc.name_span, decl));
+            }
             Paragraph::Assert(a) => {
                 if let (Some(n), Some(sp)) = (&a.name, a.name_span) {
-                    entries.push((n.clone(), DeclKind::Assert, sp));
+                    entries.push((n.clone(), DeclKind::Assert, sp, Span { start: a.loc, end: a.end }));
                 }
             }
             Paragraph::Open(_) | Paragraph::Enum(_) | Paragraph::Fact(_) | Paragraph::Command(_) => {}
@@ -106,10 +118,16 @@ fn collect_globals(m: &Module) -> Globals {
     Globals { entries }
 }
 
-fn push_decl_names(entries: &mut Vec<(String, DeclKind, Span)>, d: &Decl, kind: DeclKind) {
+/// Java: `Func.pos` = `pred`/`fun` keyword .. body end.
+fn func_span(f: &Func) -> Span {
+    Span { start: f.loc, end: f.end }
+}
+
+/// Java: `Field.pos` = `Decl.span()` (its keywords and names .. the bounding expression).
+fn push_decl_names(entries: &mut Vec<(String, DeclKind, Span, Span)>, d: &Decl, kind: DeclKind) {
     for (i, n) in d.names.iter().enumerate() {
         if let Some(sp) = d.name_spans.get(i) {
-            entries.push((n.clone(), kind, *sp));
+            entries.push((n.clone(), kind, *sp, Span { start: d.loc, end: d.end }));
         }
     }
 }
@@ -155,20 +173,33 @@ impl Walker<'_> {
                 self.env.truncate(mark);
             }
             Paragraph::Assert(a) => self.exprs(&a.body),
-            Paragraph::Macro(mc) => {
-                let mark = self.env.len();
-                for n in &mc.params {
-                    self.env.push((n.clone(), None));
-                }
-                self.expr(&mc.body);
-                self.env.truncate(mark);
-            }
+            // Java: visitExpressionsResilient does not reach macro bodies, so names inside `let m[a] = ...`
+            // (and macro invocations in them) get no definition. Only the macro's own name is a declaration.
+            Paragraph::Macro(_) => {}
             Paragraph::Command(c) => {
                 if let CommandTarget::Block(v) = &c.target {
                     self.exprs(v);
                 }
+                // `run name`: the name is a reference to a pred/fun/assert of the root module
+                if let (CommandTarget::Name(n), Some(sp)) = (&c.target, c.target_span) {
+                    if contains(sp, self.pos) {
+                        self.found = self.resolve(n);
+                        self.done = true;
+                    }
+                }
+                // `for 2 Book`: the scope's sig name is a reference to a root-module sig
+                for ts in &c.scopes.typescopes {
+                    if let Some(sp) = ts.sig_span {
+                        if contains(sp, self.pos) {
+                            self.found = self.resolve(&ts.sig);
+                            self.done = true;
+                        }
+                    }
+                }
             }
-            Paragraph::Open(o) => self.exprs(&o.args),
+            // Java: visitExpressionsResilient does not visit `open` arguments (`open util/ordering [Book]`
+            // answers no definition for `Book`)
+            Paragraph::Open(_) => {}
             Paragraph::Enum(_) => {}
         }
     }
@@ -203,8 +234,11 @@ impl Walker<'_> {
             }
             ExprKind::Const(_) | ExprKind::Num(_) | ExprKind::Str(_) => {}
             ExprKind::Unary(_, a) | ExprKind::Paren(a) => self.expr(a),
-            ExprKind::Binary(_, a, b) => {
-                self.expr(a);
+            ExprKind::Binary(op, a, b) => {
+                // Java: a sig name as the left operand of `<:` (`A <: f`) gets no referenced() in find
+                if !(*op == BinOp::DomainRestrict && matches!(a.kind, ExprKind::Name(_))) {
+                    self.expr(a);
+                }
                 self.expr(b);
             }
             ExprKind::BoxJoin(a, args) => {
@@ -249,7 +283,7 @@ impl Walker<'_> {
         }
         for (name, sp) in self.env.iter().rev() {
             if name == n {
-                return sp.map(|s| Resolved { kind: DeclKind::Local, name_span: s });
+                return sp.map(|s| Resolved { kind: DeclKind::Local, name_span: s, decl_span: s });
             }
         }
         self.globals.lookup(n)
@@ -270,15 +304,27 @@ mod tests {
         let src = "sig A { f: set B }\nsig B {}\nfun g[x: A]: set B { x.f }\nfact { all y: A | y.f in B }\n";
         let sp = |l, c| Span { start: Loc { line: l, col: c }, end: Loc { line: l, col: c + 1 } };
         // `set B` in the field declaration -> sig B (line 2, col 5)
-        assert_eq!(at(src, 1, 16), Some(Resolved { kind: DeclKind::Sig, name_span: sp(2, 5) }));
+        let sig_b = Span { start: Loc { line: 2, col: 5 }, end: Loc { line: 2, col: 9 } };
+        assert_eq!(at(src, 1, 16), Some(Resolved { kind: DeclKind::Sig, name_span: sp(2, 5), decl_span: sig_b }));
         // `x` in the body -> the parameter (line 3, col 7)
-        assert_eq!(at(src, 3, 22), Some(Resolved { kind: DeclKind::Local, name_span: sp(3, 7) }));
+        assert_eq!(at(src, 3, 22), Some(Resolved { kind: DeclKind::Local, name_span: sp(3, 7), decl_span: sp(3, 7) }));
         // `f` in the body -> field f (line 1, col 9)
-        assert_eq!(at(src, 3, 24), Some(Resolved { kind: DeclKind::Field, name_span: sp(1, 9) }));
+        assert_eq!(at(src, 3, 24), Some(Resolved { kind: DeclKind::Field, name_span: sp(1, 9), decl_span: Span { start: Loc { line: 1, col: 9 }, end: Loc { line: 1, col: 17 } } }));
         // `y` in the fact body -> the quantifier variable (line 4, col 12)
-        assert_eq!(at(src, 4, 19), Some(Resolved { kind: DeclKind::Local, name_span: sp(4, 12) }));
+        assert_eq!(at(src, 4, 19), Some(Resolved { kind: DeclKind::Local, name_span: sp(4, 12), decl_span: sp(4, 12) }));
         // a space between names resolves to nothing
         assert_eq!(at(src, 3, 21), None);
+    }
+
+    #[test]
+    fn resolves_names_in_sig_extends_clauses() {
+        let src = "abstract sig Name {}
+sig Alias, Group extends Name { }
+sig In in Name {}
+";
+        // `Name` after `extends` (line 2, col 27) -> the abstract sig's name (line 1, col 14)
+        assert_eq!(at(src, 2, 27).map(|r| (r.kind, r.name_span.start)), Some((DeclKind::Sig, Loc { line: 1, col: 14 })));
+        assert_eq!(at(src, 3, 9).map(|r| r.kind), None);
     }
 
     #[test]

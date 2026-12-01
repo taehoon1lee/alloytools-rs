@@ -89,6 +89,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `AlloyTextDocumentService.getCommands` + `codeLens` + `documentLink` + `ListAlloyCommands` (`commandsListResult`), `CompModule.addDefaultCommand` (`Default` at `Pos.UNKNOWN`) | `alloy-lsp/src/commands.rs` (`get_commands`, `code_lenses`, `document_links`, `commands_list_result`, `unknown_pos`); `server.rs` `commands_of` |
 | `CompModule.find` name case + `Expr.referenced()` for root-module names (locals shadow sigs/fields/funs/macros/asserts) | `alloy-core/src/resolve.rs` `resolve_at` (surface tree; opens and enum values not yet) |
 | `AlloyTextDocumentService.hover/definition/references/rename` (the `getCompModuleForFileUri` call and its `Err` branches: `showMessage` warnings) | `alloy-lsp/src/server.rs` `module_side_effects`, `references`, `rename`, `show_warning` (answers still TODO) |
+| `AlloyTextDocumentService.definition` + `getCurrentWordSelectionAsPos` / `getCurrentWordSelection` / `inWord` (OurSyntaxWidget) + `Pos.toStartEnd` | `alloy-lsp/src/definition.rs` `definition`, `selection_anchor` (root-module targets only; `Decl.loc..end` / `Func.loc..end` / `SigDecl.end` ranges) |
+| `CompModule.visitExpressionsResilient` skips `open` args; command `run name` and scope `for 2 Sig` names referenced (`Command.pos`, `TypeScope` sig) | `alloy-core/src/resolve.rs` `Walker::paragraph` (Command branch), `parser.rs` `command` (`target_span`), `typescope` (`sig_span`) |
 
 ## Where things actually live now (2026-11-24)
 | Java | Rust |

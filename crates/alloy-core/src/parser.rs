@@ -1007,10 +1007,16 @@ impl Parser {
             end: self.prev_end(),
         };
         let mut label = label;
+        let mut target_span = None;
         let target = if *self.peek() == Tok::LBrace {
             CommandTarget::Block(self.super_block()?)
         } else {
+            let first_start = self.loc();
             let first = self.name()?;
+            let first_span = Span {
+                start: first_start,
+                end: self.prev_end(),
+            };
             let has_label = label.is_some();
             if *self.peek() == Tok::LBrace || self.name_follows() {
                 if has_label {
@@ -1020,9 +1026,16 @@ impl Parser {
                 if *self.peek() == Tok::LBrace {
                     CommandTarget::Block(self.super_block()?)
                 } else {
-                    CommandTarget::Name(self.name()?)
+                    let target_start = self.loc();
+                    let name = self.name()?;
+                    target_span = Some(Span {
+                        start: target_start,
+                        end: self.prev_end(),
+                    });
+                    CommandTarget::Name(name)
                 }
             } else {
+                target_span = Some(first_span);
                 CommandTarget::Name(first)
             }
         };
@@ -1047,6 +1060,7 @@ impl Parser {
             label,
             check,
             target,
+            target_span,
             scopes,
             expect,
         })
@@ -1171,6 +1185,8 @@ impl Parser {
     fn typescope(&mut self) -> PResult<TypeScope> {
         let loc = self.loc();
         let tn = self.type_number()?;
+        let sig_start = self.loc();
+        let mut sig_span = None;
         let (sig, start, end, exactly, increment) = match self.peek() {
             Tok::Univ => return self.err_at(loc, "You cannot set a scope on univ."),
             Tok::NoneKw => return self.err_at(loc, "You cannot set a scope on none."),
@@ -1190,11 +1206,19 @@ impl Parser {
                 self.bump();
                 ("steps".to_string(), tn.start, tn.end, tn.exactly, tn.increment)
             }
-            _ => (self.name()?, tn.start, tn.end, tn.exactly, tn.increment),
+            _ => {
+                let name = self.name()?;
+                sig_span = Some(Span {
+                    start: sig_start,
+                    end: self.prev_end(),
+                });
+                (name, tn.start, tn.end, tn.exactly, tn.increment)
+            }
         };
         Ok(TypeScope {
             loc,
             sig,
+            sig_span,
             exactly,
             start,
             end,
@@ -1501,7 +1525,10 @@ impl Parser {
     fn sig_ref(&mut self) -> PResult<Expr> {
         let loc = self.loc();
         let s = self.sig_ref_name()?;
-        Ok(Expr::new(loc, ExprKind::Name(s)))
+        let mut e = Expr::new(loc, ExprKind::Name(s));
+        // exact span, so that `name_at`/`resolve_at` find sig references in extends/in clauses
+        e.span.end = self.prev_end();
+        Ok(e)
     }
 
     /// Text of a `SigRef`: `univ`, `String`, `steps` (Java `TIME`), `Int`, `none`, `seq/Int`, or a `Name`.

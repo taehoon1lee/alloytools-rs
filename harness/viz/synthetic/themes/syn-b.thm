@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Tol" edgetheme="Standard" hidePrivate="no" hideMeta="no" fontsize="9">
+<defaultnode shape="Tpl Octagon" color="Green" numberatoms="no"/>
+<defaultedge attribute="yes" color="Blue"/>
+</view>
+</alloy>

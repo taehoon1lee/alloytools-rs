@@ -36,6 +36,42 @@
   "golden": "extra__book__appendixA__addressBook1__0__s0__proj_Addr.json"
  },
  {
+  "model": "extra/book/appendixA/addressBook1",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__appendixA__addressBook1__0.xml",
+  "temporal": false,
+  "id": "extra/book/appendixA/addressBook1#0@0/thm=syn-a",
+  "golden": "extra__book__appendixA__addressBook1__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/book/appendixA/addressBook1",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__appendixA__addressBook1__0.xml",
+  "temporal": false,
+  "id": "extra/book/appendixA/addressBook1#0@0/thm=syn-b",
+  "golden": "extra__book__appendixA__addressBook1__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/book/appendixA/addressBook1",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__appendixA__addressBook1__0.xml",
+  "temporal": false,
+  "id": "extra/book/appendixA/addressBook1#0@0/thm=syn-c",
+  "golden": "extra__book__appendixA__addressBook1__0__s0__thm_syn-c.json"
+ },
+ {
   "model": "extra/book/appendixA/addressBook2",
   "cmd": 0,
   "state": 0,
@@ -502,6 +538,42 @@
   "temporal": false,
   "id": "extra/book/chapter2/addressBook1b#0@0/proj=Addr",
   "golden": "extra__book__chapter2__addressBook1b__0__s0__proj_Addr.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook1b",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook1b__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook1b#0@0/thm=syn-a",
+  "golden": "extra__book__chapter2__addressBook1b__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook1b",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook1b__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook1b#0@0/thm=syn-b",
+  "golden": "extra__book__chapter2__addressBook1b__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook1b",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook1b__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook1b#0@0/thm=syn-c",
+  "golden": "extra__book__chapter2__addressBook1b__0__s0__thm_syn-c.json"
  },
  {
   "model": "extra/book/chapter2/addressBook1b",
@@ -1131,6 +1203,42 @@
   "model": "extra/book/chapter2/addressBook3a",
   "cmd": 0,
   "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook3a__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook3a#0@0/thm=syn-a",
+  "golden": "extra__book__chapter2__addressBook3a__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook3a",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook3a__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook3a#0@0/thm=syn-b",
+  "golden": "extra__book__chapter2__addressBook3a__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook3a",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter2__addressBook3a__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter2/addressBook3a#0@0/thm=syn-c",
+  "golden": "extra__book__chapter2__addressBook3a__0__s0__thm_syn-c.json"
+ },
+ {
+  "model": "extra/book/chapter2/addressBook3a",
+  "cmd": 0,
+  "state": 0,
   "variant": "thm=theme",
   "theme": "thm:harness/viz/themes/reference__alloy-java__org.alloytools.alloy.extra__extra__models__book__chapter2__theme.thm",
   "project": "-",
@@ -1728,6 +1836,42 @@
   "golden": "extra__book__chapter6__memory__fixedSizeMemory__0__s0__proj_Addr.json"
  },
  {
+  "model": "extra/book/chapter6/memory/fixedSizeMemory",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter6__memory__fixedSizeMemory__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter6/memory/fixedSizeMemory#0@0/thm=syn-a",
+  "golden": "extra__book__chapter6__memory__fixedSizeMemory__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/book/chapter6/memory/fixedSizeMemory",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter6__memory__fixedSizeMemory__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter6/memory/fixedSizeMemory#0@0/thm=syn-b",
+  "golden": "extra__book__chapter6__memory__fixedSizeMemory__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/book/chapter6/memory/fixedSizeMemory",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__book__chapter6__memory__fixedSizeMemory__0.xml",
+  "temporal": false,
+  "id": "extra/book/chapter6/memory/fixedSizeMemory#0@0/thm=syn-c",
+  "golden": "extra__book__chapter6__memory__fixedSizeMemory__0__s0__thm_syn-c.json"
+ },
+ {
   "model": "extra/book/chapter6/memory/fixedSizeMemory_H",
   "cmd": 0,
   "state": 0,
@@ -2292,6 +2436,42 @@
   "golden": "extra__examples__algorithms__stable_mutex_ring__1__s0__proj_Process.json"
  },
  {
+  "model": "extra/examples/algorithms/stable_mutex_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__algorithms__stable_mutex_ring__1.xml",
+  "temporal": false,
+  "id": "extra/examples/algorithms/stable_mutex_ring#1@0/thm=syn-a",
+  "golden": "extra__examples__algorithms__stable_mutex_ring__1__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/examples/algorithms/stable_mutex_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__algorithms__stable_mutex_ring__1.xml",
+  "temporal": false,
+  "id": "extra/examples/algorithms/stable_mutex_ring#1@0/thm=syn-b",
+  "golden": "extra__examples__algorithms__stable_mutex_ring__1__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/examples/algorithms/stable_mutex_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__algorithms__stable_mutex_ring__1.xml",
+  "temporal": false,
+  "id": "extra/examples/algorithms/stable_mutex_ring#1@0/thm=syn-c",
+  "golden": "extra__examples__algorithms__stable_mutex_ring__1__s0__thm_syn-c.json"
+ },
+ {
   "model": "extra/examples/algorithms/stable_orient_ring",
   "cmd": 0,
   "state": 0,
@@ -2650,6 +2830,42 @@
   "temporal": false,
   "id": "extra/examples/case_studies/chord#14@0/thm=firewire",
   "golden": "extra__examples__case_studies__chord__14__s0__thm_firewire.json"
+ },
+ {
+  "model": "extra/examples/case_studies/chord",
+  "cmd": 14,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__case_studies__chord__14.xml",
+  "temporal": false,
+  "id": "extra/examples/case_studies/chord#14@0/thm=syn-a",
+  "golden": "extra__examples__case_studies__chord__14__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/examples/case_studies/chord",
+  "cmd": 14,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__case_studies__chord__14.xml",
+  "temporal": false,
+  "id": "extra/examples/case_studies/chord#14@0/thm=syn-b",
+  "golden": "extra__examples__case_studies__chord__14__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/examples/case_studies/chord",
+  "cmd": 14,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__case_studies__chord__14.xml",
+  "temporal": false,
+  "id": "extra/examples/case_studies/chord#14@0/thm=syn-c",
+  "golden": "extra__examples__case_studies__chord__14__s0__thm_syn-c.json"
  },
  {
   "model": "extra/examples/case_studies/chord",
@@ -3550,6 +3766,42 @@
   "temporal": false,
   "id": "extra/examples/puzzles/handshake#3@0/thm=hanoi",
   "golden": "extra__examples__puzzles__handshake__3__s0__thm_hanoi.json"
+ },
+ {
+  "model": "extra/examples/puzzles/handshake",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__puzzles__handshake__3.xml",
+  "temporal": false,
+  "id": "extra/examples/puzzles/handshake#3@0/thm=syn-a",
+  "golden": "extra__examples__puzzles__handshake__3__s0__thm_syn-a.json"
+ },
+ {
+  "model": "extra/examples/puzzles/handshake",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__puzzles__handshake__3.xml",
+  "temporal": false,
+  "id": "extra/examples/puzzles/handshake#3@0/thm=syn-b",
+  "golden": "extra__examples__puzzles__handshake__3__s0__thm_syn-b.json"
+ },
+ {
+  "model": "extra/examples/puzzles/handshake",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/extra__examples__puzzles__handshake__3.xml",
+  "temporal": false,
+  "id": "extra/examples/puzzles/handshake#3@0/thm=syn-c",
+  "golden": "extra__examples__puzzles__handshake__3__s0__thm_syn-c.json"
  },
  {
   "model": "extra/examples/systems/file_system",
@@ -4801,6 +5053,42 @@
  },
  {
   "model": "models/algorithms/distributed-hashtable/chord",
+  "cmd": 13,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__distributed-hashtable__chord__13.xml",
+  "temporal": false,
+  "id": "models/algorithms/distributed-hashtable/chord#13@0/thm=syn-a",
+  "golden": "models__algorithms__distributed-hashtable__chord__13__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/algorithms/distributed-hashtable/chord",
+  "cmd": 13,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__distributed-hashtable__chord__13.xml",
+  "temporal": false,
+  "id": "models/algorithms/distributed-hashtable/chord#13@0/thm=syn-b",
+  "golden": "models__algorithms__distributed-hashtable__chord__13__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/algorithms/distributed-hashtable/chord",
+  "cmd": 13,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__distributed-hashtable__chord__13.xml",
+  "temporal": false,
+  "id": "models/algorithms/distributed-hashtable/chord#13@0/thm=syn-c",
+  "golden": "models__algorithms__distributed-hashtable__chord__13__s0__thm_syn-c.json"
+ },
+ {
+  "model": "models/algorithms/distributed-hashtable/chord",
   "cmd": 14,
   "state": 0,
   "variant": "default",
@@ -5400,6 +5688,42 @@
   "golden": "models__algorithms__election__stable_ringlead__4__s0__proj_Process.json"
  },
  {
+  "model": "models/algorithms/election/stable_ringlead",
+  "cmd": 4,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__election__stable_ringlead__4.xml",
+  "temporal": false,
+  "id": "models/algorithms/election/stable_ringlead#4@0/thm=syn-a",
+  "golden": "models__algorithms__election__stable_ringlead__4__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/algorithms/election/stable_ringlead",
+  "cmd": 4,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__election__stable_ringlead__4.xml",
+  "temporal": false,
+  "id": "models/algorithms/election/stable_ringlead#4@0/thm=syn-b",
+  "golden": "models__algorithms__election__stable_ringlead__4__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/algorithms/election/stable_ringlead",
+  "cmd": 4,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__algorithms__election__stable_ringlead__4.xml",
+  "temporal": false,
+  "id": "models/algorithms/election/stable_ringlead#4@0/thm=syn-c",
+  "golden": "models__algorithms__election__stable_ringlead__4__s0__thm_syn-c.json"
+ },
+ {
   "model": "models/algorithms/mapping/view-backing",
   "cmd": 0,
   "state": 0,
@@ -5866,6 +6190,42 @@
   "temporal": false,
   "id": "models/models/firewire/firewire#6@0/proj=Msg",
   "golden": "models__models__firewire__firewire__6__s0__proj_Msg.json"
+ },
+ {
+  "model": "models/models/firewire/firewire",
+  "cmd": 6,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__models__firewire__firewire__6.xml",
+  "temporal": false,
+  "id": "models/models/firewire/firewire#6@0/thm=syn-a",
+  "golden": "models__models__firewire__firewire__6__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/models/firewire/firewire",
+  "cmd": 6,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__models__firewire__firewire__6.xml",
+  "temporal": false,
+  "id": "models/models/firewire/firewire#6@0/thm=syn-b",
+  "golden": "models__models__firewire__firewire__6__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/models/firewire/firewire",
+  "cmd": 6,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__models__firewire__firewire__6.xml",
+  "temporal": false,
+  "id": "models/models/firewire/firewire#6@0/thm=syn-c",
+  "golden": "models__models__firewire__firewire__6__s0__thm_syn-c.json"
  },
  {
   "model": "models/models/java/javatypes",
@@ -6384,6 +6744,42 @@
   "golden": "models__puzzles__farmer-chicken-fox__farmer__0__s0__proj_Object.json"
  },
  {
+  "model": "models/puzzles/farmer-chicken-fox/farmer",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__puzzles__farmer-chicken-fox__farmer__0.xml",
+  "temporal": false,
+  "id": "models/puzzles/farmer-chicken-fox/farmer#0@0/thm=syn-a",
+  "golden": "models__puzzles__farmer-chicken-fox__farmer__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/puzzles/farmer-chicken-fox/farmer",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__puzzles__farmer-chicken-fox__farmer__0.xml",
+  "temporal": false,
+  "id": "models/puzzles/farmer-chicken-fox/farmer#0@0/thm=syn-b",
+  "golden": "models__puzzles__farmer-chicken-fox__farmer__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/puzzles/farmer-chicken-fox/farmer",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__puzzles__farmer-chicken-fox__farmer__0.xml",
+  "temporal": false,
+  "id": "models/puzzles/farmer-chicken-fox/farmer#0@0/thm=syn-c",
+  "golden": "models__puzzles__farmer-chicken-fox__farmer__0__s0__thm_syn-c.json"
+ },
+ {
   "model": "models/puzzles/halmos-handshake/handshake",
   "cmd": 0,
   "state": 0,
@@ -6853,6 +7249,42 @@
  },
  {
   "model": "models/simple-models/games/life",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__simple-models__games__life__1.xml",
+  "temporal": false,
+  "id": "models/simple-models/games/life#1@0/thm=syn-a",
+  "golden": "models__simple-models__games__life__1__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/simple-models/games/life",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__simple-models__games__life__1.xml",
+  "temporal": false,
+  "id": "models/simple-models/games/life#1@0/thm=syn-b",
+  "golden": "models__simple-models__games__life__1__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/simple-models/games/life",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__simple-models__games__life__1.xml",
+  "temporal": false,
+  "id": "models/simple-models/games/life#1@0/thm=syn-c",
+  "golden": "models__simple-models__games__life__1__s0__thm_syn-c.json"
+ },
+ {
+  "model": "models/simple-models/games/life",
   "cmd": 2,
   "state": 0,
   "variant": "default",
@@ -7294,6 +7726,42 @@
   "temporal": false,
   "id": "models/software-abstractions-book/appendixA/spanning#0@0/magic",
   "golden": "models__software-abstractions-book__appendixA__spanning__0__s0__magic.json"
+ },
+ {
+  "model": "models/software-abstractions-book/appendixA/spanning",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__appendixA__spanning__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/appendixA/spanning#0@0/thm=syn-a",
+  "golden": "models__software-abstractions-book__appendixA__spanning__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/software-abstractions-book/appendixA/spanning",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__appendixA__spanning__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/appendixA/spanning#0@0/thm=syn-b",
+  "golden": "models__software-abstractions-book__appendixA__spanning__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/software-abstractions-book/appendixA/spanning",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__appendixA__spanning__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/appendixA/spanning#0@0/thm=syn-c",
+  "golden": "models__software-abstractions-book__appendixA__spanning__0__s0__thm_syn-c.json"
  },
  {
   "model": "models/software-abstractions-book/appendixA/tree",
@@ -7858,6 +8326,42 @@
   "temporal": false,
   "id": "models/software-abstractions-book/chapter2/addressBook1h#1@0/proj=Addr",
   "golden": "models__software-abstractions-book__chapter2__addressBook1h__1__s0__proj_Addr.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter2/addressBook1h",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter2__addressBook1h__1.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter2/addressBook1h#1@0/thm=syn-a",
+  "golden": "models__software-abstractions-book__chapter2__addressBook1h__1__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter2/addressBook1h",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter2__addressBook1h__1.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter2/addressBook1h#1@0/thm=syn-b",
+  "golden": "models__software-abstractions-book__chapter2__addressBook1h__1__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter2/addressBook1h",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter2__addressBook1h__1.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter2/addressBook1h#1@0/thm=syn-c",
+  "golden": "models__software-abstractions-book__chapter2__addressBook1h__1__s0__thm_syn-c.json"
  },
  {
   "model": "models/software-abstractions-book/chapter2/addressBook1h",
@@ -8446,6 +8950,42 @@
   "temporal": false,
   "id": "models/software-abstractions-book/chapter5/addressBook#0@0/proj=Book",
   "golden": "models__software-abstractions-book__chapter5__addressBook__0__s0__proj_Book.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter5/addressBook",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter5__addressBook__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter5/addressBook#0@0/thm=syn-a",
+  "golden": "models__software-abstractions-book__chapter5__addressBook__0__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter5/addressBook",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter5__addressBook__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter5/addressBook#0@0/thm=syn-b",
+  "golden": "models__software-abstractions-book__chapter5__addressBook__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter5/addressBook",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter5__addressBook__0.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter5/addressBook#0@0/thm=syn-c",
+  "golden": "models__software-abstractions-book__chapter5__addressBook__0__s0__thm_syn-c.json"
  },
  {
   "model": "models/software-abstractions-book/chapter5/addressBook",
@@ -9108,6 +9648,42 @@
   "golden": "models__software-abstractions-book__chapter6__ringElection2__3__s0__thm_ringElection.json"
  },
  {
+  "model": "models/software-abstractions-book/chapter6/ringElection2",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-a",
+  "theme": "thm:harness/viz/synthetic/themes/syn-a.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter6__ringElection2__3.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter6/ringElection2#3@0/thm=syn-a",
+  "golden": "models__software-abstractions-book__chapter6__ringElection2__3__s0__thm_syn-a.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter6/ringElection2",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter6__ringElection2__3.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter6/ringElection2#3@0/thm=syn-b",
+  "golden": "models__software-abstractions-book__chapter6__ringElection2__3__s0__thm_syn-b.json"
+ },
+ {
+  "model": "models/software-abstractions-book/chapter6/ringElection2",
+  "cmd": 3,
+  "state": 0,
+  "variant": "thm=syn-c",
+  "theme": "thm:harness/viz/synthetic/themes/syn-c.thm",
+  "project": "-",
+  "xml": "harness/viz/inputs/models__software-abstractions-book__chapter6__ringElection2__3.xml",
+  "temporal": false,
+  "id": "models/software-abstractions-book/chapter6/ringElection2#3@0/thm=syn-c",
+  "golden": "models__software-abstractions-book__chapter6__ringElection2__3__s0__thm_syn-c.json"
+ },
+ {
   "model": "models/utilities/messaging/messaging",
   "cmd": 0,
   "state": 0,
@@ -9466,5 +10042,149 @@
   "temporal": false,
   "id": "models/utilities/types/time#0@0/proj=ordering/Ord",
   "golden": "models__utilities__types__time__0__s0__proj_ordering_Ord.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter2/addressBook2a",
+  "cmd": 0,
+  "state": 0,
+  "variant": "default",
+  "theme": "default",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter2__addressBook2a__0.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter2/addressBook2a#0@0/default",
+  "golden": "synthetic__unicode__extra__book__chapter2__addressBook2a__0__s0__default.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter2/addressBook2a",
+  "cmd": 0,
+  "state": 0,
+  "variant": "magic",
+  "theme": "magic",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter2__addressBook2a__0.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter2/addressBook2a#0@0/magic",
+  "golden": "synthetic__unicode__extra__book__chapter2__addressBook2a__0__s0__magic.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter2/addressBook2a",
+  "cmd": 0,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter2__addressBook2a__0.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter2/addressBook2a#0@0/thm=syn-b",
+  "golden": "synthetic__unicode__extra__book__chapter2__addressBook2a__0__s0__thm_syn-b.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter6/mediaAssets",
+  "cmd": 1,
+  "state": 0,
+  "variant": "default",
+  "theme": "default",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter6__mediaAssets__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter6/mediaAssets#1@0/default",
+  "golden": "synthetic__unicode__extra__book__chapter6__mediaAssets__1__s0__default.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter6/mediaAssets",
+  "cmd": 1,
+  "state": 0,
+  "variant": "magic",
+  "theme": "magic",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter6__mediaAssets__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter6/mediaAssets#1@0/magic",
+  "golden": "synthetic__unicode__extra__book__chapter6__mediaAssets__1__s0__magic.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/book/chapter6/mediaAssets",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__book__chapter6__mediaAssets__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/book/chapter6/mediaAssets#1@0/thm=syn-b",
+  "golden": "synthetic__unicode__extra__book__chapter6__mediaAssets__1__s0__thm_syn-b.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "default",
+  "theme": "default",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__algorithms__stable_orient_ring__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring#1@0/default",
+  "golden": "synthetic__unicode__extra__examples__algorithms__stable_orient_ring__1__s0__default.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "magic",
+  "theme": "magic",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__algorithms__stable_orient_ring__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring#1@0/magic",
+  "golden": "synthetic__unicode__extra__examples__algorithms__stable_orient_ring__1__s0__magic.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring",
+  "cmd": 1,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__algorithms__stable_orient_ring__1.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/algorithms/stable_orient_ring#1@0/thm=syn-b",
+  "golden": "synthetic__unicode__extra__examples__algorithms__stable_orient_ring__1__s0__thm_syn-b.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/case_studies/chordbugmodel",
+  "cmd": 5,
+  "state": 0,
+  "variant": "default",
+  "theme": "default",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__case_studies__chordbugmodel__5.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/case_studies/chordbugmodel#5@0/default",
+  "golden": "synthetic__unicode__extra__examples__case_studies__chordbugmodel__5__s0__default.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/case_studies/chordbugmodel",
+  "cmd": 5,
+  "state": 0,
+  "variant": "magic",
+  "theme": "magic",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__case_studies__chordbugmodel__5.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/case_studies/chordbugmodel#5@0/magic",
+  "golden": "synthetic__unicode__extra__examples__case_studies__chordbugmodel__5__s0__magic.json"
+ },
+ {
+  "model": "synthetic/unicode/extra/examples/case_studies/chordbugmodel",
+  "cmd": 5,
+  "state": 0,
+  "variant": "thm=syn-b",
+  "theme": "thm:harness/viz/synthetic/themes/syn-b.thm",
+  "project": "-",
+  "xml": "harness/viz/synthetic/inputs/extra__examples__case_studies__chordbugmodel__5.xml",
+  "temporal": false,
+  "id": "synthetic/unicode/extra/examples/case_studies/chordbugmodel#5@0/thm=syn-b",
+  "golden": "synthetic__unicode__extra__examples__case_studies__chordbugmodel__5__s0__thm_syn-b.json"
  }
 ]

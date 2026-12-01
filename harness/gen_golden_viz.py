@@ -17,7 +17,13 @@ Steps
                           snapshotted into harness/viz/themes/ so the goldens do not depend on reference/
        proj=<Type>        default theme, projected over the first projectable non-builtin type with atoms whose
                           projected graph is not the "every atom is hidden" node (else the first such type)
-  3. VizOracle --batch -> harness/golden_viz/<case>.json ; harness/viz/quick.txt = deterministic smoke subset
+  3. synthetic cases (harness/viz/synthetic/, added 2026-12-01 after a code review found gaps the corpus never hits):
+       thm=syn-a/b/c      generated themes (fontsize, palettes, original atom names, hidePrivate/hideMeta/hideSkolem,
+                          every-node shapes incl. double/triple octagons, all relations as attributes, edge styles)
+                          on every 13th static input
+       synthetic/unicode  4 static inputs whose first two user sigs are renamed S\uFF21 / S\U0001F600 (Java orders
+                          strings by UTF-16 code unit, which differs from UTF-8 byte order) x default/magic/syn-b
+  4. VizOracle --batch -> harness/golden_viz/<case>.json ; harness/viz/quick.txt = deterministic smoke subset
 """
 from __future__ import annotations
 
@@ -27,8 +33,8 @@ import sys
 from pathlib import Path
 
 from common import GOLDEN_DIR, ROOT, eprint, golden_name, load_corpus, load_json, run_proc
-from viz_common import (GOLDEN_VIZ, VIZ_CASES, VIZ_DIR, VIZ_INPUTS, VIZ_QUICK, VIZ_THEMES, case_golden_name,
-                        ensure_oracle, first_diff, input_xml_name, oracle_cmd)
+from viz_common import (GOLDEN_VIZ, VIZ_CASES, VIZ_DIR, VIZ_INPUTS, VIZ_QUICK, VIZ_SYNTHETIC, VIZ_THEMES,
+                        case_golden_name, ensure_oracle, first_diff, input_xml_name, oracle_cmd)
 
 MAX_STATES = 12
 HIDDEN = "Due to your theme settings, every atom is hidden."
@@ -133,6 +139,88 @@ def base_cases(inputs: list[dict]) -> list[dict]:
     return cases
 
 
+SYNTHETIC_THEMES = {
+    "syn-a": """<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Martha" edgetheme="Neon" useOriginalAtomNames="yes" fontsize="18">
+<defaultnode shape="Dbl Octagon" style="Bold"/>
+<defaultedge style="Dashed"/>
+</view>
+</alloy>
+""",
+    "syn-b": """<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Tol" edgetheme="Standard" hidePrivate="no" hideMeta="no" fontsize="9">
+<defaultnode shape="Tpl Octagon" color="Green" numberatoms="no"/>
+<defaultedge attribute="yes" color="Blue"/>
+</view>
+</alloy>
+""",
+    "syn-c": """<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Standard" edgetheme="Classic" hideSkolem="yes" fontsize="30">
+<defaultnode shape="Lined Diamond" style="Dotted" color="Yellow"/>
+<defaultedge style="Bold" merge="no" weight="3"/>
+</view>
+</alloy>
+""",
+}
+
+
+def static_inputs(inputs: list[dict]) -> list[dict]:
+    return sorted((it for it in inputs if not it["temporal"]), key=lambda it: (it["id"], it["cmd"]))
+
+
+def write_if_changed(p: Path, text: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if not p.exists() or p.read_text(encoding="utf-8") != text:
+        p.write_text(text, encoding="utf-8", newline="\n")
+
+
+def unicode_variant(xml: str) -> str | None:
+    """Renames the first two user sigs to S\uFF21 / S\U0001F600 (labels only; everything refers to IDs)."""
+    import re
+
+    labels = []
+    for m in re.finditer(r'<sig label="this/([^"]+)"', xml):
+        if m.group(1) not in labels:
+            labels.append(m.group(1))
+    if len(labels) < 2:
+        return None
+    out = xml
+    for old, new in zip(labels[:2], ["S\uFF21", "S\U0001F600"]):
+        out = out.replace(f'<sig label="this/{old}"', f'<sig label="this/{new}"')
+    return out
+
+
+def synthetic_cases(inputs: list[dict]) -> list[dict]:
+    """Generated themes and Unicode-renamed inputs (see the module docstring)."""
+    themes_dir, inputs_dir = VIZ_SYNTHETIC / "themes", VIZ_SYNTHETIC / "inputs"
+    for name, text in SYNTHETIC_THEMES.items():
+        write_if_changed(themes_dir / f"{name}.thm", text)
+    cases = []
+    for it in static_inputs(inputs)[::13]:
+        for name in SYNTHETIC_THEMES:
+            cases.append(dict(model=it["id"], cmd=it["cmd"], state=0, variant=f"thm={name}",
+                              theme=f"thm:{rel(themes_dir / (name + '.thm'))}", project="-",
+                              xml=rel(it["xml"]), temporal=False))
+    picked = 0
+    for it in static_inputs(inputs)[3::17]:
+        text = unicode_variant(it["xml"].read_text(encoding="utf-8"))
+        if text is None:
+            continue
+        dst = inputs_dir / it["xml"].name
+        write_if_changed(dst, text)
+        for variant, theme in [("default", "default"), ("magic", "magic"),
+                               ("thm=syn-b", f"thm:{rel(themes_dir / 'syn-b.thm')}")]:
+            cases.append(dict(model=f"synthetic/unicode/{it['id']}", cmd=it["cmd"], state=0, variant=variant,
+                              theme=theme, project="-", xml=rel(dst), temporal=False))
+        picked += 1
+        if picked == 4:
+            break
+    return [finish(c) for c in cases]
+
+
 def finish(c: dict) -> dict:
     c["id"] = f"{c['model']}#{c['cmd']}@{c['state']}/{c['variant']}"
     c["golden"] = case_golden_name(c["model"], c["cmd"], c["state"], c["variant"])
@@ -178,6 +266,12 @@ def generate(force_inputs: bool) -> int:
         by_id[pick["id"]] = cand_docs[pick["id"]]
     eprint(f"{len(proj)} projection cases ({sum(1 for p in proj if hidden(by_id[p['id']]))} still all-hidden)")
     cases += proj
+
+    syn = synthetic_cases(inputs)
+    eprint(f"running VizOracle on {len(syn)} synthetic cases ...")
+    for c, d in zip(syn, run_oracle_lines("--batch", [batch_line(c) for c in syn])):
+        by_id[c["id"]] = d
+    cases += syn
 
     names = [c["golden"] for c in cases]
     if len({n.lower() for n in names}) != len(names):  # Windows file names are case-insensitive

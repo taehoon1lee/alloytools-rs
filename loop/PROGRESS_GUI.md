@@ -288,3 +288,9 @@ Next: G4.1b per-state tuples for each candidate (`TraceEnv::from_instance` + `ev
 `gui_macro_tuples(model, env, cands)` evaluates each candidate as `RExpr::Call(f, [])` per state via `eval_expr` on a `TraceEnv`; rows become atom names (Int results = unary Int atom). 2 unit tests (`execute_command` on `run { some A }`, and an `Int` function).
 Score: model 789/789 | graph 789/789 | layout 789/789 (viz gate exit 0; CLI gate no regressions; cargo test green; no XML output change yet).
 Next: G4.1c `pastDepth` unrolls and the instance count, then G4.1d (`<types>` for skolems + `--gui-macros`).
+
+## 2026-12-01 env — synthetic cases from a code review (environment builder)
+A review of alloy-viz found gaps the corpus never reaches (theme fontsize, UTF-16 string order, review nits). Added 60
+synthetic cases (generated themes `thm=syn-*`, `synthetic/unicode/*` inputs); the 789 corpus goldens are unchanged.
+Score: model 821/849 | graph 789/849 | layout 789/849 (no regressions; the new cases are G3.7a–c).
+Next: G3.7a fontsize.

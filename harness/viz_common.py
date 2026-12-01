@@ -15,6 +15,7 @@ VIZ_INPUTS = VIZ_DIR / "inputs"          # Java-solved instance XMLs (what Simpl
 VIZ_CASES = VIZ_DIR / "cases.json"       # the case list: (xml, state, theme, projection)
 VIZ_QUICK = VIZ_DIR / "quick.txt"        # smoke subset of case ids
 VIZ_THEMES = VIZ_DIR / "themes"          # snapshot of the .thm files used by thm= cases
+VIZ_SYNTHETIC = VIZ_DIR / "synthetic"    # generated themes and inputs that reach code the corpus does not
 GOLDEN_VIZ = HARNESS / "golden_viz"      # VizOracle output per case
 VIZ_LATEST = RESULTS_DIR / "viz_latest.json"
 VIZ_BEST = RESULTS_DIR / "viz_best.json"

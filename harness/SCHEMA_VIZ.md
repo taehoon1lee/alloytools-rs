@@ -27,6 +27,11 @@ per case. Key order is irrelevant.
 | `thm=<stem>` | `thm:<path>` | `-` | "Load Theme" with each `.thm` in the model's directory (`VizState.loadPaletteXML`); the files are snapshotted into `harness/viz/themes/` |
 | `proj=<Type>` | `default` | `<Type>` | "Projection" on a projectable non-builtin type with atoms: the first one (model order) whose projected graph is not the all-hidden node, else the first one |
 
+**Synthetic cases** (`harness/viz/synthetic/`, 60 cases): generated themes `thm=syn-a/b/c` (fontsize, palettes, original
+atom names, hidePrivate/hideMeta/hideSkolem, every-node shapes incl. double/triple octagons, relations as attributes,
+edge styles/merge/weight) on every 13th static input, and `synthetic/unicode/<model>` inputs whose first two user sigs
+are renamed `S\uFF21` / `S\U0001F600` (Java orders strings by UTF-16 code unit) × default/magic/syn-b.
+
 Projection: each type in `VizState.getProjectedTypes()` (after the theme, so themes and MagicLayout may add
 types) is mapped to the **first atom of the sorted atom list** (`VizGraphPanel.remakeAll` / `TypePanel` default).
 `--project` names that are not `canProject` are silently ignored (`VizState.project`), unknown names are an error.

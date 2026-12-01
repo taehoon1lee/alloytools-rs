@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Standard" edgetheme="Classic" hideSkolem="yes" fontsize="30">
+<defaultnode shape="Lined Diamond" style="Dotted" color="Yellow"/>
+<defaultedge style="Bold" merge="no" weight="3"/>
+</view>
+</alloy>

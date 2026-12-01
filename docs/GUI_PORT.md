@@ -24,6 +24,8 @@ The protocol, case set and font-metric rule are in [`harness/SCHEMA_VIZ.md`](../
   6.2.0 `VizGraphPanel` → `VizState.getGraph` → `produceGraph` → `GraphViewer` path: identical DOT for all cases.
 - Cases: 215 Java-solved SAT instances → 789 cases (225 default, 225 magic, 126 theme, 213 projection;
   every state of the two multi-state temporal traces); ~20.9k nodes (15.7k of them layout dummy nodes), ~27.7k edges.
+- Synthetic cases (2026-12-01): +60 cases (generated themes, Unicode sig names) for paths a code review found the
+  corpus never reaches → 849 cases. The corpus 789 reached 789/789 on all three levels on 2026-12-01 (loop, ~70 iterations).
 - Hardening: the Rust side gets no case id; malformed output fails only its case; the driver resets
   `best.json`/`viz_best.json` before gating and rejects iterations whose `crates/` mention golden/oracle paths.
 - Judge: `python harness/check_viz.py [--quick|--variant V|--filter S|--id ID --verbose|--gate|--update-best]`;

@@ -5,7 +5,7 @@ Work top to bottom, one `[ ]` per iteration; split big tasks when you start them
 Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/java/edu/mit/csail/sdg/alloy4viz`,
 `GR` = `.../sdg/alloy4graph`, `A4` = `reference/alloy-java/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/alloy4`.
 
-## STATUS (2026-12-01) — model 789/789, graph 789/789, layout 789/789 (G1–G3 done; next G4.1 gui-macros skolems)
+## STATUS (2026-12-01) — corpus 789/789 at all levels (G1–G3); 849 cases since the synthetic set: model 821/849, graph 789/849, layout 789/849 (next: G3.7, then G4.1c+)
 
 ## G0 — Environment (done by the environment builder)
 - [x] `VizOracle` (Java replay of the visualizer, synthetic font metric), 215 input XMLs, 789 goldens
@@ -24,7 +24,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       Java validation errors and order; no Sig/Expr objects).
 - [x] G1.3b Object side (`solution.rs`, done): sig-atom closure over ancestors (`expr2ts`), sig/field id→object mapping, subset-sig parents,
       per-state `A4Solution`-like struct that `StaticInstanceReader` can consume.
-- [ ] G1.3 (rest) Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
+- [x] G1.3 (rest; complete — all model cases pass) Instance side of the XML (what `StaticInstanceReader` gets from `A4SolutionReader.read`, CORE
       `translator/A4SolutionReader.java` 525 lines): sigs (`<sig>` id/parent/builtin/one/abstract/private/meta/var/enum,
       `<atom>`s per state), subset sigs (`<type ID>`), fields and skolems (`<types>` product types → `Type.fold()`
       lists of PrimSig columns, `<tuple>`s per state), atom names as Java prints them. Port only what the
@@ -48,7 +48,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G1.6a (2026-12-01) `theme.rs`: `VizTheme` = the model-level VizState theme (projection, useOriginalName, hidePrivate/hideMeta/hideSkolem flags, type labels (`MString`), `numberatoms` (`MMap.resolve`), `getVizName` theme branch) + `StaticThemeReaderWriter.parseView` for those keys. `thm` variant model level 126/126.
 - [x] G1.6b (2026-12-01, G2.3d-c2b) theme graph attributes: `<node>`/`<edge>` `visible`, `hideunconnected`, `showlabel`, `showinattr`, `color`, `shape`, `style`, `weight`, `label`, set and relation entries (`theme.rs::parse_node_viz`/`parse_edge_viz`). Open: `fontsize` (not in the judge output) and `constraint` (no graph consumer).
 - [x] G1.7a (2026-12-01) `magic.rs`: model-level steps of `MagicLayout.magic` (`identifyEnumerationTypes`, `projection`, `nodeVisibility` for types) and `MagicColor.nodeNames` (type label trimming, label "" for a single visible user type). Magic model 225/225.
-- [ ] G1.7b graph-level magic steps: `MagicLayout.spine`/`attributes`/`edgeLabels` (relation labels, edge/attribute visibility, constraint, layoutBack), `MagicColor.nodeShape`/`nodeColour`/`skolemColour` (palette MARTHA, node styles), set entries of `nodeVisible`; lands with G2.1–G2.3.
+- [x] G1.7b (complete — all magic cases pass the graph level) graph-level magic steps: `MagicLayout.spine`/`attributes`/`edgeLabels` (relation labels, edge/attribute visibility, constraint, layoutBack), `MagicColor.nodeShape`/`nodeColour`/`skolemColour` (palette MARTHA, node styles), set entries of `nodeVisible`; lands with G2.1–G2.3.
 - [x] G1.4b-4a (2026-12-01) `sets.rs::eval`: builtin `univ` / `Int` / `seq/Int` mask columns match the universe atoms (XML lists none for them). Fixes closure (8), queens (4) → default 219/225.
 - [x] G1.4b-4b (2026-12-01) tuple renumbering = `A4Solution.rename` run by the reader (`rename.rs`, `isOrder` chains). Fixed handshake/life/ringElection2/philosophers. Remaining: G1.4b-4c rfc7617 `atom_count` (type 38: Java 6, Rust 0). Former text: the 6.2.0 oracle renumbers tuple atoms of `Name$k` sigs by lexicographic rank (handshake `Person$10` shows as `Person2`, see NOTES), but renumbering by that rule breaks ringElection2/philosophers (Java keeps the XML numbers there). Find the real rule before porting. See NOTES "GUI / visualizer".
 - [x] G1.4b-4c (2026-12-01) String builtin atoms: `atoms.rs::string_atoms` (`A4Solution.strings`, first toplevel), `StateSolution.strings`, `sets.rs` String mask column, `element.rs::viz_name_default_theme` (String → original name). Default model 225/225.
@@ -58,7 +58,7 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
 - [x] G2.1 (2026-12-01) `GR/{DotColor,DotShape,DotStyle,DotPalette,DotDirection}.java` → `dot.rs` (names, palettes, RGB; icons not ported).
 - [x] G2.2 (2026-12-01, `graph.rs`: arena `Graph<M>`/`GraphNode`/`GraphEdge`, `TextMetrics`+`SyntheticMetrics`, legends, edge labelbox; layout fields and `reverse` left for G3) Graph data model: `GR/GraphNode`/`GraphEdge` fields and constructors, `Graph` node/edge lists, legends
       (index-based arena; keep Java's list order and identity semantics).
-- [ ] G2.3 (split 2026-12-01, too big for one iteration) `VIZ/StaticGraphMaker.java` (471) = subtasks below.
+- [x] G2.3 (split 2026-12-01; complete — graph 789/789) `VIZ/StaticGraphMaker.java` (471) = subtasks below.
   - [x] G2.3-pre (2026-12-01) `VizState` graph node fields (G1.6b-a): `nodeColor`/`nodeStyle`/`shape`/`nodeVisible`/`hideUnconnected`/
         `showAsLabel`/`showAsAttr`/`label` as `MMap`s with the `VizState.reset` defaults (null key: WHITE, SOLID, ELLIPSE,
         visible true, hideUnconnected false, showAsLabel true), plus `VizState.nodeColor(atom, inst)` etc. (sets first, VizState.java ~732).
@@ -101,6 +101,27 @@ Paths: `VIZ` = `reference/alloy-java/org.alloytools.alloy.application/src/main/j
       total_height 62 = 30 + 2*16 but golden shows 1 legend with color null). `javap` shows recalcBound == source, so dump the Java
       legends map (VizOracle field) to see which entries widen the frame.
 - [x] G3.6c (2026-12-01, already green after G3.6b: layout 789/789) remaining edge `path` diffs (`layout.edges[].path`) after G3.6b.
+
+## G3.7 — fidelity gaps found by a code review (2026-12-01); judged by the synthetic cases
+The environment builder added 60 cases (`thm=syn-a/b/c` generated themes, `synthetic/unicode/...` inputs with sigs
+renamed `S\uFF21` / `S\U0001F600`) because the corpus never reached these paths. Work them like any failure bucket
+(`python harness/check_viz.py --filter syn` / `--filter unicode`).
+- [ ] G3.7a Theme `fontsize` (`StaticThemeReaderWriter.parseView`: `getint` → malformed = 0; `VizState.setFontSize` guard)
+      → the graph's scale is `fontSize / 12.0` (StaticGraphMaker.produceGraph). 32 cases fail at `graph.default_scale`.
+- [ ] G3.7b `numberatoms="no"` and the other syn-b view settings (`AlloyAtom.getVizName`, `VizState.label`/`number`
+      resolve; note Java prints Int atoms as their value here). 16 cases fail at `model.atoms[].viz_name`.
+- [ ] G3.7c Java string order = UTF-16 code units wherever Java uses `compareTo`/`TreeMap`/`TreeSet`:
+      `Util.slashComparator` (types are mis-ordered at the model level now), `Graph.layout_assignOrder`'s
+      `-uuid.toString().compareTo` (layout.rs ~191), `StaticGraphMaker.attribs` `TreeSet<String>` (static_graph.rs ~48).
+      Use one helper (`util::java_compare_to`) everywhere. 12 unicode cases.
+- [ ] G3.7d Review nits (no case fails today; keep the gates green):
+      `bounds.rs` `java_round` must be Java 7+ `Math.round` (closest long, ties up; `floor(x + 0.5)` differs at
+      0.49999999999999994); `relayout.rs` `first_out` `.expect(..)` → `GraphError` (CLAUDE.md rule 7); remove the stale
+      `#![allow(dead_code)]` (edgepath.rs, relayout.rs) and outdated "not ported/not wired" comments (viz_cmd.rs header,
+      graph.rs, layout.rs, xpos.rs, label.rs, arrowhead.rs); `viz_cmd.rs`: check the theme name after loading the instance
+      (Java order: parseInstance, then makeState), report XML read failures as kind `ErrorFatal` with msg
+      `Error reading the XML file: java.io.IOException: <msg>` (StaticInstanceReader.parseInstance), drop trailing empty
+      `--project` items like Java `String.split`, and give the panic fallback document `tool`, `case` and the stage reached.
 
 ## G4 — Instance XML parity for the GUI (layer A, `crates/alloy-translate/src/xml.rs`)
 - [ ] G4.1 SimpleGUI writes zero-argument user functions as `$name` skolems (`A4SolutionWriter` `extraSkolems`,

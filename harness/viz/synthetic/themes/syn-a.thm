@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<alloy>
+<view nodetheme="Martha" edgetheme="Neon" useOriginalAtomNames="yes" fontsize="18">
+<defaultnode shape="Dbl Octagon" style="Bold"/>
+<defaultedge style="Dashed"/>
+</view>
+</alloy>

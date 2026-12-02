@@ -591,3 +591,11 @@ eference\...\cacheMemory.als`; 105 hover steps).
   `util/integer` (its own name / implicit self-open?), not to unary `~`. Next probe: same small model with the header
   `module util/integer` (in tmp/ with a non-`util/integer.als` file name) to see whether the root's own name matters.
   Fix shape once known: give the shadowed-use group a Pos (`shadowed_uses: Vec<(Pos, Vec<FuncId>)>`) and check in Java order.
+- (G5.4e-4 probe 2, 2026-12-02, no code) Which ambiguous site Java reports depends on the OTHER declarations (AlloyOracle, scratch `tmp/`):
+  - `module util/integer` + `fun next` + `fun prev { ~next }` + `fun max [es] { es.^prev }` alone: Java flags `~next` at 3:22.
+  - full `models/utilities/types/integer.als`: Java flags `prev` 97:44 only (`~next` 94 silent).
+  - Prefix `head -n 94` of that file: flags 94:22. `head -n 97`: flags 97:44.
+  - Dropping lines 71-82 (`int2elem`/`elem2int`, whose params are named `next`): flags 97:44 (`prev`, the `max` body).
+  - Dropping lines 85-90 (`max:one`/`min:one` = `fun/max`, `fun/min`): flags 88:22 (`~next`).
+  So Java's first-reported ambiguity is an ordering effect of the whole module (some table/cache walked in a non-source order), not a local rule.
+  Next probe: check whether the first-reported site is the first function in a hashed/keyed container (e.g. the funs of `util/integer` keyed by name) by renaming `max`/`min` in the full file.

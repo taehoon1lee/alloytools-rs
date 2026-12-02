@@ -566,3 +566,8 @@ Next: GOAL still open. Largest gaps: references 687/794 and rename 691/794 (need
 Quick scoreboard unchanged: hover 383/408, definition 383/408, references 73/80, rename 72/80, execute 16/18 (no code changed).
 Cause of the integer hover/definition diffs: Java's ambiguity error sits at `prev` 97:44 and Rust flags `~next` 94 (no position). Java's rule for `~next` in util/integer is not understood yet (NOTES LSP G5.4e-4 probe).
 Next: one Java probe with `module util/integer` header in a tiny model, then give `shadowed_uses` a Pos and match Java's order.
+
+## 2026-12-02 G5.4e-4 — integer ambiguity probe 2 (no commit of code)
+Java's reported ambiguity site for `models/utilities/types/integer` depends on unrelated declarations (drop `int2elem/elem2int` -> flags 97:44; drop `max:one/min:one` -> flags 94-ish `~next`); no local rule found, so no code change.
+Score unchanged: quick hover 383/408, definition 383/408, references 73/80, rename 72/80, execute 16/18, diag_exact 88/185 (lsp_best.json untouched).
+Next: G5.4e-4 probe 3 (rename `max`/`min` in the full file to test a container-order hypothesis), or G5.4e-3c open-word quirk.

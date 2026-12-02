@@ -1351,3 +1351,8 @@ Next: G5.4k-2 (on a Rust syntax error run `lalr::run` over the stream; use its m
 ## 2026-12-02 G5.4k-2 — CUP message for syntax errors (alloy-core parser.rs `cup_refine`)
 On a Rust syntax error at the token where `lalr::run` over `comp_sym_stream` fails, the message and span are Java's. Full lsp: diag_exact 958 -> 1921/1933 (other categories unchanged).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. Next: the 12 remaining diag_exact steps (range line, e.g. java-map#73), then G5.4g-6b.
+
+GOAL REACHED
+## 2026-12-02 G5.4 phase 2 — verification only (no code)
+Full lsp: init 199/199 | symbols 197/199 | commands 597/597 | diagnostics 1921/1933 | hover 4347/4444 | definition 4393/4444 | references 772/794 | rename 771/794 | workspace 199/199 | execute 180/186 | diag_exact 1921/1933 (>= 1837 goal; every category >= 95%).
+`check_lsp.py` reports no regressions vs lsp_best.json. Leftovers (optional): hover `module <root>` 82, java-map#73 range 12, definition/rename ordering-library quirks.

@@ -1,15 +1,16 @@
 //! The request loop and the server state.
 //! Port of `org.alloytools.alloy.lsp.provider.{AlloyLanguageServer, AlloyTextDocumentService}` (6.2.0 jar).
 //!
-//! Status (TASKS_GUI G5.4, scored by `python harness/check_lsp.py`, protocol in harness/SCHEMA_LSP.md):
-//! the protocol skeleton is ported (framing, `initialize` capabilities, document sync, shutdown/exit,
-//! lsp4j's -32601 for unknown methods). Every Alloy-specific request still answers like a Java handler
-//! that found nothing; each is a `TODO(G5.4x)` pointing at the task that ports it.
+//! Scored by `python harness/check_lsp.py` (protocol in harness/SCHEMA_LSP.md; tasks TASKS_GUI G5.4, G5.9).
+//! Requests are handled one at a time on the caller's thread, except a command run: `ExecuteAlloyCommand` answers at
+//! once and solves on its own thread (Java `CompletableFuture.runAsync` + `WorkerEngine`), which `StopExecution` cuts
+//! off. Both threads write through the shared [`Out`].
 
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use alloy_core::error::{AlloyError, ErrorKind, Pos};
 use alloy_core::syntax::{Loc, Span};
@@ -30,12 +31,49 @@ pub struct Server {
     /// `cachedCompModuleForFileUri_Uri`: the uri `cache` was last set for (kept when a parse fails).
     cache_uri: Option<String>,
     /// `cachedCompModuleForFileUri`: the module or the error of the last parse (Java `Either`).
-    cache: Option<Result<Rc<World>, AlloyError>>,
+    cache: Option<Result<Arc<World>, AlloyError>>,
     /// `latestFileUrisWithSyntaxError`: uris whose last parse failed with a syntax error.
     syntax_error_uris: HashSet<String>,
-    /// `fileUrisOfLastPublishedDiagnostics`: uris that got diagnostics; the next run clears them.
-    published_uris: crate::jset::JavaStringSet,
+    /// `fileUrisOfLastPublishedDiagnostics`: uris that got diagnostics; the next run clears them (from its thread).
+    published_uris: Arc<Mutex<crate::jset::JavaStringSet>>,
+    /// The command run started last (Java: `WorkerEngine`'s current subprocess), if any.
+    run: Option<Run>,
     shutdown: bool,
+}
+
+/// A command run on its own thread (Java: `CompletableFuture.runAsync(doRun)`, which hands the task to the
+/// `WorkerEngine` subprocess): the request loop keeps answering while it solves.
+struct Run {
+    /// Java `WorkerEngine.stop()` happened (`latest_sub != sub`): the run sends nothing more. The run holds this lock
+    /// while it writes, so no message of it can follow the "Stopped" output.
+    cut_off: Arc<Mutex<bool>>,
+    /// The solver's stop flag (`alloy_translate::execute_command_with_stop`).
+    stop: Arc<AtomicBool>,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl Run {
+    /// Java `WorkerEngine.isBusy()`: the current task is still going (a stopped one no longer counts).
+    fn busy(&self) -> bool {
+        !self.thread.is_finished() && !*lock(&self.cut_off)
+    }
+
+    /// Java `WorkerEngine.stop()`.
+    fn cut_off(&self) {
+        *lock(&self.cut_off) = true;
+        self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// The analyzer's deep recursion needs the same stack as the CLI's solver threads (reserved, not committed).
+const RUN_STACK: usize = 1024 * 1024 * 1024;
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn execution_output(msg: &crate::execute::ExecMsg) -> Value {
+    json!({"jsonrpc": "2.0", "method": "alloy/showExecutionOutput", "params": msg.to_params()})
 }
 
 /// What the loop should do after a message.
@@ -53,7 +91,8 @@ impl Server {
             cache_uri: None,
             cache: None,
             syntax_error_uris: HashSet::new(),
-            published_uris: crate::jset::JavaStringSet::default(),
+            published_uris: Arc::new(Mutex::new(crate::jset::JavaStringSet::default())),
+            run: None,
             shutdown: false,
         }
     }
@@ -105,7 +144,8 @@ impl Server {
             "workspace/symbol" => Ok(self.workspace_symbol(params)),
             // ExecuteAlloyCommand is answered in `handle` (response first, then the run's notifications)
             "ExecuteAlloyCommand" => Ok(Value::Null),
-            "StopExecution" | "OpenModel" => Ok(Value::Null),
+            "StopExecution" => Ok(self.stop_execution()),
+            "OpenModel" => Ok(Value::Null),
             // AlloyTextDocumentService stubs that answer null
             "textDocument/completion" | "textDocument/signatureHelp" | "textDocument/codeAction"
             | "textDocument/formatting" | "textDocument/rangeFormatting" | "textDocument/onTypeFormatting" => {
@@ -119,7 +159,12 @@ impl Server {
     fn notification(&mut self, method: &str, params: &Value) -> Flow {
         let uri = params.pointer("/textDocument/uri").and_then(Value::as_str).map(str::to_string);
         match method {
-            "exit" => return Flow::Exit(0),
+            "exit" => {
+                if let Some(run) = &self.run {
+                    run.cut_off();
+                }
+                return Flow::Exit(0);
+            }
             // Java: didOpen stores the text (no parse, no diagnostics)
             "textDocument/didOpen" => {
                 if let (Some(u), Some(t)) = (uri, params.pointer("/textDocument/text").and_then(Value::as_str)) {
@@ -156,10 +201,10 @@ impl Server {
     /// error, or a cached error for this uri, or a uri/file that cannot be read): handlers then answer like Java's
     /// catch blocks. Keeps Java's one-module cache: a failed parse is cached without moving `cache_uri`, so a later
     /// request for the previous uri rethrows the stored error without publishing again.
-    fn comp_module(&mut self, uri: &str) -> Option<Rc<World>> {
+    fn comp_module(&mut self, uri: &str) -> Option<Arc<World>> {
         if self.cache_uri.as_deref() == Some(uri) {
             return match &self.cache {
-                Some(Ok(w)) => Some(Rc::clone(w)),
+                Some(Ok(w)) => Some(Arc::clone(w)),
                 _ => None,
             };
         }
@@ -179,14 +224,14 @@ impl Server {
                         json!({"uri": uri, "diagnostics": []}),
                     );
                 }
-                let world = Rc::new(world);
+                let world = Arc::new(world);
                 self.cache_uri = Some(uri.to_string());
-                self.cache = Some(Ok(Rc::clone(&world)));
+                self.cache = Some(Ok(Arc::clone(&world)));
                 Some(world)
             }
             Err(err) => {
                 // Java: fileUrisOfLastPublishedDiagnostics.add(uri), then publishDiagnostics(err)
-                self.published_uris.add(uri);
+                lock(&self.published_uris).add(uri);
                 // Java: publishDiagnostics(toPublishDiagnosticsParams(err)); syntax errors are remembered
                 // Java: toPublishDiagnosticsParams groups by the error's file (filePathToUri), not by `uri`
                 let diag_uri = match err.pos.as_ref().filter(|p| !p.file.is_empty()) {
@@ -317,7 +362,7 @@ impl Server {
     fn occurrences_globally(
         &mut self,
         uri: &str,
-        world: &Rc<World>,
+        world: &Arc<World>,
         find: &dyn Fn(&World) -> Vec<Span>,
         continue_on_error: bool,
     ) -> Result<Vec<(String, Span)>, ()> {
@@ -331,7 +376,7 @@ impl Server {
             // `filePathToUri` form of the file.
             let child_uri = path_to_uri(&path);
             let parsed = if root_key.as_deref() == Some(module_key(&path).as_str()) {
-                Some((uri.to_string(), Rc::clone(world)))
+                Some((uri.to_string(), Arc::clone(world)))
             } else {
                 self.comp_module(&file_to_uri(&path)).map(|w| (child_uri, w))
             };
@@ -421,41 +466,79 @@ impl Server {
     }
 
     /// Java: `AlloyTextDocumentService.doRun(fileURI, commandIndex)` with the worker's callbacks (`getWorkerCallback`):
-    /// every message is an `alloy/showExecutionOutput`, then `RunCompleted` and the diagnostics clean-up.
-    /// Warnings and the metamodel/all-commands bundles (index < 0) are not ported yet.
+    /// the run goes to its own thread (the request loop keeps answering); every message is an
+    /// `alloy/showExecutionOutput`, then `RunCompleted` and the diagnostics clean-up. A run asked for while one is
+    /// going is dropped (`WorkerEngine.isBusy()`). Warnings and the metamodel/all-commands bundles (index < 0) are not
+    /// ported yet.
     fn do_run(&mut self, uri: &str, index: i64) {
         let Some(world) = self.comp_module(uri) else { return };
+        if self.run.as_ref().map_or(false, Run::busy) {
+            return;
+        }
         let count = world.commands().len();
         if count == 0 || index < 0 {
             return;
         }
         let i = (index as usize).min(count - 1);
         let xml_dir = std::env::temp_dir().join("alloy-rs-lsp");
-        let outcome = crate::execute::run_command(&world, i, &xml_dir);
-        for msg in &outcome.messages {
-            self.out.notify("alloy/showExecutionOutput", msg.to_params());
-        }
-        // Java: fail() -> RunCompleted "failure"; done() -> RunCompleted ""
-        let text = if outcome.failed { "failure" } else { "" };
-        let completed = crate::execute::ExecMsg {
-            kind: crate::execute::RUN_COMPLETED,
-            text: text.to_string(),
-            bold: false,
-            replace_last: false,
-            line_break: true,
-            link: None,
+        let cut_off = Arc::new(Mutex::new(false));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (out, published, gate, flag) = (self.out.clone(), Arc::clone(&self.published_uris), Arc::clone(&cut_off), Arc::clone(&stop));
+        let job = move || {
+            // every write checks (under the lock) that StopExecution has not cut the run off
+            let emit: crate::execute::Emit = {
+                let (out, gate) = (out.clone(), Arc::clone(&gate));
+                Arc::new(move |m| {
+                    let cut = lock(&gate);
+                    if !*cut {
+                        out.send(&execution_output(&m));
+                    }
+                })
+            };
+            let end = crate::execute::run_command(&world, i, &xml_dir, Some(flag), emit);
+            if end == crate::execute::RunEnd::Stopped {
+                return; // Java: `latest_sub != sub`, no done()/fail()
+            }
+            // Java: fail() -> RunCompleted "failure"; done() -> RunCompleted ""; then publishDiagnostics(): clear every
+            // uri published last (no warnings in this port). One write, so a request that follows RunCompleted is
+            // answered after the clean-up (as when the run was synchronous).
+            let text = if end == crate::execute::RunEnd::Failed { "failure" } else { "" };
+            let mut batch = vec![execution_output(&crate::execute::ExecMsg::new(crate::execute::RUN_COMPLETED, text))];
+            let cut = lock(&gate);
+            if *cut {
+                return;
+            }
+            let mut uris = lock(&published);
+            for uri in uris.iter_java_order() {
+                batch.push(json!({"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
+                                  "params": {"uri": uri, "diagnostics": []}}));
+            }
+            uris.clear();
+            out.send_all(&batch);
+            drop(cut);
         };
-        self.out.notify("alloy/showExecutionOutput", completed.to_params());
-        self.publish_last_diagnostics();
+        if let Ok(thread) = std::thread::Builder::new().name("alloy-lsp-run".into()).stack_size(RUN_STACK).spawn(job) {
+            self.run = Some(Run { cut_off, stop, thread });
+        }
     }
 
-    /// Java `publishDiagnostics()` of the worker: clear every uri published last, then publish the warnings
-    /// (none in this port) and remember the new set.
-    fn publish_last_diagnostics(&mut self) {
-        for uri in self.published_uris.iter_java_order() {
-            self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": []}));
+    /// Java: `StopExecution` -> `doStop(2)` (`WorkerEngine.stop()`: the run is cut off, nothing more of it reaches the
+    /// client), then `RunCompleted "Stopped"` (bold), whether or not a run was going.
+    fn stop_execution(&mut self) -> Value {
+        if let Some(run) = &self.run {
+            run.cut_off();
         }
-        self.published_uris.clear();
+        let mut msg = crate::execute::ExecMsg::new(crate::execute::RUN_COMPLETED, "Stopped");
+        msg.bold = true;
+        self.out.notify("alloy/showExecutionOutput", msg.to_params());
+        Value::Null
+    }
+
+    /// Waits until the last run's thread has ended (a stopped run ends at the solver's next stop check).
+    pub fn wait_for_run(&mut self) {
+        if let Some(run) = self.run.take() {
+            let _ = run.thread.join();
+        }
     }
 
     /// Java: `getCommands(uri)`; a failed parse gives no commands (Java's catch).
@@ -568,6 +651,109 @@ mod tests {
         let written = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
         assert!(written.contains("\"renameProvider\":true"));
         assert!(written.contains("Unsupported request method: alloy/nothing"));
+    }
+
+    fn written(sink: &Sink) -> Vec<Value> {
+        let bytes = sink.0.lock().unwrap().clone();
+        let mut r = std::io::BufReader::new(&bytes[..]);
+        let mut out = Vec::new();
+        while let Ok(Some(m)) = read_message(&mut r) {
+            out.push(m);
+        }
+        out
+    }
+
+    /// The `alloy/showExecutionOutput` texts among `msgs`.
+    fn outputs(msgs: &[Value]) -> Vec<String> {
+        msgs.iter()
+            .filter(|m| m["method"] == "alloy/showExecutionOutput")
+            .map(|m| m["params"]["message"].as_str().unwrap_or("").to_string())
+            .collect()
+    }
+
+    /// Opens `text` as `path` and returns the ExecuteAlloyCommand arguments of its first code lens (what an editor sends).
+    fn open_and_lens(server: &mut Server, path: &Path, text: &str) -> Value {
+        let uri = path_to_uri(&path.to_string_lossy());
+        server.handle(&json!({"jsonrpc": "2.0", "method": "textDocument/didOpen",
+            "params": {"textDocument": {"uri": uri, "languageId": "alloy", "version": 1, "text": text}}}));
+        server.code_lens(&json!({"textDocument": {"uri": uri}}))[0]["command"]["arguments"].clone()
+    }
+
+    #[test]
+    fn execute_answers_at_once_and_reports_the_run_after() {
+        let sink = Sink::default();
+        let mut server = Server::new(Out::new(Box::new(sink.clone())));
+        let path = std::env::temp_dir().join("alloy-rs-lsp-test").join("exec.als");
+        let args = open_and_lens(&mut server, &path, "sig A {}\nrun {} for 2\n");
+        server.handle(&json!({"jsonrpc": "2.0", "id": 7, "method": "ExecuteAlloyCommand", "params": args}));
+        server.wait_for_run();
+        let msgs = written(&sink);
+        let response = msgs.iter().position(|m| m["id"] == 7).expect("response");
+        assert_eq!(msgs[response]["result"], Value::Null);
+        let out = outputs(&msgs[response..]);
+        assert_eq!(out.len(), outputs(&msgs).len(), "the response comes before the run's output");
+        assert_eq!(out[0], "Starting the solver...\n\n");
+        assert_eq!(out[1], "Executing \"Run run$1 for 2\"\n");
+        assert!(out.iter().any(|t| t.starts_with("   Instance found. Predicate is consistent.")), "{out:?}");
+        let last = msgs.iter().rev().find(|m| m["method"] == "alloy/showExecutionOutput").unwrap();
+        assert_eq!(last["params"]["messageType"], crate::execute::RUN_COMPLETED);
+        assert_eq!(last["params"]["message"], "");
+    }
+
+    /// Java 6.2.0 (recorded on the jar's LSP): StopExecution answers `RunCompleted "Stopped"` (bold) then null, idle or
+    /// not; a run asked for while one is going is dropped; after the stop nothing more of the run arrives; a new run
+    /// starts again.
+    #[test]
+    fn stop_execution_cuts_the_run_off_like_java() {
+        let sink = Sink::default();
+        let mut server = Server::new(Out::new(Box::new(sink.clone())));
+        let stopped = |m: &Value| {
+            m["method"] == "alloy/showExecutionOutput"
+                && m["params"]["messageType"] == crate::execute::RUN_COMPLETED
+                && m["params"]["message"] == "Stopped"
+                && m["params"]["bold"] == true
+        };
+        server.handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "StopExecution", "params": null}));
+        let msgs = written(&sink);
+        assert_eq!(msgs.len(), 2);
+        assert!(stopped(&msgs[0]));
+        assert_eq!(msgs[1]["id"], 1);
+
+        // a check that solves for ~20 s (the app's E2E fixture)
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap();
+        let path = root.join("gui").join("tests-e2e").join("fixtures").join("hotel-slow.als");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let args = open_and_lens(&mut server, &path, &text);
+        let t0 = std::time::Instant::now();
+        server.handle(&json!({"jsonrpc": "2.0", "id": 2, "method": "ExecuteAlloyCommand", "params": args}));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(5), "ExecuteAlloyCommand must not wait for the run");
+        while !outputs(&written(&sink)).iter().any(|t| t.starts_with("Executing")) {
+            assert!(t0.elapsed() < std::time::Duration::from_secs(30), "no Executing output");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        server.handle(&json!({"jsonrpc": "2.0", "id": 3, "method": "ExecuteAlloyCommand", "params": args}));
+        server.handle(&json!({"jsonrpc": "2.0", "id": 4, "method": "StopExecution", "params": null}));
+        let t1 = std::time::Instant::now();
+        server.wait_for_run();
+        assert!(t1.elapsed() < std::time::Duration::from_secs(15), "the solver did not stop: {:?}", t1.elapsed());
+        let msgs = written(&sink);
+        let starts = outputs(&msgs).iter().filter(|t| t.starts_with("Starting the solver")).count();
+        assert_eq!(starts, 1, "the run asked for while busy must be dropped");
+        let stop_at = msgs.iter().rposition(|m| stopped(m)).unwrap();
+        assert_eq!(msgs.len(), stop_at + 2, "nothing of the run after Stopped: {:?}", &msgs[stop_at..]);
+        assert_eq!(msgs[stop_at + 1]["id"], 4);
+        assert!(!outputs(&msgs).iter().any(|t| t.contains("counterexample")), "the run was not stopped");
+
+        // a new run starts after the stop
+        server.handle(&json!({"jsonrpc": "2.0", "id": 5, "method": "ExecuteAlloyCommand", "params": args}));
+        let t2 = std::time::Instant::now();
+        while outputs(&written(&sink)).iter().filter(|t| t.starts_with("Starting the solver")).count() < 2 {
+            assert!(t2.elapsed() < std::time::Duration::from_secs(30), "no second run");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        server.handle(&json!({"jsonrpc": "2.0", "id": 6, "method": "StopExecution", "params": null}));
+        server.wait_for_run();
     }
 }
 

@@ -195,9 +195,14 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
 - [x] G5.8 Stop button: `alloy_translate::execute_command_with_stop` (STOPPED_MSG), pardinus portfolio forwards the caller's
       flag to the running SAT solvers (watcher thread; CLI has no flag, unchanged); app `stop_execution`, Stop visible while a
       command runs; UI test + E2E stop suite. Also: the app opens a model given on the command line (`alloy-gui model.als`).
-- [ ] G5.9 LSP `StopExecution`: the Rust server runs ExecuteAlloyCommand synchronously inside the request loop, so a Stop
-      request cannot arrive during a run; Java runs it with `CompletableFuture.runAsync`. Needs the run on a background
-      thread (the `Out` writer is already shared) + `execute_command_with_stop`; keep the transcripts green.
+- [x] G5.9 LSP `StopExecution` (environment builder 2026-12-03): ExecuteAlloyCommand answers at once and the run goes to its
+      own thread (Java `CompletableFuture.runAsync` + `WorkerEngine`); a run asked for while one is busy is dropped
+      (`isBusy`); StopExecution cuts the run off (`WorkerEngine.stop`: nothing more of it is sent) and answers
+      `RunCompleted "Stopped"` (bold) + null, idle or not. "Starting", "Executing" and the translate line ("Generating
+      CNF...", through the new `alloy_translate::Options::on_translate` = `A4Reporter.translate`) come before solving.
+      Behaviour recorded on the Java jar's LSP (idle stop, stop during a run, execute while busy, re-run) and mirrored by
+      unit tests in crates/alloy-lsp/src/server.rs. Still different: Java sends the CNF-size line ("N vars... Solving...")
+      before solving; this port's translation and solving are one call, so it comes with the result.
 - [x] G5.10 next instance (Java "Next", static commands; environment builder 2026-12-02): `pardinus::translator::solve_excluding`
       (same problem + one blocking clause per earlier answer over every primary variable, Java-order SBP, one
       deterministic config; trivially true problems enumerate the free primaries), `alloy_translate::next_solution`

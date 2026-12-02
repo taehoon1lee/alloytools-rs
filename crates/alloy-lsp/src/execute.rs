@@ -3,9 +3,11 @@
 //! Java: AlloyTextDocumentService.doRun, SimpleReporter.SimpleTask1.run, SimpleReporter.resultSAT/resultUNSAT/solve
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use alloy_core::World;
-use alloy_translate::{execute_command, Options};
+use alloy_translate::{execute_command_with_stop, Options, TranslateInfo, TranslateReporter};
 use serde_json::{json, Value};
 
 /// lsp4j writes `AlloyLSMessageType` as its ordinal.
@@ -32,7 +34,7 @@ pub struct ExecMsg {
 }
 
 impl ExecMsg {
-    fn new(kind: i64, text: impl Into<String>) -> Self {
+    pub fn new(kind: i64, text: impl Into<String>) -> Self {
         ExecMsg { kind, text: text.into(), bold: false, replace_last: false, line_break: true, link: None }
     }
 
@@ -52,46 +54,71 @@ impl ExecMsg {
     }
 }
 
-/// Messages of one run, and whether the run failed (Java rethrows the solver's exception, so `fail()` runs).
-pub struct RunOutcome {
-    pub messages: Vec<ExecMsg>,
-    pub failed: bool,
+/// How a run ended (Java `WorkerCallback`): `done()`, `fail()` (Java rethrows the solver's exception after the
+/// bundle), or neither because `WorkerEngine.stop()` cut the worker off (`latest_sub != sub`: no more callbacks).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunEnd {
+    Done,
+    Failed,
+    Stopped,
 }
 
+/// The run's output channel (called from the run's thread, and from the solver's translate callback).
+pub type Emit = Arc<dyn Fn(ExecMsg) + Send + Sync>;
+
 /// Java `SimpleTask1.run` for command `index` (no warnings: the bundle runs only when the parse reported none).
-/// `xml_dir` receives the instance file (Java: the per-run temp dir, `<i>.cnf.xml`).
-pub fn run_command(world: &World, index: usize, xml_dir: &Path) -> RunOutcome {
-    let mut msgs = vec![ExecMsg::new(RUN_IN_PROGRESS, "Starting the solver...\n\n")];
+/// Every message goes to `emit` when Java's reporter sends it: "Starting the solver...", "Executing" and the
+/// `translate` line ("Generating CNF...") before solving; the CNF sizes and the result once the solver is done
+/// (Java reports the sizes just before solving: this port's translation and solving are one call).
+/// `stop` is Java's `WorkerEngine.stop()` (the LSP's `StopExecution`). `xml_dir` receives the instance file
+/// (Java: the per-run temp dir, `<i>.cnf.xml`).
+pub fn run_command(world: &World, index: usize, xml_dir: &Path, stop: Option<Arc<AtomicBool>>, emit: Emit) -> RunEnd {
+    emit(ExecMsg::new(RUN_IN_PROGRESS, "Starting the solver...\n\n"));
     let Some(cmd) = world.commands().get(index) else {
-        return RunOutcome { messages: msgs, failed: true };
+        return RunEnd::Failed;
     };
     // Java: cb(out, "bold", "Executing \"" + cmd + "\"\n")
     let mut executing = ExecMsg::new(RUN_IN_PROGRESS, format!("Executing \"{}\"\n", cmd.scope_string));
     executing.bold = true;
-    msgs.push(executing);
-
-    let opts = Options { want_xml: true, want_instance: false, ..Options::default() };
-    let sol = match execute_command(world, index, &opts) {
-        Ok(sol) => sol,
-        // Java: `exc` is rethrown after the bundle, so the worker calls fail()
-        Err(_) => return RunOutcome { messages: msgs, failed: true },
-    };
+    emit(executing);
 
     // Java A4Solution: symmetry 0 when the command expects 1; SimpleReporter.translate prints "OFF" for 0
-    let symmetry = if cmd.expects == 1 { 0 } else { opts.symmetry };
+    let symmetry = if cmd.expects == 1 { 0 } else { Options::default().symmetry };
     let symmetry_text = if symmetry > 0 { symmetry.to_string() } else { "OFF".to_string() };
-    let steps = if sol.temporal { format!(" Steps={}..{}", sol.min_trace, sol.max_trace) } else { String::new() };
-    let skolem = if LSP_SKOLEM_DEPTH == 0 { String::new() } else { format!(" SkolemDepth={LSP_SKOLEM_DEPTH}") };
-    msgs.push(ExecMsg::new(
-        RUN_IN_PROGRESS,
-        format!(
-            "   Solver={SOLVER_NAME}{steps} Bitwidth={} MaxSeq={}{skolem} Symmetry={symmetry_text} Mode=batch\n   Generating CNF...\n",
-            sol.bitwidth, sol.maxseq
-        ),
-    ));
+    let translate_line = {
+        let emit = Arc::clone(&emit);
+        move |t: &TranslateInfo| {
+            let steps = if t.temporal { format!(" Steps={}..{}", t.min_trace, t.max_trace) } else { String::new() };
+            let skolem = if LSP_SKOLEM_DEPTH == 0 { String::new() } else { format!(" SkolemDepth={LSP_SKOLEM_DEPTH}") };
+            emit(ExecMsg::new(
+                RUN_IN_PROGRESS,
+                format!(
+                    "   Solver={SOLVER_NAME}{steps} Bitwidth={} MaxSeq={}{skolem} Symmetry={symmetry_text} Mode=batch\n   Generating CNF...\n",
+                    t.bitwidth, t.maxseq
+                ),
+            ));
+        }
+    };
+    let opts = Options {
+        want_xml: true,
+        want_instance: false,
+        on_translate: Some(TranslateReporter(Arc::new(translate_line))),
+        ..Options::default()
+    };
+    let stopped = |f: &Option<Arc<AtomicBool>>| f.as_ref().map_or(false, |f| f.load(Ordering::Relaxed));
+    let sol = match execute_command_with_stop(world, index, &opts, stop.clone()) {
+        Ok(sol) => sol,
+        Err(_) if stopped(&stop) => return RunEnd::Stopped,
+        // Java: `exc` is rethrown after the bundle, so the worker calls fail()
+        Err(_) => return RunEnd::Failed,
+    };
+    if stopped(&stop) {
+        return RunEnd::Stopped;
+    }
 
-    // Java SimpleReporter.solve: "N vars. N primary vars. N clauses. Nms." (clauses only when > 0)
-    let total_ms = (sol.translate_ms + sol.solve_ms).round() as i64;
+    // Java SimpleReporter.solve: "N vars. N primary vars. N clauses. Nms." (clauses only when > 0); the time is
+    // the translation's (since `translate`), the solving time comes with the result
+    let translate_ms = sol.translate_ms.round() as i64;
     // Java: startStep = the first trace length solved (min); seenStep = the largest one (temporal only)
     let mut stats = String::new();
     if sol.temporal && sol.seen_step > 0 {
@@ -101,12 +128,12 @@ pub fn run_command(world: &World, index: usize, xml_dir: &Path) -> RunOutcome {
     if sol.stats.clauses > 0 {
         stats.push_str(&format!("{} clauses. ", sol.stats.clauses));
     }
-    stats.push_str(&format!("{total_ms}ms.\n"));
-    msgs.push(ExecMsg::new(RUN_IN_PROGRESS, format!("   {stats}   Solving...\n")));
+    stats.push_str(&format!("{translate_ms}ms.\n"));
+    emit(ExecMsg::new(RUN_IN_PROGRESS, format!("   {stats}   Solving...\n")));
 
     let solve_ms = sol.solve_ms.round() as i64;
     if sol.sat {
-        msgs.push(ExecMsg::new(RUN_IN_PROGRESS, "   Writing the XML file..."));
+        emit(ExecMsg::new(RUN_IN_PROGRESS, "   Writing the XML file..."));
         // Java resultSAT: "Instance"/"Counterexample" (check), "Predicate"/"Assertion", "is consistent"/"is invalid"
         let mut result = ExecMsg::new(
             RUN_RESULT,
@@ -122,7 +149,7 @@ pub fn run_command(world: &World, index: usize, xml_dir: &Path) -> RunOutcome {
         result.replace_last = true;
         result.line_break = false;
         result.link = write_xml(&sol, index, xml_dir);
-        msgs.push(result);
+        emit(result);
     } else {
         // Java resultUNSAT (no core minimization): "No instance found" / "No counterexample found"
         let mut result = ExecMsg::new(
@@ -137,10 +164,10 @@ pub fn run_command(world: &World, index: usize, xml_dir: &Path) -> RunOutcome {
         result.bold = true;
         result.replace_last = true;
         result.line_break = false;
-        msgs.push(result);
+        emit(result);
     }
-    msgs.push(ExecMsg::new(RUN_RESULT, format!("{solve_ms}ms.\n\n")));
-    RunOutcome { messages: msgs, failed: false }
+    emit(ExecMsg::new(RUN_RESULT, format!("{solve_ms}ms.\n\n")));
+    RunEnd::Done
 }
 
 /// Java: ", contrary to expectation" / ", as expected". A SAT result expects 0 for "contrary"; an UNSAT one 1.

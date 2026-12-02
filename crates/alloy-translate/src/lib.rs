@@ -42,6 +42,29 @@ pub struct Options {
     /// G4.1d: also write the GUI's `$name` skolems (`--gui-macros`).
     pub gui_macros: bool,
     pub verify: bool,
+    /// Java `A4Reporter.translate`: called once the scopes are known, before translating and solving (the GUI/LSP
+    /// show "Generating CNF..." from it while the solver works). The other reporter numbers come with the [`Solution`].
+    pub on_translate: Option<TranslateReporter>,
+}
+
+/// What Java's `A4Reporter.translate(solver, bitwidth, maxseq, mintrace, maxtrace, ...)` receives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TranslateInfo {
+    pub bitwidth: i32,
+    pub maxseq: i32,
+    pub temporal: bool,
+    pub min_trace: i32,
+    pub max_trace: i32,
+}
+
+/// The [`Options::on_translate`] callback.
+#[derive(Clone)]
+pub struct TranslateReporter(pub std::sync::Arc<dyn Fn(&TranslateInfo) + Send + Sync>);
+
+impl std::fmt::Debug for TranslateReporter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TranslateReporter")
+    }
 }
 
 impl Default for Options {
@@ -55,6 +78,7 @@ impl Default for Options {
             want_xml: false,
             gui_macros: false,
             verify: false,
+            on_translate: None,
         }
     }
 }

@@ -3,8 +3,9 @@
 //! response plus every notification the server sent while handling it (e.g. `textDocument/publishDiagnostics`),
 //! the same "notifications before the response" order an editor sees on the wire.
 //!
-//! The server keeps per-document state that is not `Send` (e.g. `Rc` caches), so it lives on one long-lived
-//! thread with the analyzer's stack ([`LspWorker`]) and IPC calls hand it messages over a channel.
+//! The server lives on one long-lived thread with the analyzer's stack ([`LspWorker`]) and IPC calls hand it messages
+//! over a channel (one message at a time, like the wire). The app runs commands through `backend.rs`, not through
+//! the server's `ExecuteAlloyCommand` (whose output arrives later, from the server's run thread).
 
 use std::io::Write;
 use std::sync::mpsc;

@@ -101,7 +101,7 @@ MSI (WiX 3.14) is not enabled: `light.exe` fails creating the cabinet (`LGHT0001
 `CreateCabFinish`) on this Windows build, whatever TEMP/-cc is used; candle works.
 
 ## Next
-MSI (see above), Stop through the LSP (`StopExecution`), Next for temporal commands (New Config/Fork/...), a theme
+MSI (see above), Next for temporal commands (New Config/Fork/...), a theme
 editor. Done: the Stop button (header, visible while a command runs) stops the real solver
 (`alloy_translate::execute_command_with_stop`); Next (result tabs, static commands) shows further instances like Java's
 `A4Solution.next()` (`alloy_translate::next_solution`).

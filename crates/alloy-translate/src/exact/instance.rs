@@ -63,6 +63,16 @@ pub fn solve_first(
     let t0 = Instant::now();
     let (mut cx, mut p) = prepare(world, model, idx, opt)?;
     let prep_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    if let Some(report) = &opt.on_translate {
+        // Java: TranslateAlloyToKodkod calls rep.translate(...) once the bounds are made, before generating the CNF
+        (report.0)(&crate::TranslateInfo {
+            bitwidth: cx.bitwidth,
+            maxseq: cx.maxseq,
+            temporal: p.options.temporal,
+            min_trace: p.options.min_trace,
+            max_trace: p.options.max_trace,
+        });
+    }
     p.options.stop = stop.clone();
     if p.options.temporal {
         let ts = pardinus::temporal::solve(&mut p, stop, false).map_err(fatal)?;

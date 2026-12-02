@@ -50,11 +50,17 @@ impl Out {
     }
 
     pub fn send(&self, msg: &Value) {
-        let body = msg.to_string();
-        if let Ok(mut w) = self.w.lock() {
+        self.send_all(std::slice::from_ref(msg));
+    }
+
+    /// Writes `msgs` back to back: no message of another thread comes between them.
+    pub fn send_all(&self, msgs: &[Value]) {
+        let mut w = self.w.lock().unwrap_or_else(|e| e.into_inner());
+        for msg in msgs {
+            let body = msg.to_string();
             let _ = write!(w, "Content-Length: {}\r\n\r\n{}", body.len(), body);
-            let _ = w.flush();
         }
+        let _ = w.flush();
     }
 
     pub fn notify(&self, method: &str, params: Value) {

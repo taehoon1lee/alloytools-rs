@@ -210,7 +210,7 @@ not part of the goal.
       Rust writes the line without that prefix. Check SimpleReporter in the jar for the exact rule.
       (Also: `extra/book/appendixA/tree#36` Java prints `N clauses.` even for a constant-folded translation; Rust
       omits the clause count there.)
-  - [ ] G5.4i-3b (DO THIS FIRST, environment builder 2026-12-02; 4 steps = the goal's missing execute step) temporal
+  - [x] G5.4i-3b (2026-12-02) DONE: temporal solve line `startStep..seenStep steps. ` (`execute.rs` run_command, `seen_step` through `ExactOutcome`/`Solution` from pardinus `TemporalSolution.steps`). execute 176 -> 180/186 full; temporal sessions 4/4. Java's vars/clauses are cumulative over tried lengths (not ported; judge normalizes numbers). Original spec:
         progress line, `extra/examples/temporal/{buffer,leader,leader_events,trash}#78`. Java
         (application/.../alloy4whole/SimpleReporter.java `solve(step, pv, tv, cl)`, lines 423-450):
             if (startStep < 0) startStep = step;  if (startStep == step) startCount++;  seenStep = max(seenStep, step);

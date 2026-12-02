@@ -93,6 +93,7 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Func.explain` (opened module, alias label) / `Sig.explain` of a header param / `ExprVar.explain` of a `let` | `alloy-lsp/src/hover.rs` `func_hover`, `hover` (header params), `alloy-core/src/sema.rs` Let branch -> `note_local_decl` |
 | `AlloyTextDocumentService.references` / `findAllReferences` (root module, G5.4g-1) | `alloy-lsp/src/references.rs` `references` -> `alloy-core/src/resolve.rs` `all_name_refs`, `decl_name_at`, `local_decl_at` |
 | `CompUtil.parseEverything` -> `CompModule.resolveAll` (typecheck at load; LSP `getCompModuleForFileUri` keeps `Type` errors) | `alloy-lsp/src/server.rs` `comp_module` -> `alloy-core/src/sema.rs` `build` |
+| `SimpleReporter.solve` (temporal `startStep..seenStep steps.` prefix) | `alloy-lsp/src/execute.rs` `run_command`; `seen_step` from `alloy-translate/src/exact/instance.rs` (pardinus `TemporalSolution.steps`) |
 | `CompModule.populate` resolution 2, sig body (`this.f` only if overlapping) | `alloy-core/src/sema.rs` `field_ref_mode2`, `sigs_overlap` |
 | `CompModule.populate` resolution 2, receiver body (rootsig == null: `this.f` and `f`) | `alloy-core/src/sema.rs` `receiver_candidates_mode2`, `recv_sig` |
 | `CompModule.find` name case + `Expr.referenced()` for root-module names (locals shadow sigs/fields/funs/macros/asserts) | `alloy-core/src/resolve.rs` `resolve_at` (surface tree; opens and enum values not yet) |

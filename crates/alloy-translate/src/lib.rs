@@ -82,6 +82,8 @@ pub struct Solution {
     pub temporal: bool,
     pub min_trace: i32,
     pub max_trace: i32,
+    /// Java `SimpleReporter.solve`'s `seenStep` (largest trace length solved; 0 for static problems)
+    pub seen_step: i32,
     /// time to build bounds/translate to CNF (until the SAT call)
     pub translate_ms: f64,
     /// time spent in the SAT solver
@@ -179,6 +181,7 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
         temporal: out.temporal,
         min_trace: out.min_trace,
         max_trace: out.max_trace,
+        seen_step: out.seen_step,
         translate_ms: out.translate_ms,
         solve_ms: out.solve_ms,
         stats: Stats {

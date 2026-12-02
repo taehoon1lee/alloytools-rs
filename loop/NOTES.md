@@ -778,3 +778,9 @@ eference\...\cacheMemory.als`; 105 hover steps).
   alloy-core with unit tests; (3) keep wrong-arity candidates in func_cands + ExprChoice EMPTY; (4) wire the error pos.
 - G5.4i-3c (tree#36) is a Kodkod-size port (real CNF counts for a constant-folded translation), same blocker class as
   G5.4i-2. Do not invent counts.
+
+
+### G5.4i-3b (2026-12-02) temporal solve line
+- Java `SimpleReporter.solve(step, pv, tv, cl)` prints `startCount configs. ` (only if >1), `startStep..seenStep steps. ` (seenStep>0), then vars. Java's `startStep` = first trace length solved (= min trace), `seenStep` = largest one (SAT: the found length; UNSAT: max). The LSP line is `   <that>   Solving...`.
+- Rust: `seen_step` = pardinus `TemporalSolution.steps` (found length or max), carried as `ExactOutcome.seen_step` -> `Solution.seen_step`; static problems have 0 (no prefix).
+- Known gap (not judged because numbers are normalized to `#`): Java sums vars/primary/clauses over every length it tried; Rust's probe path reports only the final translation's stats.

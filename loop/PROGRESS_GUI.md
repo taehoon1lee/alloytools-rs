@@ -652,3 +652,9 @@ Next: G5.4i-3c (tree trivial-translation CNF counts) or G5.4i-3d (p300 set), the
 Scores unchanged (no code change). First unchecked task G5.4i-3c is a Kodkod-size port (same blocker as i-2); not started.
 Found: m-6a alone scores 0 because `sequence` diagnostics compare the full ExprBadCall text exactly; 6a+6b must land together.
 Next: probe Java's exact ExprBadCall text on a reduced 2-choice model under tmp/, then port Expr/Type printers + wrong-arity candidates (NOTES LSP 'G5.4m-6a/6b scoping').
+
+
+## 2026-12-02 G5.4i-3b — temporal solve line prefix `startStep..seenStep steps.` (alloy-lsp execute.rs, alloy-translate seen_step)
+Scores full (lsp_best.json updated): execute 176 -> 180/186; other categories unchanged (hover 4275, definition 4321, references 744, rename 759, diagnostics 1918, diag_exact 955).
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. GOAL not reached: references 744/794 and rename 759/794 are below 95%.
+Next: G5.4i-3c (tree#36 trivial translation CNF counts; Kodkod-size port) or G5.4i-3d (p300-hotel syntax-error uri in the clear-on-done set).

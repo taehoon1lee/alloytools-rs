@@ -16,6 +16,8 @@ pub struct ExactOutcome {
     pub temporal: bool,
     pub min_trace: i32,
     pub max_trace: i32,
+    /// Java `SimpleReporter.solve`'s `seenStep`: the largest trace length solved (temporal; 0 for static)
+    pub seen_step: i32,
     pub translate_ms: f64,
     pub solve_ms: f64,
     /// First instance, one map per state (static problems: one): `this/Sig`, `this/Sig.field`, `skolem:$x` ->
@@ -67,6 +69,7 @@ pub fn solve_first(
             temporal: true,
             min_trace: p.options.min_trace,
             max_trace: p.options.max_trace,
+            seen_step: ts.steps as i32,
             translate_ms: prep_ms + ts.translate_ms,
             solve_ms: ts.solve_ms,
             instance: None,
@@ -109,6 +112,7 @@ pub fn solve_first(
         temporal: false,
         min_trace: -1,
         max_trace: -1,
+        seen_step: 0,
         translate_ms: prep_ms + solved.translate_ms,
         solve_ms: solved.solve_ms,
         instance: None,

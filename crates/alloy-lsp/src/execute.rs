@@ -92,7 +92,12 @@ pub fn run_command(world: &World, index: usize, xml_dir: &Path) -> RunOutcome {
 
     // Java SimpleReporter.solve: "N vars. N primary vars. N clauses. Nms." (clauses only when > 0)
     let total_ms = (sol.translate_ms + sol.solve_ms).round() as i64;
-    let mut stats = format!("{} vars. {} primary vars. ", sol.stats.vars, sol.stats.primary_vars);
+    // Java: startStep = the first trace length solved (min); seenStep = the largest one (temporal only)
+    let mut stats = String::new();
+    if sol.temporal && sol.seen_step > 0 {
+        stats.push_str(&format!("{}..{} steps. ", sol.min_trace, sol.seen_step));
+    }
+    stats.push_str(&format!("{} vars. {} primary vars. ", sol.stats.vars, sol.stats.primary_vars));
     if sol.stats.clauses > 0 {
         stats.push_str(&format!("{} clauses. ", sol.stats.clauses));
     }

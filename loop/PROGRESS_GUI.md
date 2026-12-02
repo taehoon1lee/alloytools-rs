@@ -608,3 +608,8 @@ Next: G5.4e-3c open-word quirk (`util` path word) or the references/rename gap; 
 Quick scores unchanged: hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18, diag_exact 88/185.
 Found in Java: `resolveAll` collects all body errors in a `JoinableList` and throws `pick()` = root item (odd-position error), not the first; written to NOTES LSP "G5.4e-4 lead".
 Next: count Java's per-body ambiguity errors for `models/utilities/types/integer` and verify the odd-position rule before porting `check_identical_overloads` with Pos.
+
+## 2026-12-02 G5.4m-4 — integer ambiguity order lead (no code) (no commit of code)
+Scores unchanged: integer quick 0/76 steps (hover 0/24, definition 0/24, references 0/4, rename 0/4); no code change, lsp_best.json untouched.
+Found in Java: `resolveFuncBody` walks `funcs` grouped by name in first-occurrence order (`max` group before `prev`), so the ambiguity list is [prev97, ~next94] and the odd-position pick gives 97:44; written to NOTES LSP 'G5.4m-4 lead'.
+Next: test the parity rule with an AlloyOracle probe (replace `min` body at line 100 by `none`), then port per-body ambiguity errors with Pos in funcs-map order.

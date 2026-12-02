@@ -667,3 +667,18 @@ eference\...\cacheMemory.als`; 105 hover steps).
   (sema.rs ~719) stops at the first group and has no Pos, so the port needs: every ambiguity error with its Pos in Java order,
   then the pick rule above. Next probe: count the errors in the integer model by Java (e.g. the bodies of `fun prev`, `fun max`,
   `fun min`, `int2elem`, `elem2int` and the appended facts) and check that the odd-position rule picks 97:44.
+
+## LSP G5.4m-4 lead (2026-12-02, Java source read, no code)
+- `resolveFuncBody` (CompModule.java 1729) walks `funcs` = LinkedHashMap keyed by NAME (line 244), so the groups come in
+  FIRST-OCCURRENCE order of the name, not source order: `max` group = `max:one` (line 85) then `max` (97); `min` group
+  (88, 100); then `next` (91), `prev` (94). Each body with errors does `errors.make(newBody.errors)`; `pick()` = odd-position
+  error (G5.4e-4 lead). So for integer.als, the `prev` error at 97 comes BEFORE the `~next` error at 94 in the list.
+- Consistent with the probes: head -n 94 -> only `~next` (94:22); head -n 97 -> only `prev` (97:44); dropping 71-82
+  -> list [prev97, ~next94] -> pick e1 = 97:44. Full file -> 97:44 means the list is odd-length or ~next is silent
+  (the probe says silent), so int2elem/elem2int must contribute no error in the full file.
+- Open question (check before porting): why `~next` (94) is silent in the full file but not in head -n 94. Candidate:
+  a later same-name decl or `fun/next` in `max:one`/`min:one` changes which `next` candidates survive.
+- Rust side: `sema.rs` `check_identical_overloads` / `shadowed_uses` has no Pos and runs in source order; the port needs
+  (1) per-body ambiguity errors with Pos in funcs-map order, (2) the odd-position pick, (3) the ~next silence rule.
+- Next probe: AlloyOracle on the full file with `fun min` body (line 100) replaced by `none`: if the prev error stays and
+  the parity flips, the odd-position rule is confirmed.

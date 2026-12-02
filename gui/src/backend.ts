@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 
 export interface ErrorDto {
-  kind: "syntax_error" | "type_error" | "error" | "unsupported" | "internal";
+  kind: "syntax_error" | "type_error" | "error" | "unsupported" | "internal" | "stopped";
   msg: string;
   file: string;
   line: number; // 1-based, -1 if unknown
@@ -79,6 +79,8 @@ export interface Backend {
   writeText(path: string, text: string): Promise<void>;
   analyze(path: string, text: string): Promise<Analysis>;
   execute(path: string, text: string, index: number): Promise<RunDto>;
+  /** Stop button: the running execute() ends with an error of kind "stopped" */
+  stopExecution(): Promise<void>;
   pickOpen(): Promise<string | null>;
   pickSave(defaultPath?: string): Promise<string | null>;
   confirm(message: string): Promise<boolean>;
@@ -104,6 +106,7 @@ export const tauriBackend: Backend = {
   writeText: (path, text) => invoke<void>("write_text", { path, text }),
   analyze: (path, text) => invoke<Analysis>("analyze", { path, text }),
   execute: (path, text, index) => invoke<RunDto>("execute", { path, text, index }),
+  stopExecution: () => invoke<void>("stop_execution"),
   pickOpen: async () => {
     const p = await open({ multiple: false, directory: false, filters: alloyFilter });
     return typeof p === "string" ? p : null;

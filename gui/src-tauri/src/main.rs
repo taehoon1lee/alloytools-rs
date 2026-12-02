@@ -21,6 +21,8 @@ struct AppState {
     last: Mutex<Option<(u64, String)>>,
     next_id: AtomicU64,
     lsp: Arc<lsp::LspWorker>,
+    /// the stop flag of the command being executed (Stop button)
+    running: Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
 }
 
 fn internal(msg: impl Into<String>) -> ErrorDto {
@@ -79,7 +81,11 @@ async fn analyze(path: String, text: String) -> Result<Analysis, ErrorDto> {
 
 #[tauri::command]
 async fn execute(state: State<'_, AppState>, path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
-    let (mut dto, xml) = analyzer(move || backend::execute(&PathBuf::from(path), &text, index)).await?;
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    *state.running.lock().map_err(|_| internal("state lock poisoned"))? = Some(stop.clone());
+    let result = analyzer(move || backend::execute(&PathBuf::from(path), &text, index, Some(stop))).await;
+    *state.running.lock().map_err(|_| internal("state lock poisoned"))? = None;
+    let (mut dto, xml) = result?;
     if let Some(xml) = xml {
         dto.run_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
         *state.last.lock().map_err(|_| internal("state lock poisoned"))? = Some((dto.run_id, xml));
@@ -107,6 +113,15 @@ async fn visualize(
     };
     let metrics = state.metrics.lock().map_err(|_| internal("state lock poisoned"))?.clone();
     analyzer(move || viz::visualize(&xml, trace_state, &theme, &project, metrics)).await
+}
+
+/// The Stop button: raises the running command's stop flag (no-op when nothing runs).
+#[tauri::command]
+fn stop_execution(state: State<'_, AppState>) -> Result<(), ErrorDto> {
+    if let Some(flag) = &*state.running.lock().map_err(|_| internal("state lock poisoned"))? {
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    Ok(())
 }
 
 /// One LSP message to the in-process server (`crates/alloy-lsp`): the response and the notifications it caused.
@@ -163,6 +178,7 @@ fn main() {
             last: Mutex::new(None),
             next_id: AtomicU64::new(0),
             lsp: Arc::new(lsp::LspWorker::start()),
+            running: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             ready,
@@ -170,6 +186,7 @@ fn main() {
             write_text,
             analyze,
             execute,
+            stop_execution,
             set_text_metrics,
             visualize,
             lsp_call,

@@ -33,6 +33,7 @@ const commandList = $<HTMLUListElement>("commands");
 const resultBox = $<HTMLDivElement>("result");
 const statusBar = $<HTMLDivElement>("status");
 const outlineList = $<HTMLUListElement>("outline");
+const stopButton = $<HTMLButtonElement>("stop");
 
 let path: string | null = null;
 let dirty = false;
@@ -310,6 +311,11 @@ async function renderResult(r: RunDto): Promise<void> {
   resultBox.replaceChildren();
   const head = document.createElement("p");
   head.className = "verdict";
+  if (r.error?.kind === "stopped") {
+    head.textContent = `${r.command?.label ?? "command"}: Solving stopped.`;
+    resultBox.append(head);
+    return;
+  }
   if (r.error || r.sat === null || r.command === null) {
     head.classList.add("error");
     head.textContent = r.error ? errorText(r.error) : "no result";
@@ -470,6 +476,8 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
   const p = path;
   const snapshot = text();
   running = true;
+  stopButton.hidden = false;
+  stopButton.disabled = false;
   renderCommands();
   setStatus(`Executing ${label}…`);
   try {
@@ -488,7 +496,8 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
     setStatus(`Executing ${label}…`); // the re-analysis above reported "N command(s)"
     const r = await backend.execute(p, snapshot, target.index);
     if (gen !== fileGen) return null; // another file was opened meanwhile
-    setStatus(r.error ? "execution failed" : "done", r.error !== null);
+    if (r.error?.kind === "stopped") setStatus("stopped");
+    else setStatus(r.error ? "execution failed" : "done", r.error !== null);
     await renderResult(r);
     return r;
   } catch (e) {
@@ -496,6 +505,7 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
     return null;
   } finally {
     running = false;
+    stopButton.hidden = true;
     renderCommands();
     if (text() !== snapshot) scheduleAnalyze(); // edits made while the command ran
   }
@@ -533,6 +543,11 @@ async function confirmDiscard(): Promise<boolean> {
   return !dirty || (await backend.confirm("Discard unsaved changes?"));
 }
 
+stopButton.addEventListener("click", () => {
+  stopButton.disabled = true;
+  setStatus("Stopping…");
+  void backend.stopExecution().catch((e) => setStatus(describe(e), true));
+});
 $<HTMLButtonElement>("open").addEventListener("click", async () => {
   if (!(await confirmDiscard())) return;
   const p = await backend.pickOpen();

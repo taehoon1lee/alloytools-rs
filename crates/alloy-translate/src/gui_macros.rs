@@ -408,9 +408,10 @@ run { eventually some a: A | some a.r } for 2 but 3 steps
 
     #[test]
     fn tuples_of_relation_function_match_its_sig_atoms() {
+        // exactly 2: `for 2` allows 1 or 2 atoms and the portfolio race picks either (the test was flaky)
         let src = "sig A {}
 fun f : set A { A }
-run { some A } for 2
+run { some A } for exactly 2 A
 ";
         let (model, env, world) = solve_env(src);
         let cands = gui_macro_funcs(&world.modules, &model);

@@ -2,7 +2,8 @@
 .SYNOPSIS
   End-to-end test of the real app through WebDriver: builds the app (like smoke.ps1), starts tauri-driver with an
   msedgedriver that matches the installed WebView2 runtime, and runs gui/tests-e2e/run.mjs (open a model from the
-  command line, outline from the language server, run + graph, check, hover, F12, a syntax error and its fix).
+  command line, outline from the language server, run + graph, check, hover, F12, a syntax error and its fix), then
+  the "stop" suite (tests-e2e/fixtures/hotel-slow.als: a ~20 s check stopped with the Stop button).
 
 .EXAMPLE
   pwsh -File gui/e2e.ps1               # debug build
@@ -66,19 +67,28 @@ $exe = Join-Path $targetRoot ("{0}\alloy-gui.exe" -f $(if ($Release) { "release"
 $modelPath = (Resolve-Path $(if ([IO.Path]::IsPathRooted($Model)) { $Model } else { Join-Path $repo $Model })).Path
 
 # 3. tauri-driver (it starts msedgedriver itself) + the scenarios
-$env:ALLOY_GUI_OPEN = $modelPath   # inherited by tauri-driver -> msedgedriver -> the app (startup_file)
-$driver = Start-Process -FilePath $tauriDriver -ArgumentList @("--port", "$Port", "--native-driver", $edgeDriver) -PassThru -WindowStyle Hidden
-try {
-    $deadline = (Get-Date).AddSeconds(20)
-    while ((Get-Date) -lt $deadline) {
-        try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/status" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 }
+# Each suite gets its own tauri-driver: the model reaches the app through ALLOY_GUI_OPEN, inherited by
+# tauri-driver -> msedgedriver -> the app (startup_file).
+function Invoke-Suite([string]$suite, [string]$model) {
+    $env:ALLOY_GUI_OPEN = $model
+    $driver = Start-Process -FilePath $tauriDriver -ArgumentList @("--port", "$Port", "--native-driver", $edgeDriver) -PassThru -WindowStyle Hidden
+    try {
+        $deadline = (Get-Date).AddSeconds(20)
+        while ((Get-Date) -lt $deadline) {
+            try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/status" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Milliseconds 300 }
+        }
+        $env:TAURI_DRIVER_URL = "http://127.0.0.1:$Port"
+        Write-Host "[e2e] suite $suite ($(Split-Path $model -Leaf))"
+        # print (not return) node's output: a PowerShell function returns everything it does not consume
+        & node (Join-Path $PSScriptRoot "tests-e2e\run.mjs") $exe $model $suite | ForEach-Object { Write-Host $_ }
+        $code = $LASTEXITCODE
+        return $code
+    } finally {
+        Stop-Process -Id $driver.Id -Force -ErrorAction SilentlyContinue
+        Get-Process msedgedriver, alloy-gui -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$targetRoot*" -or $_.Path -like "$edgeDir*" } |
+            Stop-Process -Force -ErrorAction SilentlyContinue
     }
-    $env:TAURI_DRIVER_URL = "http://127.0.0.1:$Port"
-    & node (Join-Path $PSScriptRoot "tests-e2e\run.mjs") $exe $modelPath
-    $rc = $LASTEXITCODE
-} finally {
-    Stop-Process -Id $driver.Id -Force -ErrorAction SilentlyContinue
-    Get-Process msedgedriver, alloy-gui -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$targetRoot*" -or $_.Path -like "$edgeDir*" } |
-        Stop-Process -Force -ErrorAction SilentlyContinue
 }
-exit $rc
+$rc1 = Invoke-Suite "main" $modelPath
+$rc2 = Invoke-Suite "stop" (Join-Path $PSScriptRoot "tests-e2e\fixtures\hotel-slow.als")
+exit $(if ($rc1 -eq 0 -and $rc2 -eq 0) { 0 } else { 1 })

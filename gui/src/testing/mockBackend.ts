@@ -225,6 +225,7 @@ export function createMockBackend(script: MockScript): Backend {
   const themes = [...(script.pickTheme ?? [])];
   const log = (name: string, ...args: unknown[]) => state.calls.push({ name, args });
   const lspDocs: Record<string, string> = {};
+  let stopRunning: (() => void) | null = null;
   return {
     async readText(path) {
       log("readText", path);
@@ -243,8 +244,27 @@ export function createMockBackend(script: MockScript): Backend {
     async execute(path, text, index) {
       log("execute", path, text, index);
       const delay = delays.shift() ?? 0;
-      if (delay) await new Promise((r) => setTimeout(r, delay));
+      let stopped = false;
+      if (delay) {
+        await new Promise<void>((r) => {
+          const t = setTimeout(r, delay);
+          stopRunning = () => {
+            stopped = true;
+            clearTimeout(t);
+            r();
+          };
+        });
+        stopRunning = null;
+      }
+      if (stopped) {
+        const r = executeText(text, index);
+        return { ...r, run_id: 0, sat: null, instance: null, error: { kind: "stopped", msg: "Solving stopped.", file: "", line: -1, col: -1 } };
+      }
       return executeText(text, index);
+    },
+    async stopExecution() {
+      log("stopExecution");
+      stopRunning?.();
     },
     async pickOpen() {
       log("pickOpen");

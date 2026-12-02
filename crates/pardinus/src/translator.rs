@@ -549,6 +549,21 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
     let ext_stop = p.options.stop.as_deref();
 
     let winner = std::thread::scope(|scope| {
+        // The caller's stop flag (the GUI's Stop) reaches the running SAT solvers through the portfolio's own flag,
+        // which every solver polls. Only when there is a caller flag (the CLI has none).
+        let watcher = ext_stop.map(|ext| {
+            let stop_w = stop.clone();
+            scope.spawn(move || {
+                while !stop_w.load(Ordering::Relaxed) {
+                    if ext.load(Ordering::Relaxed) {
+                        stop_w.store(true, Ordering::Relaxed);
+                        break;
+                    }
+                    // woken at once when the portfolio is done (below), so it never delays the answer
+                    std::thread::park_timeout(std::time::Duration::from_millis(10));
+                }
+            })
+        });
         for &ci in &selected {
             let (raw_ord, luby, rnd, seed, pol) = CONFIGS[ci];
             let order = effective_order(raw_ord);
@@ -598,6 +613,10 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
                     stop.store(true, Ordering::Relaxed);
                 }
             }
+        }
+        stop.store(true, Ordering::Relaxed); // every config is done: lets the stop watcher (if any) end
+        if let Some(w) = &watcher {
+            w.thread().unpark();
         }
         answer.unwrap_or_else(|| Err("no solver configuration finished".to_string()))
     })?;

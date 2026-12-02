@@ -5,9 +5,9 @@
 // language server are the real Rust ones.
 const DRIVER = process.env.TAURI_DRIVER_URL ?? "http://127.0.0.1:4444";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
-const [app, model] = process.argv.slice(2);
+const [app, model, suite = "main"] = process.argv.slice(2);
 if (!app || !model) {
-  console.error("usage: node tests-e2e/run.mjs <alloy-gui.exe> <model.als>");
+  console.error("usage: node tests-e2e/run.mjs <alloy-gui.exe> <model.als> [main|stop]");
   process.exit(2);
 }
 
@@ -101,11 +101,36 @@ async function scenario(name, fn) {
   }
 }
 
+/** suite "stop": a check that runs ~20 s (tests-e2e/fixtures/hotel-slow.als) is stopped from the UI. */
+async function stopSuite() {
+  await scenario("Stop ends a long check in the real solver", async () => {
+    await waitFor("the command", async () => (await findAll("#commands li button")).length === 1);
+    const stop = (await findAll("#stop"))[0];
+    if (await js("return !document.getElementById('stop').hidden")) throw new Error("Stop visible before running");
+    await click((await findAll("#commands li button"))[0]);
+    await waitFor("Stop to show", async () => js("return !document.getElementById('stop').hidden"), 10000);
+    await sleep(1500); // let the solver get going
+    const t0 = Date.now();
+    await click(stop);
+    const v = await waitFor("the stopped verdict", async () => {
+      const els = await findAll(".verdict");
+      return els.length ? await text(els[0]) : null;
+    }, 15000);
+    if (v !== "NoBadEntry: Solving stopped.") throw new Error(`verdict '${v}'`);
+    if (Date.now() - t0 > 5000) throw new Error(`stopping took ${Date.now() - t0} ms`);
+    if (await js("return !document.getElementById('stop').hidden")) throw new Error("Stop still visible");
+  });
+}
+
 async function main() {
   const caps = { capabilities: { alwaysMatch: { "tauri:options": { application: app, args: [model] } } } };
   sid = (await wd("POST", "/session", caps)).sessionId;
   const base = model.split(/[\\/]/).pop();
   try {
+    if (suite === "stop") {
+      await stopSuite();
+      return;
+    }
     await scenario("the model given at start (ALLOY_GUI_OPEN) is opened and analyzed", async () => {
       await waitFor("the file label", async () => (await text((await findAll("#file"))[0])).endsWith(base));
       await waitFor("the commands", async () => (await findAll("#commands li .cmd-label")).length === 2);
@@ -185,12 +210,16 @@ async function main() {
       /* the driver may already be gone */
     }
   }
-  const failed = results.filter((r) => !r[1]).length;
-  console.log(`E2E ${failed ? "FAIL" : "OK"}: ${results.length - failed}/${results.length} scenarios`);
-  process.exit(failed ? 1 : 0);
 }
 
-main().catch((e) => {
-  console.error("E2E ERROR:", e.message);
-  process.exit(1);
-});
+main().then(
+  () => {
+    const failed = results.filter((r) => !r[1]).length;
+    console.log(`E2E ${failed || results.length === 0 ? "FAIL" : "OK"}: ${results.length - failed}/${results.length} scenarios (${suite})`);
+    process.exit(failed || results.length === 0 ? 1 : 0);
+  },
+  (e) => {
+    console.error("E2E ERROR:", e.message);
+    process.exit(1);
+  },
+);

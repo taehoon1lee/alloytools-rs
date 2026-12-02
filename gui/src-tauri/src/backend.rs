@@ -106,7 +106,13 @@ pub fn analyze(path: &Path, text: &str) -> Analysis {
 /// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults). A SAT result
 /// also returns the instance XML as SimpleGUI writes it (`$name` macro skolems; harness/check_xml.py), which the
 /// graph view feeds to the visualizer.
-pub fn execute(path: &Path, text: &str, index: usize) -> (RunDto, Option<String>) {
+/// `stop`: raised by the Stop button (Java SimpleGUI's Stop); the run then ends with an error of kind `stopped`.
+pub fn execute(
+    path: &Path,
+    text: &str,
+    index: usize,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> (RunDto, Option<String>) {
     let mut out = RunDto {
         command: None,
         sat: None,
@@ -131,7 +137,7 @@ pub fn execute(path: &Path, text: &str, index: usize) -> (RunDto, Option<String>
     }
     let opts = alloy_translate::Options { want_xml: true, gui_macros: true, ..alloy_translate::Options::default() };
     let mut xml = None;
-    match alloy_translate::execute_command(&world, index, &opts) {
+    match alloy_translate::execute_command_with_stop(&world, index, &opts, stop) {
         Ok(sol) => {
             xml = if sol.sat { sol.to_xml() } else { None };
             out.sat = Some(sol.sat);
@@ -143,6 +149,9 @@ pub fn execute(path: &Path, text: &str, index: usize) -> (RunDto, Option<String>
                 loop_state: i.loop_state,
                 states: i.states,
             });
+        }
+        Err(e) if e.msg == alloy_translate::STOPPED_MSG => {
+            out.error = Some(ErrorDto { kind: "stopped".into(), msg: e.msg.clone(), file: String::new(), line: -1, col: -1 })
         }
         Err(e) => out.error = Some((&e).into()),
     }
@@ -214,7 +223,7 @@ mod tests {
     fn execute_runs_the_editor_text_on_a_big_stack() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
         let text = std::fs::read_to_string(&p).unwrap();
-        let (r, xml) = on_analyzer_stack(move || execute(&p, &text, 0)).unwrap();
+        let (r, xml) = on_analyzer_stack(move || execute(&p, &text, 0, None)).unwrap();
         assert_eq!(r.error, None);
         assert!(xml.expect("SAT has an instance XML").contains("<instance"));
         assert_eq!(r.sat, Some(true));
@@ -226,7 +235,7 @@ mod tests {
     #[test]
     fn execute_reports_bad_index_and_panics_as_errors() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
-        let (r, _) = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7);
+        let (r, _) = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7, None);
         assert_eq!(r.error.map(|e| e.kind), Some("internal".to_string()));
         let crashed = on_analyzer_stack(|| -> u8 { panic!("boom") });
         assert!(crashed.unwrap_err().msg.contains("boom"));

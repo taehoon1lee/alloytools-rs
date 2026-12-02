@@ -186,6 +186,20 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
       the graph view). `tauri-driver` E2E on the packaged app remains for later;
       gate wired into the driver.
 
+## G5.6+ — app features (environment builder, 2026-12-02)
+- [x] G5.6 WebDriver E2E on the real app: `gui/e2e.ps1` (tauri-driver linked with rust-lld + msedgedriver for the installed
+      WebView2) runs `gui/tests-e2e/run.mjs`: suite main (farmer: open via ALLOY_GUI_OPEN, outline from the LSP, run + graph,
+      check, hover, F12, syntax error underline + fix; 7/7) and suite stop (fixtures/hotel-slow.als, ~20 s check; 1/1).
+- [x] G5.7 NSIS installer: `npx tauri build` (npm @tauri-apps/cli; `cargo install tauri-cli` needs ring = C) ->
+      bundle/nsis/Alloy (Rust)_0.1.0_x64-setup.exe. MSI off: WiX light.exe fails in CreateCabFinish on this Windows build.
+- [x] G5.8 Stop button: `alloy_translate::execute_command_with_stop` (STOPPED_MSG), pardinus portfolio forwards the caller's
+      flag to the running SAT solvers (watcher thread; CLI has no flag, unchanged); app `stop_execution`, Stop visible while a
+      command runs; UI test + E2E stop suite. Also: the app opens a model given on the command line (`alloy-gui model.als`).
+- [ ] G5.9 LSP `StopExecution`: the Rust server runs ExecuteAlloyCommand synchronously inside the request loop, so a Stop
+      request cannot arrive during a run; Java runs it with `CompletableFuture.runAsync`. Needs the run on a background
+      thread (the `Out` writer is already shared) + `execute_command_with_stop`; keep the transcripts green.
+- [ ] G5.10 next instance (Java "Next"): `alloy_translate::Solution::next` is still Unsupported.
+
 ## G5.4 — LSP port (judge: `python harness/check_lsp.py`, protocol: harness/SCHEMA_LSP.md, prompt: loop/PROMPT_LSP.md)
 Java: `reference/alloy-java/org.alloytools.alloy.lsp/src/main/java/org/alloytools/alloy/lsp/provider/` (the 6.2.0 jar
 is the judge). Rust: `crates/alloy-lsp` (server), `alloy-rs lsp`. Categories: init symbols commands diagnostics hover

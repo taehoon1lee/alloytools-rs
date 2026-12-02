@@ -129,6 +129,39 @@ pub fn check_types(world: &World) -> Result<(), AlloyError> {
 
 /// Execute command number `index` of `world` (the root module's `index`-th command).
 pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Solution, AlloyError> {
+    execute_command_with_stop(world, index, opt, None)
+}
+
+/// The message of a run given up through the stop flag (Java SimpleGUI's Stop: "Solving Stopped.").
+pub const STOPPED_MSG: &str = "Solving stopped.";
+
+/// [`execute_command`] that gives up as soon as `stop` becomes true (the GUI's Stop button; Java
+/// `SimpleGUI.doStop` -> `WorkerEngine.stop`). A stopped run is `Err` with kind `Other` and [`STOPPED_MSG`].
+pub fn execute_command_with_stop(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<Solution, AlloyError> {
+    let stopped = |s: &Option<std::sync::Arc<std::sync::atomic::AtomicBool>>| {
+        s.as_ref().map_or(false, |f| f.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    if stopped(&stop) {
+        return Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG));
+    }
+    let r = execute_command_inner(world, index, opt, stop.clone());
+    match r {
+        Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
+        other => other,
+    }
+}
+
+fn execute_command_inner(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<Solution, AlloyError> {
     let model = sema::build(&world.modules)?;
     let do_verify = opt.verify
         || std::env::var("ALLOY_RS_VERIFY").map_or(false, |v| !v.is_empty() && v != "0");
@@ -140,7 +173,7 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
     } else {
         opt
     };
-    let out = exact::solve_first(world, &model, index, effective_opt, None)?;
+    let out = exact::solve_first(world, &model, index, effective_opt, stop)?;
     let instance = out.instance.map(|states| Instance {
         trace_length: states.len() as i32,
         loop_state: out.loop_state,
@@ -257,6 +290,63 @@ mod type_check_tests {
         assert!(check("join", "sig Node { next: lone Node }\nrun { some n: Node | some n.next } for 3\n").is_ok());
         assert!(check("qual", "sig A { f: A }\nsig B { f: B }\nfact { some A <: f }\n").is_ok());
         assert!(check("own", "sig A { f: A } { some f }\nsig B { f: B }\n").is_ok());
+    }
+}
+
+#[cfg(test)]
+mod stop_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+
+    fn world(src: &str) -> World {
+        let dir = std::env::temp_dir().join(format!("alloy_rs_stop_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("s.als");
+        std::fs::write(&f, src).unwrap();
+        alloy_core::parse_everything_from_file(&f).unwrap()
+    }
+
+    #[test]
+    fn a_raised_stop_flag_gives_up_with_the_stop_message() {
+        let w = world("sig A {}\nrun {} for 3");
+        let flag = Arc::new(AtomicBool::new(true));
+        let Err(e) = execute_command_with_stop(&w, 0, &Options::default(), Some(flag)) else {
+            panic!("a raised stop flag must not solve")
+        };
+        assert_eq!(e.kind, ErrorKind::Other);
+        assert_eq!(e.msg, STOPPED_MSG);
+        // without the flag the same command solves
+        let flag = Arc::new(AtomicBool::new(false));
+        assert!(execute_command_with_stop(&w, 0, &Options::default(), Some(flag.clone())).unwrap().sat);
+        assert!(!flag.load(Ordering::Relaxed));
+    }
+
+    /// Manual check (slow): `cargo test -p alloytools-rs-translate --release -- --ignored stop_during_a_long_solve`.
+    /// hotel4 #0 takes Java ~46 s; raising the flag after 300 ms must end the run within a few seconds.
+    #[test]
+    #[ignore]
+    fn stop_during_a_long_solve() {
+        // a static problem (portfolio solver) and a temporal one (Pardinus' trace-length loop)
+        stop_after_300ms("../../reference/models/software-abstractions-book/chapter6/hotel4.als", 0);
+        stop_after_300ms("../../reference/alloy-java/org.alloytools.alloy.extra/extra/models/examples/temporal/buffer.als", 4);
+    }
+
+    fn stop_after_300ms(rel: &str, idx: usize) {
+        let f = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(rel);
+        let w = alloy_core::parse_everything_from_file(&f).unwrap();
+        let flag = Arc::new(AtomicBool::new(false));
+        let f2 = flag.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            f2.store(true, Ordering::Relaxed);
+        });
+        let t0 = std::time::Instant::now();
+        let r = execute_command_with_stop(&w, idx, &Options::default(), Some(flag));
+        let took = t0.elapsed();
+        eprintln!("{rel}#{idx}: stopped after {took:?}: {}", r.as_ref().err().map_or("finished".to_string(), |e| e.msg.clone()));
+        assert!(took < std::time::Duration::from_secs(5), "took {took:?}");
+        assert!(matches!(r, Err(ref e) if e.msg == STOPPED_MSG));
     }
 }
 

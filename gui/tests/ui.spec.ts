@@ -137,6 +137,22 @@ test("Save writes the editor text and clears the dirty marker; Ctrl+S saves too"
   await expect(page.locator("#commands li")).toHaveCount(4);
 });
 
+test("Stop ends a long execution; the button shows only while a command runs", async ({ page }) => {
+  await openBook(page, { executeDelays: [30000, 0] });
+  await expect(page.locator("#stop")).toBeHidden();
+  await executeButton(page, "show").click();
+  await expect(page.locator("#status")).toContainText("Executing show");
+  await expect(page.locator("#stop")).toBeVisible();
+  await page.click("#stop");
+  await expect(page.locator(".verdict")).toHaveText("show: Solving stopped.");
+  await expect(page.locator("#status")).toHaveText("stopped");
+  await expect(page.locator("#stop")).toBeHidden();
+  expect((await calls(page, "stopExecution")).length).toBe(1);
+  // the next run is not affected
+  await executeButton(page, "show").click();
+  await expect(page.locator(".verdict")).toHaveText(/^show: Instance found\./);
+});
+
 test("a result that arrives after another file was opened is dropped", async ({ page }) => {
   await openBook(page, { executeDelays: [1500], files: { "C:/m/book.als": BOOK, "C:/m/two.als": "run two for 2\n" }, pickOpen: ["C:/m/book.als", "C:/m/two.als"] });
   await executeButton(page, "show").click();

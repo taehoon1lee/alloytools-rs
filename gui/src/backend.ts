@@ -91,6 +91,8 @@ export interface Backend {
   /** request === false sends a notification; `initialize` starts a fresh server (new workspace root) */
   lsp(method: string, params: unknown, request: boolean): Promise<LspReply>;
   ready(userAgent: string): Promise<string>;
+  /** a model named on the command line, opened at start (null if none) */
+  startupFile(): Promise<string | null>;
   smokeModel(): Promise<string | null>;
   smokeReport(report: Record<string, unknown>): Promise<void>;
 }
@@ -122,6 +124,7 @@ export const tauriBackend: Backend = {
   },
   lsp: (method, params, request) => invoke<LspReply>("lsp_call", { method, params, request }),
   ready: (userAgent) => invoke<string>("ready", { userAgent }),
+  startupFile: () => invoke<string | null>("startup_file"),
   smokeModel: () => invoke<string | null>("smoke_model"),
   smokeReport: (report) => invoke<void>("smoke_report", { report }),
 };

@@ -19,6 +19,8 @@ export interface MockScript {
   smokeModel?: string | null;
   /** the language server fails every call (the editor must work without it) */
   noLsp?: boolean;
+  /** the model named on the command line (Backend.startupFile) */
+  startupFile?: string | null;
 }
 
 export interface MockState {
@@ -279,6 +281,10 @@ export function createMockBackend(script: MockScript): Backend {
     async ready() {
       log("ready");
       return "alloy-gui (mock backend)";
+    },
+    async startupFile() {
+      log("startupFile");
+      return script.startupFile ?? null;
     },
     async smokeModel() {
       return script.smokeModel ?? null;

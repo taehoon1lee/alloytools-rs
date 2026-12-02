@@ -73,6 +73,23 @@ builds), so tests/ui.spec.ts pins down UI behaviour: opening, verdict sentences,
 edits, unsaved-change prompts (Open and window close), Save/Ctrl+S, late results after a file switch. The real
 backend is covered by `smoke.ps1`; analyzer correctness by harness/check.py and check_viz.py.
 
-## Next (TASKS_GUI G5.3+)
-LSP (G5.4), visualizer perf level (G5.5), `tauri-driver` E2E on the packaged app, installers, Stop/timeout for
-long commands, a theme editor.
+## E2E on the real app (WebDriver)
+```powershell
+pwsh -File gui/e2e.ps1              # debug build;  -Release for the release build
+```
+Builds the app like `smoke.ps1`, starts `tauri-driver` with an `msedgedriver` matching the installed WebView2 runtime
+(downloaded once into `gui/.tools/edgedriver/<version>/`) and runs `tests-e2e/run.mjs` (plain WebDriver over `fetch`,
+no npm dependency): the model given at start is opened (`ALLOY_GUI_OPEN`; also `alloy-gui model.als`), the outline
+comes from the ported language server, run draws a graph, check finds no counterexample, hover and F12 answer, and a
+syntax error is underlined and cleared. Everything behind the UI is the real Rust analyzer/solver/visualizer/LSP.
+One-time setup: `tauri-driver` must be linked with rust-lld like the app (a GNU-ld build segfaults at start):
+```powershell
+. gui/env.ps1
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "rust-lld"
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-C linker-flavor=ld.lld"
+cargo install tauri-driver --locked
+```
+
+## Next
+Installers (`tauri build` / NSIS / MSI), Stop/timeout for long commands, next instance (`Solution::next`), a theme
+editor.

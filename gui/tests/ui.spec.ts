@@ -34,6 +34,15 @@ function executeButton(page: Page, label: string) {
   return page.locator("#commands li", { has: page.locator(".cmd-label", { hasText: new RegExp(`^${label.replace("$", "\\$")}$`) }) }).locator("button");
 }
 
+test("a model named on the command line is opened at start", async ({ page }) => {
+  const script = { files: { "C:/m/book.als": BOOK }, startupFile: "C:/m/book.als" };
+  await page.addInitScript((s) => ((window as unknown as { __alloyMockScript: Script }).__alloyMockScript = s), script);
+  await page.goto("/?mock");
+  await expect(page.locator("#file")).toHaveText("C:/m/book.als");
+  await expect(page.locator("#commands li")).toHaveCount(3);
+  await expect(page.locator(".cm-content")).toContainText("sig Book");
+});
+
 test("opening a model shows its text and commands", async ({ page }) => {
   await openBook(page);
   await expect(page.locator(".cm-content")).toContainText("sig Book");

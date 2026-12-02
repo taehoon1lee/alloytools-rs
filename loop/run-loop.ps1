@@ -271,8 +271,10 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
     # (loop/PROGRESS.md for PROMPT_PERF, loop/PROGRESS_GUI.md for PROMPT_VIZPERF); only lines added this iteration count
     $goal = $false
     foreach ($pf in @("loop/PROGRESS.md", "loop/PROGRESS_GUI.md")) {
-        $added = Invoke-Git diff $before HEAD -- $pf
-        if ($added -and (($added -split "`n") -match "^\+GOAL REACHED")) { $goal = $true; Write-Log "GOAL REACHED reported in $pf -> stopping" }
+        # a line the agent merely moved shows up as -/+ in the diff: only a net new GOAL REACHED line counts
+        $lines = (Invoke-Git diff $before HEAD -- $pf) -split "`n"
+        $net = @($lines -match "^\+GOAL REACHED").Count - @($lines -match "^-GOAL REACHED").Count
+        if ($net -gt 0) { $goal = $true; Write-Log "GOAL REACHED reported in $pf -> stopping" }
     }
     if ($goal) { break }
     $touched = Invoke-Git diff --name-only $before HEAD -- crates

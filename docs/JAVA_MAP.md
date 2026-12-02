@@ -210,3 +210,10 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 |---|---|
 | `CompModule.addOpen` "You cannot import two different modules / using the same alias." (pos = `o.merge(c.pos)`) | `alloy-core/src/loader.rs` `load_one` (after parse) + `alloy-core/src/parser.rs` `parse_module` (`integer_clash`, raised before a later syntax error) |
 | `Alloy.cup` `Spec ::= ... OPEN Name AS Name` span | `alloy-core/src/parser.rs` `open` (`Open.end`) -> `AlloyError.end`; `alloy-lsp/src/server.rs` `diagnostic` |
+
+## LSP ambiguous bare names (G5.4m-4)
+| Java | Rust |
+|---|---|
+| `CompModule.resolveFuncBody` (bodies grouped by name, first occurrence) + `ExprChoice` ambiguity error with `Pos` | `alloy-core/src/sema.rs` `check_identical_overloads` (`name_rank`, first use in that order wins) |
+| `CompModule.populate` / `ExprChoice` candidates of a bare name (own module first, then opened copies) | `sema.rs` `name()` pushes `ShadowedUse { group, pos, owner: cur_func }` |
+

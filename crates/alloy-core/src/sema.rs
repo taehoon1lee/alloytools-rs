@@ -191,6 +191,17 @@ pub struct LocalDecl {
     pub bound: RExpr,
 }
 
+/// One use of a bare name that is both a parameterless function of its module and a function of an opened module.
+#[derive(Debug, Clone)]
+pub struct ShadowedUse {
+    /// The candidates in Java's `ExprChoice` order (own module first).
+    pub group: Vec<FuncId>,
+    /// Position of the name (Java `ExprChoice` pos).
+    pub pos: Pos,
+    /// The function whose body holds the use (`cur_func`); `None` for facts, assertions and commands.
+    pub owner: Option<FuncId>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Model {
     pub sigs: Vec<Sig>,
@@ -213,7 +224,7 @@ pub struct Model {
     pub temporal: bool,
     /// Uses of a bare name that denotes a parameterless function of this module and also functions of the same
     /// name in opened modules (Java sees all of them; identical declared types make the use ambiguous).
-    pub shadowed_uses: Vec<Vec<FuncId>>,
+    pub shadowed_uses: Vec<ShadowedUse>,
     /// `disj f, g: e` field declarations: the fields of each group are pairwise disjoint.
     pub field_disjoint: Vec<Vec<FieldId>>,
     /// Locals standing for macro parameters (Java substitutes the argument expression at every use).
@@ -779,21 +790,37 @@ impl<'a> Builder<'a> {
                 _ => {}
             }
         }
-        let mut found: Option<Vec<FuncId>> = None;
-        for group in &self.model.shadowed_uses {
-            let first = &self.model.funcs[group[0] as usize];
-            if std::env::var("KDBG_SEMA").is_ok() {
-                eprintln!("group {:?} ret0={:?}", group, first.ret);
-            }
-            if first.ret.is_some()
-                && group.iter().all(|f| {
+        // Java `resolveFuncBody` walks the bodies grouped by function name (LinkedHashMap, first occurrence of
+        // the name), so the first ambiguous use in that order is the reported error (NOTES LSP G5.4m-4).
+        let mut name_rank: HashMap<&str, usize> = HashMap::new();
+        for f in &self.model.funcs {
+            let rank = name_rank.len();
+            name_rank.entry(f.name.as_str()).or_insert(rank);
+        }
+        let mut best: Option<((usize, usize, usize), &ShadowedUse)> = None;
+        for (seq, u) in self.model.shadowed_uses.iter().enumerate() {
+            let first = &self.model.funcs[u.group[0] as usize];
+            let same = first.ret.is_some()
+                && u.group.iter().all(|f| {
                     let g = &self.model.funcs[*f as usize];
                     g.ret == first.ret && g.is_pred == first.is_pred
-                })
-            {
-                found = Some(group.clone());
-                break;
+                });
+            if !same {
+                continue;
             }
+            let key = match u.owner {
+                Some(f) => (name_rank[self.model.funcs[f as usize].name.as_str()], f as usize, seq),
+                None => (usize::MAX, 0, seq),
+            };
+            if best.as_ref().map_or(true, |(k, _)| key < *k) {
+                best = Some((key, u));
+            }
+        }
+        let mut found: Option<Vec<FuncId>> = None;
+        let mut found_pos: Option<Pos> = None;
+        if let Some((_, u)) = best {
+            found = Some(u.group.clone());
+            found_pos = Some(u.pos.clone());
         }
         for f in self.model.funcs.iter() {
             walk(&f.body, &mut found, &self.model.funcs);
@@ -818,9 +845,11 @@ impl<'a> Builder<'a> {
                 .collect();
             return Err(AlloyError::new(
                 ErrorKind::Type,
-                None,
+                found_pos,
                 format!(
-                    "This name is ambiguous due to multiple matches:
+                    // Java `ExprChoice`: the message starts with a newline
+                    "
+This name is ambiguous due to multiple matches:
 {}",
                     names.join(
                         "
@@ -1781,7 +1810,15 @@ impl<'a> Builder<'a> {
                                 }
                             }
                             if group.len() > 1 {
-                                self.model.shadowed_uses.push(group);
+                                self.model.shadowed_uses.push(ShadowedUse {
+                                    group,
+                                    pos: Pos {
+                                        file: self.mods[i].path.clone(),
+                                        line: e.loc.line,
+                                        col: e.loc.col,
+                                    },
+                                    owner: self.cur_func,
+                                });
                             }
                         }
                         Ok(RExpr::Call(*fid, Vec::new()))
@@ -1860,6 +1897,25 @@ impl<'a> Builder<'a> {
                     return Err(unsupported(format!(
                         "overloaded name \"{n}\" with arguments (M3.3)"
                     )));
+                }
+                // several parameterless functions: remember the use for Java's ambiguity error (`check_identical_overloads`)
+                let calls: Vec<FuncId> = cands
+                    .iter()
+                    .filter_map(|c| match c {
+                        RExpr::Call(f, a) if a.is_empty() => Some(*f),
+                        _ => None,
+                    })
+                    .collect();
+                if calls.len() > 1 && calls.len() == cands.len() {
+                    self.model.shadowed_uses.push(ShadowedUse {
+                        group: calls,
+                        pos: Pos {
+                            file: self.mods[i].path.clone(),
+                            line: e.loc.line,
+                            col: e.loc.col,
+                        },
+                        owner: self.cur_func,
+                    });
                 }
                 if cands.len() == 1 {
                     return Ok(cands.remove(0));

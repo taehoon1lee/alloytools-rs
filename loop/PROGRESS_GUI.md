@@ -613,3 +613,9 @@ Next: count Java's per-body ambiguity errors for `models/utilities/types/integer
 Scores unchanged: integer quick 0/76 steps (hover 0/24, definition 0/24, references 0/4, rename 0/4); no code change, lsp_best.json untouched.
 Found in Java: `resolveFuncBody` walks `funcs` grouped by name in first-occurrence order (`max` group before `prev`), so the ambiguity list is [prev97, ~next94] and the odd-position pick gives 97:44; written to NOTES LSP 'G5.4m-4 lead'.
 Next: test the parity rule with an AlloyOracle probe (replace `min` body at line 100 by `none`), then port per-body ambiguity errors with Pos in funcs-map order.
+
+## 2026-12-02 G5.4m-4 — integer ambiguity: first use in funcs-map order + Pos (alloy-core sema.rs)
+Model.shadowed_uses -> `ShadowedUse{group,pos,owner}` recorded in `name()` (both paths); `check_identical_overloads` picks the first use in Java's funcs-map order (name groups by first occurrence); message gets Java's leading "\n". Probes (AlloyOracle tmp/p1..p3) confirm the order rule.
+Scores full (lsp_best.json updated): hover 4251 -> 4275/4444, definition 4274 -> 4298/4444, references 705 -> 709/794, rename 740 -> 759/794; quick hover 407/408, definition 407/408, commands 60/60, symbols 20/20.
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
+Next: G5.4m-5 `seqrel` 96:7 typecheck message (LSP 95:6), then m-6 `sequence` 125:18.

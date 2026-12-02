@@ -682,3 +682,14 @@ eference\...\cacheMemory.als`; 105 hover steps).
   (1) per-body ambiguity errors with Pos in funcs-map order, (2) the odd-position pick, (3) the ~next silence rule.
 - Next probe: AlloyOracle on the full file with `fun min` body (line 100) replaced by `none`: if the prev error stays and
   the parity flips, the odd-position rule is confirmed.
+
+## LSP G5.4m-4 RESOLVED (2026-12-02)
+- Java probes (AlloyOracle, tmp/p1..p3): `prev` body -> none keeps the error at 97:44; `max` body -> none moves it to
+  100:44 (`min`/`next`); both -> none gives 94:22 (`~next`). So the reported ambiguity is the FIRST use in funcs-map order
+  (groups by name, first occurrence; within a body, source order). Consistent with the odd-position pick on [97,100,94].
+- Rust had the right candidates (`this/prev`, `integer/prev`) but no position: uses are recorded in `Model.shadowed_uses`
+  (`ShadowedUse{group,pos,owner}`) from `name()` (both the single-group path and the multi-symbol Choice path).
+- Java's ExprChoice message starts with "
+" (same as jtype.rs); the Rust sema message did not.
+- Result: quick hover 383 -> 407/408, definition 383 -> 407/408, references 73 -> 77/80, rename 74 -> 78/80.
+

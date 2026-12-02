@@ -619,3 +619,8 @@ Model.shadowed_uses -> `ShadowedUse{group,pos,owner}` recorded in `name()` (both
 Scores full (lsp_best.json updated): hover 4251 -> 4275/4444, definition 4274 -> 4298/4444, references 705 -> 709/794, rename 740 -> 759/794; quick hover 407/408, definition 407/408, commands 60/60, symbols 20/20.
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4m-5 `seqrel` 96:7 typecheck message (LSP 95:6), then m-6 `sequence` 125:18.
+
+## 2026-12-02 G5.4m-5 — seqrel typecheck lead (no code) (no commit of code)
+Scores unchanged: quick hover 407/408, definition 407/408, references 77/80, rename 78/80, diagnostics 182/185.
+Found: Rust's seqrel ambiguity is a sibling-file (integer.als) error published under seqrel; Java's real error is a `let` EMPTY-type error that only appears in the real folder (the tmp copy has no error), so sibling lookup is the first suspect.
+Next: G5.4m-5b compare `alloy_core::loader` module lookup with Java `CompUtil` for `util/integer` from a folder with sibling files; then the let EMPTY error.

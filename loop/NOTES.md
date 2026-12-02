@@ -693,3 +693,21 @@ eference\...\cacheMemory.als`; 105 hover steps).
 " (same as jtype.rs); the Rust sema message did not.
 - Result: quick hover 383 -> 407/408, definition 383 -> 407/408, references 73 -> 77/80, rename 74 -> 78/80.
 
+
+## LSP G5.4m-5 lead (2026-12-02, probes only, no code kept)
+- seqrel 95:6 (Java 96:7-96:11) is NOT Rust's ambiguity: Rust's `check_identical_overloads` reports the `prev`
+  ambiguity whose `Pos.file` is the sibling `integer.als` (97:44 of THAT file), published under seqrel's uri. Restricting
+  the ambiguity to the root module's uses (`pos.file == mods[0].path`) removes it, but seqrel still answers nothing:
+  Java's error is a different one (below). Reverted (no score change); re-apply only together with the real error.
+- Java's text "This expression failed to be typechecked line 96, column 7 (96,11)" = `Expr` ctor (Expr.java:137)
+  for an Expr with type EMPTY and no errors, at pos = the let variable `shift` (Alloy.cup:872 `ExprVar.make(a.pos,..)`
+  for `Let ::= Name EQUALS Expr`). Which Expr gets EMPTY type is still open.
+- KEY FACT: the same file behaves differently by folder. Java oracle (AlloyOracle --file) on the REAL
+  reference/models/utilities/types/seqrel.als -> type_error line 96 col 7; on a COPY in tmp/ (no sibling integer.als /
+  ordering.als) -> solves with no error. So Java resolves `open util/integer` / `util/ordering` through the sibling files
+  of the model's folder (types/ has integer.als, ordering.als, sequence.als...). Rust's loader must use the same lookup
+  before any seqrel-specific error can be reproduced. Check `alloy_core::loader` search order vs Java `CompUtil`.
+- Probe tools: tmp/probe_run.py (Java+Rust LSP on a tmp file, `module probe`), a copy of a harness session with the
+  rootUri of the real folder is needed for sibling lookups (a tmp copy loses them).
+- Also seen: Rust does not report Java's `+ can be used only between 2 expressions of the same arity` for
+  `s + shift.s` where `shift` is a set (tmp/probe_let.als `fun k`): a typecheck gap in alloy-core sema (not ported yet).

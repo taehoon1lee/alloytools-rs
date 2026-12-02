@@ -191,7 +191,7 @@ impl Server {
                 // Java: toPublishDiagnosticsParams groups by the error's file (filePathToUri), not by `uri`
                 let diag_uri = match err.pos.as_ref().filter(|p| !p.file.is_empty()) {
                     Some(p) => path_to_uri(&p.file),
-                    None => uri.to_string(),
+                    None => path_to_uri(&path),
                 };
                 let diag = diagnostic(&err, &text);
                 self.out.notify("textDocument/publishDiagnostics", json!({"uri": diag_uri, "diagnostics": [diag]}));

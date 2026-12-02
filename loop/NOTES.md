@@ -796,3 +796,5 @@ eference\...\cacheMemory.als`; 105 hover steps).
   tree #36), so Rust's behavior is the general rule; the p300 golden is the outlier.
 - Conclusion: NOT fixable in Rust without special-casing the session. Judge issue; leave the step failing and report to the harness owner.
   The same reasoning applies to `extra/book/chapter5/lists` #78 only if its warnings bundle is also a golden artefact (not checked).
+
+- (G5.4g-6 part 1) The `sequence` error carries no Pos file (Rust `ExprBadCall` has no span), so the publish fell back to the File-form uri. Java's uri is always `filePathToUri(err.pos.filename)`; the fallback now uses the parsed file's Paths form. The range (124:17) and the 'correct call to pred this/add' text are still missing: that is G5.4m-6a/6b.

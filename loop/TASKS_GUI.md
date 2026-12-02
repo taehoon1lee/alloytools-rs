@@ -198,7 +198,9 @@ hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), exec
 diagnostics are already >= 95%. Work on the category with the largest gap first, taking its largest failure
 bucket (`check_lsp.py --cat <c>` prints them); the open tasks below are the known ones. `diag_exact` (G5.4k) is
 not part of the goal.
-- [ ] G5.4g-6 (DO THIS FIRST, environment builder analysis 2026-12-02; the goal now only needs references +11:
+- [ ] G5.4g-6 (2026-12-02 PART (1) DONE: sibling publish uses the Paths form `path_to_uri(parsed file)` when the error has no
+      file name (`server.rs` comp_module); the stored set keeps the File form. No score change yet: every step still fails on (2).
+      Left = G5.4g-6b below. Original spec (DO THIS FIRST, environment builder analysis 2026-12-02; the goal now only needs references +11:
       744 -> 755/794; every other category is >= 95%). Largest bucket, 16+12 steps in `models/utilities/types/*`
       (`check_lsp.py --id models/utilities/types/boolean --cat references --verbose`):
       (1) when references parse a sibling that fails, Java publishes with `toPublishDiagnosticsParams(err)` =
@@ -211,6 +213,8 @@ not part of the goal.
           LSP 124:17-124:29; Rust says "...call to integer/add." at 0:0. Rust picks the opened `util/integer` add where
           Java (mode 2) reports the module's own `pred this/add`; the range must be the call's.
       Every `models/utilities/types/*` references/rename step carries these notes, so (1)+(2) together are > 11 steps.
+      G5.4g-6b (split 2026-12-02): (2) = the error Pos (124:17-124:29) and ExprBadCall text; same work as G5.4m-6a/6b
+      (wrong-arity candidates + Expr/Type printers). Do G5.4m-6a/6b first, then this step scores.
 - [x] G5.4i-3 (2026-12-02) DONE (a): sibling uris. Sibling parses use Java's `File.toURI()` form (`uri.rs` `file_to_uri`), the error publish uses the error file's `filePathToUri` form, and the clear-on-done set is a Java HashSet iteration order (`jset.rs`). execute 168 -> 176/186. (b) already passes (temporal sessions 0 failures). Left (split below as G5.4i-3c/d). Original spec (DO THIS FIRST; environment builder analysis 2026-12-02; execute needs +9 for the goal, these are 10)
       (a) 6 steps `models/utilities/types/{boolean,graph,ordering,relation,ternary,time}` (#74/#78): the publishDiagnostics
       that `done()` sends to clear `fileUrisOfLastPublishedDiagnostics` must carry the uri EXACTLY as Java stored it.

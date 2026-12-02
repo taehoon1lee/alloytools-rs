@@ -663,3 +663,9 @@ Next: G5.4i-3c (tree#36 trivial translation CNF counts; Kodkod-size port) or G5.
 Scores unchanged (lsp p300-hotel execute 1/2; full run not repeated, no code changed).
 Found: golden p300-hotel#78 has no trailing clear publish; live Java 6.2.0 replay emits one (twice); 184/186 other goldens do. Logged under NOTES 'HARNESS ISSUES'.
 Next: G5.4i-3c (tree#36, real CNF counts for a trivial translation, Kodkod-size port) or G5.4m-6a/6b (ExprBadCall text probe first, NOTES 'G5.4m-6a/6b scoping').
+
+## 2026-12-02 G5.4g-6 (part 1) — sibling error publish uses the Paths uri (alloy-lsp server.rs)
+Fallback for an error without a file name: `path_to_uri(parsed file)` instead of the File-form uri; stored set unchanged.
+Scores unchanged: lsp full references 744/794, rename 759/794, execute 180/186 (no step flipped yet: the range/text of the sequence error is still wrong).
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
+Next: G5.4m-6a/6b (wrong-arity candidates, ExprBadCall text), then G5.4g-6b.

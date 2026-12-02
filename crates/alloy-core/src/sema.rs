@@ -267,6 +267,9 @@ struct Builder<'a> {
     this_sigs: Vec<SigId>,
     /// Resolving a field declaration: only fields of the sig itself and its ancestors are visible, no functions.
     in_field_decl: bool,
+    /// Sig of the receiver of the function body being resolved (`pred Map.isEmpty`): `this` is in scope but
+    /// Java's `rootsig` is null there (mode 2 keeps the plain field candidate next to `this.f`).
+    recv_sig: Option<SigId>,
     /// Java `CompModule.resolution`: 1 = CLI (penalized unrelated fields), 2 = LSP (every field is a candidate;
     /// a field whose owner overlaps `this` is `this.f` only).
     resolution: u8,
@@ -366,6 +369,7 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
         depth: 0,
         this_sigs: Vec::new(),
         in_field_decl: false,
+        recv_sig: None,
     };
     b.builtins();
     for _ in mods {
@@ -1011,6 +1015,7 @@ impl<'a> Builder<'a> {
         let mut params = Vec::new();
         let mut param_decls: Vec<(usize, bool)> = Vec::new();
         let mut pushed_this = false;
+        let mut recv: Option<SigId> = None;
         if let Some(on) = owner_name {
             let builtin = match on {
                 "String" => Some(SIG_STRING),
@@ -1031,6 +1036,7 @@ impl<'a> Builder<'a> {
                 params.push((lid, RExpr::Sig(sid)));
                 param_decls.push((1, false));
                 self.model.funcs[fid as usize].owner = Some(sid);
+                recv = Some(sid);
                 // Java `populate`: only sig facts and field declarations have a root sig (implicit `this.f`);
                 // a sig-local function sees the raw fields.
                 pushed_this = true;
@@ -1044,7 +1050,9 @@ impl<'a> Builder<'a> {
             Some(r) => Some(self.expr(i, r)?),
             None => None,
         };
+        let saved_recv = std::mem::replace(&mut self.recv_sig, recv);
         let body = self.expr(i, &f.body);
+        self.recv_sig = saved_recv;
         let _ = pushed_this;
         self.locals.truncate(mark);
         let body = body?;
@@ -1724,10 +1732,15 @@ impl<'a> Builder<'a> {
         match found {
             Some(v) if v.len() == 1 => match &v[0] {
                 Sym::Sig(id) => Ok(RExpr::Sig(*id)),
-                Sym::Field(id) => Ok(if skip_locals {
-                    RExpr::Field(*id)
-                } else {
-                    self.field_ref(*id)
+                Sym::Field(id) => Ok(match self.receiver_candidates_mode2(*id, skip_locals) {
+                    Some(c) => RExpr::Choice(c),
+                    None => {
+                        if skip_locals {
+                            RExpr::Field(*id)
+                        } else {
+                            self.field_ref(*id)
+                        }
+                    }
                 }),
                 Sym::Func(fid) => {
                     if self.model.funcs[*fid as usize].nparams == 0 {
@@ -1783,6 +1796,12 @@ impl<'a> Builder<'a> {
             Some(v) => {
                 let mut cands = Vec::new();
                 for sym in &v {
+                    if let Sym::Field(id) = sym {
+                        if let Some(c) = self.receiver_candidates_mode2(*id, skip_locals) {
+                            cands.extend(c);
+                            continue;
+                        }
+                    }
                     cands.push(match sym {
                         Sym::Sig(id) => RExpr::Sig(*id),
                         Sym::Field(id) => {
@@ -1882,23 +1901,50 @@ impl<'a> Builder<'a> {
             self.this_sigs.last(),
             self.locals.iter().rev().find(|(name, _)| name == "this"),
         ) {
-            let owner = self.model.fields[id as usize].owner;
-            let mut up = Some(ts);
-            while let Some(x) = up {
-                if x == owner {
-                    return RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id)));
-                }
-                up = self.model.sigs[x as usize].parent;
-            }
-            let mut down = Some(owner);
-            while let Some(x) = down {
-                if x == ts {
-                    return RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id)));
-                }
-                down = self.model.sigs[x as usize].parent;
+            if self.sigs_overlap(self.model.fields[id as usize].owner, ts) {
+                return RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id)));
             }
         }
         RExpr::Field(id)
+    }
+
+    /// Java `Type.firstColumnOverlaps` on sig types approximated by the sig tree: `a` is `b` or an ancestor or
+    /// descendant of it.
+    fn sigs_overlap(&self, a: SigId, b: SigId) -> bool {
+        let mut up = Some(b);
+        while let Some(x) = up {
+            if x == a {
+                return true;
+            }
+            up = self.model.sigs[x as usize].parent;
+        }
+        let mut down = Some(a);
+        while let Some(x) = down {
+            if x == b {
+                return true;
+            }
+            down = self.model.sigs[x as usize].parent;
+        }
+        false
+    }
+
+    /// Java `CompModule.populate` (resolution 2) for a receiver body (`pred Map.isEmpty { no entries }`): THIS is in
+    /// scope but `rootsig` is null, so an overlapping field yields BOTH `this.f` and the plain `f` (the `continue`
+    /// that drops the plain candidate only applies inside a sig). `None` when the rule does not apply.
+    // Java: CompModule.populate (resolution == 2, rootsig == null, THIS != null)
+    fn receiver_candidates_mode2(&self, id: FieldId, skip_locals: bool) -> Option<Vec<RExpr>> {
+        if self.resolution != 2 || skip_locals || !self.this_sigs.is_empty() {
+            return None;
+        }
+        let ts = self.recv_sig?;
+        let (_, this_l) = self.locals.iter().rev().find(|(name, _)| name == "this")?;
+        if !self.sigs_overlap(self.model.fields[id as usize].owner, ts) {
+            return None;
+        }
+        Some(vec![
+            RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id))),
+            RExpr::Field(id),
+        ])
     }
 
     /// A field named inside a sig body (own or inherited field) means `this.field`.

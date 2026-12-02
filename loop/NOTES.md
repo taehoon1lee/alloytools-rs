@@ -632,4 +632,8 @@ eference\...\cacheMemory.als`; 105 hover steps).
   Ambiguity then comes from `jtype::check_ambiguous_names` with all candidates surviving. Reasons: `field S <: this.f`.
 - Java message from ExprChoice starts with "\n" (both ambiguous and "cannot be resolved" texts). Unit test expectation updated.
 - Java pred/fun with a receiver (`pred Map.isEmpty { no entries }`, java-map 22:6) has THIS but rootsig == null, so the
-  `continue` does not fire: BOTH `this.entries` and `entries` are candidates. Not done (G5.4m-1b).
+  `continue` does not fire: BOTH `this.entries` and `entries` are candidates. DONE (G5.4m-1b): `sema.rs` `receiver_candidates_mode2`.
+- Ordering gap (NOT fixed): the ambiguity check (`jtype::check_ambiguous_names`) runs at the END of `sema::build`, so a
+  "cannot be found" error raised earlier in build wins. java-map appended `fact { no NoSuchThing_ }` (harness edit at the
+  end of the file) gives Java the ambiguity at 21:5 (pred body) but Rust the 177 error (diagnostics/ diag_exact, 21 steps
+  in full run). Java checks funcs before facts; fixing needs the ambiguity to be raised in resolution order.

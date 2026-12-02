@@ -224,7 +224,7 @@ not part of the goal.
         (Java populate 2430-2445: `THIS.join(f)` then plain `f` unless rootsig != null) + ExprChoice ambiguity text
         ("
 This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-map 22:6 and basic-auth 11:6.
-  - [ ] G5.4m-1b `pred Map.isEmpty { no entries }` (java-map 22:6): Java's receiver body has `THIS` but rootsig == null, so BOTH `this.entries` and plain `entries` are candidates (the `continue` only applies inside a sig). Needs the receiver sig in the Builder (`funcs[fid].owner` at sema.rs ~1022) so the Name arm can push two candidates for an overlapping field.
+  - [x] G5.4m-1b (2026-12-02) DONE: receiver bodies (`recv_sig` in sema.rs set by the function routine, `receiver_candidates_mode2`): an overlapping field gives BOTH `this.f` and `f` (Java rootsig == null, no `continue`). java-map hover/definition 24/24. hover 4203 -> 4227, definition 4226 -> 4250 full. Original spec: `pred Map.isEmpty { no entries }` (java-map 22:6): Java's receiver body has `THIS` but rootsig == null, so BOTH `this.entries` and plain `entries` are candidates (the `continue` only applies inside a sig). Needs the receiver sig in the Builder (`funcs[fid].owner` at sema.rs ~1022) so the Name arm can push two candidates for an overlapping field.
   - [ ] G5.4m-2 fun/pred candidates for mode 2 (Java populate 2389-2395, 2397-2400: `pred this.f` when f.get(0) overlaps
         THIS, excluded for the enclosing root fun body) + integer/sequniv `fun this/prev` vs `fun integer/prev` ambiguity.
   - [ ] G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different modules using the same alias.").

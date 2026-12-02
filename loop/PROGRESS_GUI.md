@@ -586,3 +586,9 @@ Next: G5.4m-1 — `resolution_mode` option in `loader.rs` (LSP passes 2) + field
 `sema::build_with_mode(mods, 2)` in the LSP (server + hover; workspace/symbol stays 1 like Java folderSymbols). Mode-2 fields: owner overlaps `this` -> `this.f`, else plain, no penalty; ambiguity text gets Java's leading newline and `field S <: this.f` reasons.
 Score: full hover 4179 -> 4203, definition 4202 -> 4226, symbols 190 -> 191 (lsp_best.json updated); basic-auth fully passes. Gates: LSP 0, CLI 0, viz 849/849 exit 0, XML 215/215 exit 0, cargo test green.
 Next: G5.4m-1b (java-map pred receiver: plain + join candidates, NOTES LSP).
+
+## 2026-12-02 G5.4m-1b — receiver-body resolution mode 2 (alloy-core sema.rs)
+`recv_sig` marks a function with a receiver (`pred Map.isEmpty`); an overlapping field there yields `this.f` AND plain `f` (Java rootsig == null). java-map hover/definition 24/24.
+Score: full hover 4203 -> 4227/4444, definition 4226 -> 4250/4444 (lsp_best.json updated). LSP gate 0; CLI gate 0; viz gate 0; XML gate 0; cargo test green, no build warnings.
+Known gap (NOTES LSP): ambiguity errors run after the whole build, so an earlier "cannot be found" wins (java-map appended fact, diagnostics 21 steps).
+Next: G5.4m-2 fun/pred candidates for mode 2 (`pred this.f` + integer `fun this/prev` vs `fun integer/prev`).

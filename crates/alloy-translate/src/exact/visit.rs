@@ -252,7 +252,7 @@ impl<'a> Cx<'a> {
                 self.lazy.truncate(oldl);
                 r
             }
-            RExpr::Call(fid, args) => self.visit_call(*fid, args)?,
+            RExpr::Call(fid, args, _) => self.visit_call(*fid, args)?,
             // a block with one element is that element (e.g. a fun body `{ e }`)
             RExpr::Block(items) if items.len() == 1 => self.visit(&items[0])?,
             RExpr::Block(_) => {

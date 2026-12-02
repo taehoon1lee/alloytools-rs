@@ -365,7 +365,7 @@ fn java_string_atoms(model: &Model, cmd: &RCommand, maxstring: i32) -> Vec<Strin
                 }
                 walk(model, b, out, seen);
             }
-            RExpr::Call(f, args) => {
+            RExpr::Call(f, args, _) => {
                 if !seen.contains(f) {
                     seen.push(*f);
                     walk(model, &model.funcs[*f as usize].body, out, seen);

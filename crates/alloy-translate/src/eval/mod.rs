@@ -569,7 +569,7 @@ fn expr_arity_rec(
             }
             sum.max(1)
         }
-        RExpr::Call(fid, _) => {
+        RExpr::Call(fid, _, _) => {
             if visited_funcs.contains(fid) {
                 return 1;
             }

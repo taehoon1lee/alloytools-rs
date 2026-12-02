@@ -151,7 +151,7 @@ pub fn gui_macro_tuples(
         let mut per_state = Vec::with_capacity(count);
         for st in 0..count {
             // The writer's horizon is the GUI `unrolls`, not the call's own depth (G4.1d-b3).
-            let v = eval_expr_horizon(model, env, &RExpr::Call(c.func, Vec::new()), st, unrolls)
+            let v = eval_expr_horizon(model, env, &RExpr::Call(c.func, Vec::new(), Default::default()), st, unrolls)
                 .map_err(|e| AlloyError::new(ErrorKind::Other, None, e.message))?;
             per_state.push(value_tuples(env, &v, &c.label)?);
         }
@@ -216,7 +216,7 @@ fn past_rec(model: &Model, e: &RExpr, visiting: &mut Vec<FuncId>) -> Option<usiz
             d_else.max(past_rec(model, cond, visiting)?)
         }
         RExpr::Let(_, body) => past_rec(model, body, visiting)?,
-        RExpr::Call(fid, _args) => {
+        RExpr::Call(fid, _args, _) => {
             if visiting.contains(fid) {
                 return None;
             }

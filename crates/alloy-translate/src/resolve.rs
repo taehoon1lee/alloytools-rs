@@ -205,7 +205,7 @@ pub(crate) fn type_of(
             }
             acc.ok_or_else(|| other("empty comprehension"))?
         }
-        RExpr::Call(fid, args) => {
+        RExpr::Call(fid, args, _) => {
             let f = &model.funcs[*fid as usize];
             for ((pid, _), a) in f.params.iter().zip(args) {
                 let ty = t!(a);
@@ -415,7 +415,7 @@ pub(crate) trait Resolver {
                         other_c => (other_c, false),
                     };
                     let c = match c {
-                        RExpr::Call(fid, args) => {
+                        RExpr::Call(fid, args, call_sp) => {
                             let params = self.model().funcs[*fid as usize].params.clone();
                             if params.len() != args.len() {
                                 continue;
@@ -442,7 +442,7 @@ pub(crate) trait Resolver {
                             if !ok {
                                 continue;
                             }
-                            RExpr::Call(*fid, new_args)
+                            RExpr::Call(*fid, new_args, call_sp.clone())
                         }
                         // a join candidate whose type is empty (or ill-formed) is never an exact match (Java: EMPTY type)
                         RExpr::Bin(BinOp::Join, ..)

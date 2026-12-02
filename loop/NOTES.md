@@ -1604,3 +1604,8 @@ Next: G5.4m-6q (print.rs + unit tests on: ExprCall with args, ExprBinary JOIN, C
   - G5.4m-6r3: ExprBadCall text per bad choice (print.rs) joined like `ExprChoice.complain`; this is the step that can
     flip sequence#55 and the ~50 dependent steps. Verify with `--filter sequence` and then full `--gate`.
 - Do not special-case `sequence`, `add`, or `integer`: the text must come from the resolved tree.
+
+## LSP G5.4m-6r1 (2026-12-02, done)
+- Java span of a bad call (probed on the live Java LSP with scratch models): `name` merged with every argument span, NOT the closing `]`, parentheses dropped (`p[(s)]` ends at `s`). The receiver counts as an argument (`s.inds.add[1]` = 17..29 = `s.inds` .. `1`). `ExprChoice.complain` merges the same spans of every candidate, so all candidates share one range.
+- Rust: `CallSpan` (3rd field of `RExpr::Call`, `PartialEq` always true) is filled by `Sema::call_span` from the AST (`ast_span`: composite spans merged from parts, since the parser only gives primaries an exact end) at the three call-building sites; `Typer.fail_span` hands it to `check_calls`. Code that rebuilds a Call must pass the span along (`sp.clone()`), `Default::default()` otherwise.
+- Left: 6r2 (`func_cands` drops the wrong-arity `pred this/add`; Java keeps it as an ExprBadCall candidate when args < count) and 6r3 (ExprBadCall text per candidate with print.rs, then both blocks joined as in `ExprChoice.complain`). Probe helper pattern: tmp/probe/p.py (opens a file in the Java or Rust LSP, prints publishDiagnostics).

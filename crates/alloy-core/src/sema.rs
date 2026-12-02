@@ -126,6 +126,17 @@ pub struct RDecl {
     pub bound: RExpr,
 }
 
+/// Source range of a call (Java `ExprBadCall.span()`: the name merged with every argument span), used only for the
+/// error position of a call that cannot type-check. Never part of the comparison of two expressions.
+#[derive(Debug, Clone, Default)]
+pub struct CallSpan(pub Option<std::sync::Arc<(Pos, crate::syntax::Loc)>>);
+
+impl PartialEq for CallSpan {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 /// Resolved expression. Formulas and expressions share one tree; their kind is decided by typing (M3.4).
 #[derive(Debug, Clone, PartialEq)]
 pub enum RExpr {
@@ -143,7 +154,7 @@ pub enum RExpr {
     Ite(Box<RExpr>, Box<RExpr>, Box<RExpr>),
     Let(Vec<(LocalId, RExpr)>, Box<RExpr>),
     /// Call of a predicate/function; arguments in parameter order (receiver first).
-    Call(FuncId, Vec<RExpr>),
+    Call(FuncId, Vec<RExpr>, CallSpan),
     /// Conjunction of expressions (`{ e1 e2 }`); `Block([])` is TRUE.
     Block(Vec<RExpr>),
     /// `disj[a, b, ...]` builtin (Java `ExprList.Op.DISJOINT`).
@@ -737,7 +748,7 @@ impl<'a> Builder<'a> {
                     let calls: Vec<FuncId> = c
                         .iter()
                         .filter_map(|x| match x {
-                            RExpr::Call(f, a) if a.is_empty() => Some(*f),
+                            RExpr::Call(f, a, _) if a.is_empty() => Some(*f),
                             _ => None,
                         })
                         .collect();
@@ -779,7 +790,7 @@ impl<'a> Builder<'a> {
                     }
                     walk(b, found, funcs);
                 }
-                RExpr::Call(_, args)
+                RExpr::Call(_, args, _)
                 | RExpr::Block(args)
                 | RExpr::Disj(args)
                 | RExpr::TotalOrder(args) => {
@@ -1123,7 +1134,7 @@ This name is ambiguous due to multiple matches:
                 Some(Sym::Func(fid)) if !c.check => {
                     let params = self.model.funcs[fid as usize].params.clone();
                     let args: Vec<RExpr> = params.iter().map(|(l, _)| RExpr::Local(*l)).collect();
-                    let mut call = RExpr::Call(fid, args);
+                    let mut call = RExpr::Call(fid, args, CallSpan::default());
                     // `run f` on a function means `some f[..]` (the function value is non-empty)
                     if !self.model.funcs[fid as usize].is_pred {
                         call = RExpr::Un(UnOp::Some, Box::new(call));
@@ -1451,13 +1462,15 @@ This name is ambiguous due to multiple matches:
                 let cands = self.func_cands(i, r, 1);
                 if !cands.is_empty() {
                     let recv = self.expr(i, l)?;
-                    return Ok(Self::calls(cands, vec![recv]));
+                    let span = self.call_span(i, r, &[&**l]);
+                    return Ok(Self::calls(cands, vec![recv], span));
                 }
                 // Java `CompModule.process`: a name that is both a one-argument function and a field/sig gives a
                 // choice between the joins and the calls; the type checker picks one.
                 let mixed = self.mixed_func_cands(i, r);
                 if !mixed.is_empty() {
                     let recv = self.expr(i, l)?;
+                    let span = self.call_span(i, r, &[&**l]);
                     let alts = match self.expr(i, r)? {
                         RExpr::Choice(v) if v.len() > 1 => v,
                         other => vec![other],
@@ -1478,7 +1491,7 @@ This name is ambiguous due to multiple matches:
                         });
                     }
                     for f in mixed {
-                        out.push(RExpr::Call(f, vec![recv.clone()]));
+                        out.push(RExpr::Call(f, vec![recv.clone()], span.clone()));
                     }
                     return Ok(RExpr::Choice(out));
                 }
@@ -1527,7 +1540,10 @@ This name is ambiguous due to multiple matches:
                     if !cands.is_empty() {
                         let mut a = vec![self.expr(i, l)?];
                         a.extend(self.exprs(i, args)?);
-                        return Ok(Self::calls(cands, a));
+                        let mut asts: Vec<&Expr> = vec![&**l];
+                        asts.extend(args.iter());
+                        let span = self.call_span(i, r, &asts);
+                        return Ok(Self::calls(cands, a, span));
                     }
                 }
                 // `f[a, b]`: a call when `f` names a function, else a join `b.a` (Java BoxJoin).
@@ -1535,7 +1551,9 @@ This name is ambiguous due to multiple matches:
                     let cands = self.func_cands(i, f, args.len());
                     if !cands.is_empty() {
                         let a = self.exprs(i, args)?;
-                        return Ok(Self::calls(cands, a));
+                        let asts: Vec<&Expr> = args.iter().collect();
+                        let span = self.call_span(i, f, &asts);
+                        return Ok(Self::calls(cands, a, span));
                     }
                     if let Some(v) = self.lookup(i, n) {
                         // `f[a, b]` is a call only when `f` takes exactly that many parameters; otherwise it is a join.
@@ -1545,7 +1563,7 @@ This name is ambiguous due to multiple matches:
                                 for x in args {
                                     a.push(self.expr(i, x)?);
                                 }
-                                return Ok(RExpr::Call(*fid, a));
+                                return Ok(RExpr::Call(*fid, a, self.call_span(i, f, &args.iter().collect::<Vec<_>>())));
                             }
                         }
                         // `m[a, b]` is a call only when `m` takes that many parameters; a parameterless
@@ -1717,14 +1735,29 @@ This name is ambiguous due to multiple matches:
         }
     }
 
-    fn calls(cands: Vec<FuncId>, args: Vec<RExpr>) -> RExpr {
+    /// Java `ExprBadCall.span()` of a call written `name[args]` / `recv.name[args]`: the name merged with every
+    /// argument (the closing bracket is not part of it; parentheses are dropped like Java's `Pos` of a paren).
+    // Java: ExprBadCall.span, ExprChoice.complain
+    fn call_span(&self, i: usize, name: &Expr, args: &[&Expr]) -> CallSpan {
+        let mut sp = ast_span(name);
+        for a in args {
+            let t = ast_span(a);
+            sp = Span { start: sp.start.min(t.start), end: sp.end.max(t.end) };
+        }
+        CallSpan(Some(std::sync::Arc::new((
+            Pos { file: self.mods[i].path.clone(), line: sp.start.line as i32, col: sp.start.col as i32 },
+            sp.end,
+        ))))
+    }
+
+    fn calls(cands: Vec<FuncId>, args: Vec<RExpr>, span: CallSpan) -> RExpr {
         if cands.len() == 1 {
-            RExpr::Call(cands[0], args)
+            RExpr::Call(cands[0], args, span)
         } else {
             RExpr::Choice(
                 cands
                     .into_iter()
-                    .map(|f| RExpr::Call(f, args.clone()))
+                    .map(|f| RExpr::Call(f, args.clone(), span.clone()))
                     .collect(),
             )
         }
@@ -1819,7 +1852,7 @@ This name is ambiguous due to multiple matches:
                                 });
                             }
                         }
-                        Ok(RExpr::Call(*fid, Vec::new()))
+                        Ok(RExpr::Call(*fid, Vec::new(), CallSpan::default()))
                     } else if let Some(c) = self.this_fun_candidate_mode2(*fid, skip_locals) {
                         Ok(c)
                     } else {
@@ -1876,7 +1909,7 @@ This name is ambiguous due to multiple matches:
                             }
                         }
                         Sym::Func(fid) if self.model.funcs[*fid as usize].nparams == 0 => {
-                            RExpr::Call(*fid, Vec::new())
+                            RExpr::Call(*fid, Vec::new(), CallSpan::default())
                         }
                         // a function that needs arguments cannot be this bare name (Java ExprBadCall), but
                         // mode 2 adds `this.f` when its first parameter overlaps `this`
@@ -1900,7 +1933,7 @@ This name is ambiguous due to multiple matches:
                 let calls: Vec<FuncId> = cands
                     .iter()
                     .filter_map(|c| match c {
-                        RExpr::Call(f, a) if a.is_empty() => Some(*f),
+                        RExpr::Call(f, a, _) if a.is_empty() => Some(*f),
                         _ => None,
                     })
                     .collect();
@@ -1950,7 +1983,7 @@ This name is ambiguous due to multiple matches:
         if !self.sigs_overlap(first, ts) {
             return None;
         }
-        Some(RExpr::Call(fid, vec![RExpr::Local(*this_l)]))
+        Some(RExpr::Call(fid, vec![RExpr::Local(*this_l)], CallSpan::default()))
     }
 
     /// Name lookup as Java `populate`: qualified or unqualified; inside a field declaration only the sig's own
@@ -2210,5 +2243,21 @@ mod tests {
             "SURVEY ok={ok} unsupported={unsup} other={other} total={}",
             files.len()
         );
+    }
+}
+
+/// Source range of an expression: primary expressions carry their exact range; composite forms merge their parts
+/// (Java `Expr.span()`: `pos` merged with the operands' spans; parentheses add nothing).
+// Java: Expr.span
+fn ast_span(e: &Expr) -> Span {
+    fn merge(a: Span, b: Span) -> Span {
+        Span { start: a.start.min(b.start), end: a.end.max(b.end) }
+    }
+    match &e.kind {
+        ExprKind::Paren(x) => ast_span(x),
+        ExprKind::Unary(_, x) => merge(e.span, ast_span(x)),
+        ExprKind::Binary(_, l, r) => merge(ast_span(l), ast_span(r)),
+        ExprKind::BoxJoin(f, args) => args.iter().fold(ast_span(f), |acc, a| merge(acc, ast_span(a))),
+        _ => e.span,
     }
 }

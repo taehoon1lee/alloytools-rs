@@ -44,7 +44,7 @@ fn is_temporal_rec(model: &Model, expr: &RExpr, visited: &mut Vec<FuncId>) -> bo
             bs.iter().any(|(_, e)| is_temporal_rec(model, e, visited))
                 || is_temporal_rec(model, b, visited)
         }
-        RExpr::Call(fid, args) => {
+        RExpr::Call(fid, args, _) => {
             if args.iter().any(|a| is_temporal_rec(model, a, visited)) {
                 return true;
             }
@@ -103,7 +103,7 @@ fn past_depth_rec(model: &Model, expr: &RExpr, visited: &mut Vec<FuncId>) -> usi
             .max()
             .unwrap_or(0)
             .max(past_depth_rec(model, b, visited)),
-        RExpr::Call(fid, args) => {
+        RExpr::Call(fid, args, _) => {
             let args_d = args
                 .iter()
                 .map(|a| past_depth_rec(model, a, visited))

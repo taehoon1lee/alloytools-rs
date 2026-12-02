@@ -183,9 +183,9 @@ impl<'a> Cx<'a> {
         }
         fn target(e: &RExpr) -> Option<FuncId> {
             match e {
-                RExpr::Call(fid, _) => Some(*fid),
+                RExpr::Call(fid, _, _) => Some(*fid),
                 RExpr::Un(UnOp::Some, c) => match &**c {
-                    RExpr::Call(fid, _) => Some(*fid),
+                    RExpr::Call(fid, _, _) => Some(*fid),
                     _ => None,
                 },
                 _ => None,
@@ -236,7 +236,7 @@ fn subst_local(e: &RExpr, l: LocalId, by: &RExpr) -> RExpr {
         RExpr::Let(bs, b) => {
             RExpr::Let(bs.iter().map(|(x, v)| (*x, r(v))).collect(), Box::new(r(b)))
         }
-        RExpr::Call(f, args) => RExpr::Call(*f, args.iter().map(r).collect()),
+        RExpr::Call(f, args, sp) => RExpr::Call(*f, args.iter().map(r).collect(), sp.clone()),
         RExpr::Block(xs) => RExpr::Block(xs.iter().map(r).collect()),
         RExpr::Disj(xs) => RExpr::Disj(xs.iter().map(r).collect()),
         RExpr::TotalOrder(xs) => RExpr::TotalOrder(xs.iter().map(r).collect()),

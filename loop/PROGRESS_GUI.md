@@ -1327,3 +1327,8 @@ Next: G5.4m-6r (ExprBadCall text, wrong-arity candidates, merged error span), th
 No code changed, so no full run. Measured `--filter sequence` only: 8/82 ok; sequence#55 still publishes 0:0-0:6 (Java 124:17 text missing).
 Found: RExpr has no span; check_calls fail has pos None; func_cands drops the wrong-arity `pred this/add`.
 Next: G5.4m-6r1 (span on the failing call), then 6r2 (keep bad candidates), then 6r3 (ExprBadCall text, the score step). NOTES LSP 'G5.4m-6r scoping'.
+
+## 2026-12-02 G5.4m-6r1 — span on the failing call (alloy-core sema.rs/jtype.rs, enabling step)
+sequence#55 range is now exactly Java's 124:17-124:29 (`RExpr::Call` carries `CallSpan`; Java rule probed live: name + all arg spans, no `]`). Scores unchanged (text still wrong): lsp references 744/794, rename 759/794, execute 180/186.
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
+Next: G5.4m-6r2 (keep wrong-arity `pred this/add` as a bad candidate in `func_cands`), then 6r3 (ExprBadCall text).

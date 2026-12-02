@@ -30,7 +30,7 @@ pub fn expr_text(model: &Model, e: &RExpr) -> Option<String> {
             Some(format!("{l} {} {r}", bin_label(*op)?))
         }
         // Java: ExprCall.toString -> fun.label, then `[args]` when there are arguments
-        RExpr::Call(fid, args) => {
+        RExpr::Call(fid, args, _) => {
             let label = model.funcs.get(*fid as usize)?.label.clone();
             if args.is_empty() {
                 return Some(label);
@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn call_with_argument_prints_label_and_bracketed_args() {
         let m = model("sig Seq { inds: set Int }\nfun inds [s: Seq] : set Int { s.inds }\n");
-        let e = RExpr::Call(func(&m, "this/inds"), vec![RExpr::Local(local(&m, "s"))]);
+        let e = RExpr::Call(func(&m, "this/inds"), vec![RExpr::Local(local(&m, "s"))], Default::default());
         assert_eq!(expr_text(&m, &e).as_deref(), Some("this/inds[s]"));
     }
 

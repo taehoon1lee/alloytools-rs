@@ -563,7 +563,7 @@ impl<'a> EvalCtx<'a> {
                 res.of |= of;
                 Ok(res)
             }
-            RExpr::Call(fid, args) => self.eval_call(*fid, args, t),
+            RExpr::Call(fid, args, _) => self.eval_call(*fid, args, t),
             RExpr::Block(items) if items.len() == 1 => self.eval_val(&items[0], t, false),
             RExpr::Block(items) => {
                 let mut any_of = false;

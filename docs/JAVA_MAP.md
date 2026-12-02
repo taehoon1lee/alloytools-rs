@@ -239,3 +239,4 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Type.toString` (no fold, no PrimitiveBoolean) | `alloy-core/src/print.rs` `type_text` |
 
 | ExprBadCall.span / ExprChoice.complain (LSP error range) | `alloy-core/src/sema.rs` `CallSpan`, `call_span`, `ast_span`; `jtype.rs` `check_calls` |
+| `ExprBadCall.make` / `ExprChoice.complain` text | `alloy-core/src/jtype.rs` `Typer::bad_call_text` (candidates from `sema.rs` `CallSpan.1`; printers `print.rs`) |

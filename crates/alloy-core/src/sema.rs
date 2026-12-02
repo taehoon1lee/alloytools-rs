@@ -127,9 +127,10 @@ pub struct RDecl {
 }
 
 /// Source range of a call (Java `ExprBadCall.span()`: the name merged with every argument span), used only for the
-/// error position of a call that cannot type-check. Never part of the comparison of two expressions.
+/// error position of a call that cannot type-check, plus every function the called name denotes in lookup order (Java
+/// `ExprChoice` of `ExprBadCall`s, for the error text). Never part of the comparison of two expressions.
 #[derive(Debug, Clone, Default)]
-pub struct CallSpan(pub Option<std::sync::Arc<(Pos, crate::syntax::Loc)>>);
+pub struct CallSpan(pub Option<std::sync::Arc<(Pos, crate::syntax::Loc)>>, pub Vec<FuncId>);
 
 impl PartialEq for CallSpan {
     fn eq(&self, _: &Self) -> bool {
@@ -1744,10 +1745,24 @@ This name is ambiguous due to multiple matches:
             let t = ast_span(a);
             sp = Span { start: sp.start.min(t.start), end: sp.end.max(t.end) };
         }
-        CallSpan(Some(std::sync::Arc::new((
-            Pos { file: self.mods[i].path.clone(), line: sp.start.line as i32, col: sp.start.col as i32 },
-            sp.end,
-        ))))
+        // Java: CompModule.populate adds one ExprBadCall/ExprCall per function of the name, in lookup order
+        let mut all = Vec::new();
+        if let ExprKind::Name(n) = &name.kind {
+            if let Some(v) = self.lookup_any(i, n.strip_prefix('@').unwrap_or(n)) {
+                for sym in v {
+                    if let Sym::Func(f) = sym {
+                        all.push(f);
+                    }
+                }
+            }
+        }
+        CallSpan(
+            Some(std::sync::Arc::new((
+                Pos { file: self.mods[i].path.clone(), line: sp.start.line as i32, col: sp.start.col as i32 },
+                sp.end,
+            ))),
+            all,
+        )
     }
 
     fn calls(cands: Vec<FuncId>, args: Vec<RExpr>, span: CallSpan) -> RExpr {

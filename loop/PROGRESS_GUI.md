@@ -1332,3 +1332,8 @@ Next: G5.4m-6r1 (span on the failing call), then 6r2 (keep bad candidates), then
 sequence#55 range is now exactly Java's 124:17-124:29 (`RExpr::Call` carries `CallSpan`; Java rule probed live: name + all arg spans, no `]`). Scores unchanged (text still wrong): lsp references 744/794, rename 759/794, execute 180/186.
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4m-6r2 (keep wrong-arity `pred this/add` as a bad candidate in `func_cands`), then 6r3 (ExprBadCall text).
+
+## 2026-12-02 G5.4m-6r2/6r3 — ExprBadCall text for all same-name functions (alloy-core sema.rs/jtype.rs)
+sequence#55 text exact: sequence session hover/definition 24/24, references 4/4, rename 4/4.
+Scores (full): references 748/794, rename 763/794, hover 4299/4444, definition 4345/4444, execute 180/186, workspace 199/199. Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
+Next: G5.4g-6b (sibling error publish + sequence diagnostics #73 range), then remaining buckets (hover `module <root>` 82, execute 6).

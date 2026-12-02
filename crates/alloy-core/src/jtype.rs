@@ -244,6 +244,8 @@ struct Typer<'a> {
     busy: Vec<FuncId>,
     /// Span of the call that failed to type-check (read by `check_calls` for the error position).
     fail_span: CallSpan,
+    /// Java `ExprBadCall.make` text of every candidate of the failing call (set with `fail_span`).
+    fail_text: Option<String>,
 }
 
 fn strip_mult(e: &RExpr) -> &RExpr {
@@ -432,6 +434,56 @@ impl Typer<'_> {
         })
     }
 
+    /// Java `ExprChoice.complain` body: `ExprBadCall.make` text of every function the called name denotes, blocks
+    /// separated by a blank line. `None` when an argument form has no ported printer (callers fall back).
+    // Java: ExprBadCall.make, ExprChoice.complain
+    fn bad_call_text(&mut self, sp: &CallSpan, args: &[RExpr]) -> Option<String> {
+        if sp.1.is_empty() {
+            return None;
+        }
+        let mut arg_texts = Vec::new();
+        for a in args {
+            let mut txt = crate::print::expr_text(self.h.model, a)?;
+            // Java: Expr.resolve_as_set casts a small-int value (a number literal) with `cast2sigint`
+            if matches!(a, RExpr::Num(_)) {
+                txt = format!("Int[{txt}]");
+            }
+            let ty = crate::print::type_text(self.h.model, &self.rel(a)?);
+            arg_texts.push((txt, ty));
+        }
+        let mut blocks = Vec::new();
+        for &fid in &sp.1 {
+            let f = &self.h.model.funcs[fid as usize];
+            let (label, is_pred, params) = (f.label.clone(), f.is_pred, f.params.clone());
+            let mut sb = format!("This cannot be a correct call to {} {}", if is_pred { "pred" } else { "fun" }, label);
+            sb.push_str(if params.is_empty() { ".
+It has no parameters,
+" } else { ".
+The parameters are
+" });
+            let old = self.env.len();
+            for (l, b) in &params {
+                let p = self.decl_type(b);
+                self.env.push((*l, p.clone()));
+                let name = self.h.model.locals.get(*l as usize)?.clone();
+                let ty = crate::print::type_text(self.h.model, &p?);
+                sb.push_str(&format!("  {name}: {ty}
+"));
+            }
+            self.env.truncate(old);
+            sb.push_str(if args.is_empty() || params.is_empty() { "so the arguments cannot be empty.
+" } else { "so the arguments cannot be
+" });
+            for (txt, ty) in arg_texts.iter().take(params.len()) {
+                sb.push_str(&format!("  {txt} (type = {ty})
+"));
+            }
+            blocks.push(sb);
+        }
+        Some(blocks.join("
+"))
+    }
+
     /// `CompModule.applicable(f, args)`
     fn applicable(&mut self, fid: FuncId, args: &[RExpr]) -> bool {
         let params = self.h.model.funcs[fid as usize].params.clone();
@@ -462,6 +514,7 @@ impl Typer<'_> {
                 }
                 if !in_choice && !self.applicable(*fid, args) {
                     self.fail_span = sp.clone();
+                    self.fail_text = self.bad_call_text(sp, args);
                     return Err(self.h.model.funcs[*fid as usize].label.clone());
                 }
             }
@@ -472,6 +525,7 @@ impl Typer<'_> {
                 if cands.len() > 1 {
                     let mut keep = Vec::new();
                     let mut bad = None;
+                    let mut bad_args: Option<(CallSpan, Vec<RExpr>)> = None;
                     for c in cands.drain(..) {
                         let inner = match &c {
                             RExpr::Choice(v) if v.len() == 1 => &v[0],
@@ -483,6 +537,7 @@ impl Typer<'_> {
                                 let ok = self.applicable(fid, &args);
                                 if !ok {
                                     self.fail_span = sp.clone();
+                                    bad_args = Some((sp.clone(), args.clone()));
                                     bad = Some(self.h.model.funcs[fid as usize].label.clone());
                                 }
                                 ok
@@ -494,6 +549,9 @@ impl Typer<'_> {
                         }
                     }
                     if keep.is_empty() {
+                        if let Some((sp, args)) = bad_args {
+                            self.fail_text = self.bad_call_text(&sp, &args);
+                        }
                         return Err(bad.unwrap_or_default());
                     }
                     if keep.len() == 1 {
@@ -557,12 +615,12 @@ impl Typer<'_> {
 /// Return type of every function, typed like `returnDecl.type()` (`None` for predicates and untypable returns).
 /// Java: `Func.call().type()`, which `A4SolutionWriter.writeInstance` tests with `hasTuple()`.
 pub fn func_return_types(model: &Model) -> Vec<Option<JType>> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     (0..model.funcs.len()).map(|f| t.ret(f as FuncId)).collect()
 }
 
 pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(), AlloyError> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     for (pos, cands) in &model.set_operand_names {
         // (penalized, is a field, Java's reason line)
         let mut matches: Vec<(bool, bool, String)> = Vec::new();
@@ -642,15 +700,16 @@ pub fn check_calls(model: &mut Model) -> Result<(), AlloyError> {
     let mut decls = field_decls.clone();
     let result = {
         let m: &Model = model;
-        let mut t = Typer { h: Hier { model: m }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
-        let fail = |name: String, sp: CallSpan| {
+        let mut t = Typer { h: Hier { model: m }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+        let fail = |name: String, sp: CallSpan, text: Option<String>| {
             let mut err = AlloyError::new(
                 ErrorKind::Type,
                 sp.0.as_ref().map(|s| s.0.clone()),
                 format!(
                     "Name cannot be resolved; possible incorrect function/predicate call; perhaps you used ( ) when you should have used [ ]
 
-This cannot be a correct call to {name}."
+{}",
+                    text.unwrap_or_else(|| format!("This cannot be a correct call to {name}."))
                 ),
             );
             if let Some(s) = &sp.0 {
@@ -665,16 +724,16 @@ This cannot be a correct call to {name}."
                     let ty = t.decl_type(b);
                     t.env.push((*l, ty));
                 }
-                t.walk(body, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span)))?;
+                t.walk(body, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
             }
             t.env.clear();
             for e in facts.iter_mut().chain(asserts.iter_mut()).chain(sfacts.iter_mut()).chain(cmds.iter_mut()) {
-                t.walk(e, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span)))?;
+                t.walk(e, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
             }
             for (fi, d) in decls.iter_mut().enumerate() {
                 t.env.clear();
                 t.env.push((m.fields[fi].this_local, Some(t.h.sig_type(m.fields[fi].owner))));
-                t.walk(d, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span)))?;
+                t.walk(d, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
             }
             Ok(())
         })()
@@ -806,7 +865,7 @@ impl Hier<'_> {
 /// sig's own type. `None` when the model does not know the field.
 // Java: Sig.explain (realFields loop)
 pub fn field_join_text(model: &Model, sig: SigId, field: FieldId) -> Option<String> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     let ft = t.field(field)?;
     let h = Hier { model };
     let joined = h.join(&h.make(sig), &ft);
@@ -823,7 +882,7 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
         return None;
     }
     let h = Hier { model };
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     let mut out = String::from(if func.is_pred { "pred " } else { "fun " });
     out.push_str(func.label.strip_prefix("this/").unwrap_or(&func.label));
     if !func.params.is_empty() {
@@ -853,7 +912,7 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
 // Java: Field.explain
 pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
     let fd = model.fields.get(fid as usize)?;
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     let ft = t.field(fid)?;
     let h = Hier { model };
     let mut out = String::new();
@@ -873,7 +932,7 @@ pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
 pub fn local_explain_text(model: &Model, name_span: Span) -> Option<String> {
     let pos = model.local_decls.iter().position(|d| d.name_span == name_span)?;
     let d = &model.local_decls[pos];
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default() };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
     // Java: an appended sig fact is `all this: Sig | ...`, so a let bound inside it (`let ck = room.currentKey`)
     // may start from `this`; bind each appended fact's `this` to its sig before typing the bounds.
     for (sid, body) in &model.sig_facts {

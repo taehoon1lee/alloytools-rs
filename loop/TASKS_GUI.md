@@ -288,7 +288,9 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
     - [x] G5.4m-6p (2026-12-02, probe, no code) Java text of the printed pieces: rules written to NOTES LSP 'G5.4m-6p printing rules'
           (correction: `this/inds[s]` is an ExprCall (`fun inds`), not a join; `Int[1]` is CAST2SIGINT; `{Int}` / `{this/SeqIdx}` = Type.toString).
     - [x] G5.4m-6q (2026-12-02) DONE: `alloy-core/src/print.rs` `expr_text` (None for unported forms) + `type_text`; 6 unit tests (ExprCall args, CAST2SIGINT `Int[1]`, JOIN, arrows, None, `{this/SeqIdx}`). No LSP change, no score change.
-    - [ ] G5.4m-6r ExprBadCall text (`ExprBadCall.java:98-132`: header `pred|fun <label>.`, `The parameters are` lines, `so the
+    - [ ] G5.4m-6r split 2026-12-02 (NOTES LSP 'G5.4m-6r scoping'): 6r1 = error span on the call (jtype.rs fail / sema.rs
+          RExpr lowering), 6r2 = wrong-arity same-name functions kept as bad Choice candidates (sema.rs func_cands), 6r3 = ExprBadCall text
+          (print.rs) + ExprChoice joining. Score only moves at 6r3. Original spec: ExprBadCall text (`ExprBadCall.java:98-132`: header `pred|fun <label>.`, `The parameters are` lines, `so the
           arguments cannot be` lines `  <expr> (type = <type>)`, `cannot be empty` variant) + keep wrong-arity same-name
           functions as bad candidates in `sema.rs` `func_cands` (typed EMPTY) + merged span in `jtype.rs` `check_calls`.
           Score target: sequence#55 diagnostics exact; then G5.4g-6b.

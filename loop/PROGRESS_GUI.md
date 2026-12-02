@@ -1322,3 +1322,8 @@ Next: G5.4m-6q (alloy-core print.rs + unit tests), then G5.4m-6r (wire-up, ExprB
 Scores unchanged: lsp full references 744/794, rename 759/794, execute 180/186 (no LSP code touched).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (6 new print tests).
 Next: G5.4m-6r (ExprBadCall text, wrong-arity candidates, merged error span), then G5.4g-6b.
+
+## 2026-12-02 G5.4m-6r — split again, no code (no commit of code)
+No code changed, so no full run. Measured `--filter sequence` only: 8/82 ok; sequence#55 still publishes 0:0-0:6 (Java 124:17 text missing).
+Found: RExpr has no span; check_calls fail has pos None; func_cands drops the wrong-arity `pred this/add`.
+Next: G5.4m-6r1 (span on the failing call), then 6r2 (keep bad candidates), then 6r3 (ExprBadCall text, the score step). NOTES LSP 'G5.4m-6r scoping'.

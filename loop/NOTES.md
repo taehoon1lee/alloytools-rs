@@ -1580,3 +1580,27 @@ Next: G5.4m-6q (print.rs + unit tests on: ExprCall with args, ExprBinary JOIN, C
   builtins, `Seq`, `Neg`, `IntCast` return None (callers must fall back, never guess).
 - Type fold (abstract-parent folding in `Type.fold`) and the PrimitiveBoolean flag are not ported.
 - Next: G5.4m-6r (ExprBadCall text + wrong-arity candidates in `sema.rs` func_cands + merged span in `jtype.rs` check_calls).
+
+## LSP G5.4m-6r scoping (2026-12-02, no code; split into 6r1..6r3)
+- Measured: `check_lsp.py --id models/utilities/types/sequence --cat references` step 55: Java publishes ONE diagnostic
+  at 124:17-124:29 with the full multi-choice text (`pred this/add` block, then `fun integer/add` block; golden text in
+  harness/golden_lsp/models__utilities__types__sequence.json, do not copy it into Rust). Rust publishes
+  0:0-0:6 with only `This cannot be a correct call to integer/add.`. The same wrong publish breaks hover 24,
+  definition 24, rename 4, references 4, diagnostics 4, commands 3 of this one session.
+- Blockers found in code:
+  1. `RExpr` (sema.rs:131) has no span. `Typer::walk` (jtype.rs:455) returns `Err(String)`, and `check_calls` `fail`
+     (jtype.rs:~640) builds `AlloyError::new(ErrorKind::Type, None, ..)`. The AST `Expr.span` (syntax.rs:373) exists but
+     is lost when `sema.rs` lowers a Name/box join to RExpr.
+  2. `func_cands` (sema.rs:1645) drops `Sym::Func` whose `nparams != nargs`, so `pred this/add` (3 params) never
+     becomes a Choice candidate; the Choice keeps only `fun integer/add`, which is then reported alone.
+  3. Java's per-choice text needs `print.rs` `expr_text` on the RESOLVED args (`this/inds[s]` = ExprCall after the box-join
+     rewrite) and `type_text` on their types; `Int[1]` is CAST2SIGINT. Those printers exist (G5.4m-6q).
+- Split (each step must be scored or at least keep gates green):
+  - G5.4m-6r1: span plumbing. Give the error path a position: the Choice/Call that fails carries the AST span of the
+    call (or merged choice spans, Java `ExprChoice.complain`). Alone it changes only the range (no score: message still
+    wrong), so it is an enabling step; check `check.py --gate` (CLI error text/position must not change).
+  - G5.4m-6r2: keep wrong-arity same-name functions as bad candidates in `func_cands` (Java populate keeps the bare
+    variant always); typed EMPTY in `Typer::walk` Choice handling; CLI output must stay identical (run check.py --gate).
+  - G5.4m-6r3: ExprBadCall text per bad choice (print.rs) joined like `ExprChoice.complain`; this is the step that can
+    flip sequence#55 and the ~50 dependent steps. Verify with `--filter sequence` and then full `--gate`.
+- Do not special-case `sequence`, `add`, or `integer`: the text must come from the resolved tree.

@@ -1338,10 +1338,8 @@ This name is ambiguous due to multiple matches:
         visited.push(t);
         let sc = &self.scopes[t];
         if !sc.private.get(name).copied().unwrap_or(false) {
-            let mut found: Vec<Sym> = sc.names.get(name).cloned().unwrap_or_default();
-            if let Some(s) = sc.params.get(name) {
-                found.push(s.clone());
-            }
+            // Java `getRawNQS`: only sigs/funcs of an opened module are public; its parameters are not.
+            let found: Vec<Sym> = sc.names.get(name).cloned().unwrap_or_default();
             for f in found {
                 if !out
                     .iter()

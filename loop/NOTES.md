@@ -711,3 +711,19 @@ eference\...\cacheMemory.als`; 105 hover steps).
   rootUri of the real folder is needed for sibling lookups (a tmp copy loses them).
 - Also seen: Rust does not report Java's `+ can be used only between 2 expressions of the same arity` for
   `s + shift.s` where `shift` is a set (tmp/probe_let.als `fun k`): a typecheck gap in alloy-core sema (not ported yet).
+
+## LSP G5.4m-5c (2026-12-02, lead after the PARAMS fix)
+- Java loads `util/integer` TWICE for `seqrel` in a folder with `integer.als`: the implicit open (embedded resource;
+  `Alloy.cup` adds it unless the file ends with util/integer.als) and the explicit `open util/integer` whose default
+  alias is `open$2` (CompModule.addOpen: the '/' stops the default-alias loop). The explicit one resolves to the
+  sibling file (CompUtil.computeModulePath). Rust does the same (loader.rs `plan`/`aliases`, verified by the tmp copies).
+  The sibling `types/integer.als` itself gets an embedded implicit child too.
+- Consequence: `add`, `prev`, ... exist twice in the root's view. Java's `add` in `let shift = ...` (96) is an ExprChoice
+  over two instances whose types differ -> "This expression failed to be typechecked line 96, column 7" (let var pos).
+  The embedded-only copy has one instance and solves. Rust instead reports `integer/prev` ambiguity at integer.als 97:44
+  (sema.rs `name()` ShadowedUse for the sibling's own `max` body), which Java never shows for this model.
+- Next (m-5c): make the root's `add` choice across two instances of the same module (same name, different path)
+  typecheck to EMPTY like Java, and check that the ShadowedUse for non-root bodies is not reported first
+  (Java resolveAll checks the root module's bodies; restricting to `pos.file == root` alone was not enough, see m-5 lead).
+- Scratch repro: copy `reference/models/utilities/types/{seqrel,integer}.als` to `tmp/x/`, run
+  `target/release/alloy-rs.exe exec --json --file tmp/x/seqrel.als`; Java: `AlloyOracle --file tmp/x/seqrel.als --no-instance`.

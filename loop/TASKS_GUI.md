@@ -236,7 +236,7 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
         these two sessions: references/rename parse EVERY sibling in the folder, so all 12 `models/utilities/types/*`
         sessions fail their references/rename steps while integer.als (and seqrel/sequence, m-5/m-6) is wrong:
         that is most of the remaining references (89) and rename (54) failures.
-  - [ ] G5.4m-5 (2026-12-02 probes, no code: NOTES LSP 'G5.4m-5 lead'; the error depends on the sibling files of the folder, Java resolves util/integer through them) `seqrel` 96:7 "This expression failed to be typechecked line 96, column 7 (96,11), filename=..." (LSP 95:6).
+  - [x] G5.4m-5 (2026-12-02) PARTLY DONE: opened-module PARAMS are no longer public names (Java `getRawNQS` exports only sigs/funcs; `sema.rs` `collect_public`). A sibling `util/ordering` made `elem` ambiguous (seqrel 26:37); fixed, Rust now solves the folder copy like Java. Left (m-5c): seqrel 96:7 is Java's EMPTY-let error from two `util/integer` instances (see NOTES 'G5.4m-5c'); Rust reports the integer `prev` ambiguity first. Original spec (2026-12-02 probes, no code: NOTES LSP 'G5.4m-5 lead'; the error depends on the sibling files of the folder, Java resolves util/integer through them) `seqrel` 96:7 "This expression failed to be typechecked line 96, column 7 (96,11), filename=..." (LSP 95:6).
   - [ ] G5.4m-6 `sequence` 125:18 "Name cannot be resolved; possible incorrect function/predicate call; perhaps you
         used ( ) when you should have used [ ]..." (LSP 124:17).
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),

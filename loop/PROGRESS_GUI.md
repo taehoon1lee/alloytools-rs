@@ -624,3 +624,9 @@ Next: G5.4m-5 `seqrel` 96:7 typecheck message (LSP 95:6), then m-6 `sequence` 12
 Scores unchanged: quick hover 407/408, definition 407/408, references 77/80, rename 78/80, diagnostics 182/185.
 Found: Rust's seqrel ambiguity is a sibling-file (integer.als) error published under seqrel; Java's real error is a `let` EMPTY-type error that only appears in the real folder (the tmp copy has no error), so sibling lookup is the first suspect.
 Next: G5.4m-5b compare `alloy_core::loader` module lookup with Java `CompUtil` for `util/integer` from a folder with sibling files; then the let EMPTY error.
+
+## 2026-12-02 G5.4m-5 — opened-module params are not public names (alloy-core sema.rs collect_public)
+Java `getRawNQS` exports only sigs/funcs of an opened module; Rust also exported its PARAMs, so a sibling `util/ordering[SeqIdx]` made `elem` ambiguous in seqrel. Fixed: the folder copy with ordering.als now solves like Java.
+Scores full (lsp_best.json updated): hover 4275/4444, definition 4298/4444, references 709/794, rename 759/794, diagnostics 1918/1933, execute 168/186; quick unchanged except diagnostics 182/185.
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
+Next: G5.4m-5c (NOTES 'G5.4m-5c'): seqrel 96:7 is Java's EMPTY-let error from two util/integer instances; Rust reports integer prev ambiguity first.

@@ -217,3 +217,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `CompModule.resolveFuncBody` (bodies grouped by name, first occurrence) + `ExprChoice` ambiguity error with `Pos` | `alloy-core/src/sema.rs` `check_identical_overloads` (`name_rank`, first use in that order wins) |
 | `CompModule.populate` / `ExprChoice` candidates of a bare name (own module first, then opened copies) | `sema.rs` `name()` pushes `ShadowedUse { group, pos, owner: cur_func }` |
 
+
+## LSP: opened-module params (G5.4m-5)
+| Java | Rust |
+|---|---|
+| `CompModule.getRawNQS` (sigs/funcs only, no PARAMs) | `alloy-core/src/sema.rs` `collect_public` |

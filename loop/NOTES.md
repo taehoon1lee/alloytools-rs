@@ -576,3 +576,5 @@ eference\...\cacheMemory.als`; 105 hover steps).
   and the mask fails. Matching needs Kodkod's un-folded CNF size (a port of its translation without circuit constant folding), not a
   placeholder count: a made-up number would be cheating. Next step only if the translation port is wanted; otherwise leave the 6 steps failing.
 
+
+- Viz perf 2026-12-02 (G5.5d reached): perf 833-837/849, rust 976 ms vs java 1127 ms; stages rust/java model 712/745, graph 126/92, layout 109/222, draw 25/65. Remaining ~12-16 perf fails are tiny cases (1-4 ms) where model (xml parse) is ~2x java and graph ~2-3x; run-to-run noise moves the count by +-4.

@@ -309,4 +309,4 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       `stable_ringlead#0@0/default` 2.4 vs 0.75): XML parsing (`xml.rs`, `instance_reader.rs`), instance/model
       building, theme loading for `.thm` cases. With `--repeat 200` the model stage is close to Java on small cases,
       so look at the big ones first.
-- [ ] G5.5d perf >= 807/849 (95%) on a full `check_viz.py --perf` run.
+- [x] G5.5d perf >= 807/849 (95%) on a full `check_viz.py --perf` run. (2026-12-02: 837/849 and 833/849 in two full runs; rust 976 ms vs java 1127 ms.)

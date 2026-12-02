@@ -551,3 +551,8 @@ Analysed `extra/book/appendixA/tree#36`: Java's non-trivial Kodkod CNF prints `N
 Score unchanged: execute quick 16/18 (lsp_best.json untouched); no code changed, so no gate rerun needed for this iteration.
 Next: G5.4i publish leftovers (boolean#78 library uri, p300-hotel#78) or the warnings bundle (lists#78); NOTES LSP G5.4i-2.
 
+
+GOAL REACHED
+## 2026-12-02 G5.5d — viz perf goal check (no code change)
+Two full `--perf` runs: perf 837/849 and 833/849  time: rust 976-979 ms vs java 1127 ms (-13%); stages rust/java: model 712/745, graph 126/92, layout 109/222, draw 25/65. viz gate exit 0 (849/849 x4).
+Remaining fails are 0.5-2 ms cases dominated by model stage (xml parse) and graph; optional polish only.

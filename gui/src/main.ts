@@ -4,6 +4,21 @@ import { EditorSelection, type Text } from "@codemirror/state";
 import { alloyLanguage } from "./alloyLanguage";
 import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto, type VizDto } from "./backend";
 import { drawToSvg } from "./drawSvg";
+import {
+  applyEdits,
+  editSpans,
+  LspClient,
+  lspExtensions,
+  offsetIn,
+  samePath,
+  showDiagnostics,
+  SYMBOL_KIND,
+  toOffset,
+  toPosition,
+  uriToPath,
+  type LspLocation,
+  type LspSymbol,
+} from "./lsp";
 import { GRAPH_FONT, measureTextMetrics } from "./metrics";
 import { stateLabel, stateText, timing, verdict } from "./present";
 import "./style.css";
@@ -17,6 +32,7 @@ const fileLabel = $<HTMLSpanElement>("file");
 const commandList = $<HTMLUListElement>("commands");
 const resultBox = $<HTMLDivElement>("result");
 const statusBar = $<HTMLDivElement>("status");
+const outlineList = $<HTMLUListElement>("outline");
 
 let path: string | null = null;
 let dirty = false;
@@ -26,12 +42,24 @@ let analyzeTimer: number | undefined;
 let analyzeSeq = 0; // results of an older analysis must not overwrite a newer one
 let fileGen = 0; // bumped when another file is opened: late results of the previous file are dropped
 
+// Editor features (diagnostics, hover, definition, outline, rename) come from the language server (src/lsp.ts).
+let lspMessages = 0; // window/showMessage notifications so far
+const lsp = new LspClient(() => backend, {
+  diagnostics: (d) => showDiagnostics(editor, d),
+  message: (t, warning) => {
+    lspMessages++;
+    setStatus(t, warning);
+  },
+});
+let lspSent: string | null = null; // the text the server has (didOpen/didChange)
+
 const editor = new EditorView({
   parent: $<HTMLDivElement>("editor"),
   doc: "",
   extensions: [
     basicSetup,
     alloyLanguage,
+    lspExtensions({ client: lsp, goTo: (loc) => void goTo(loc), rename: (view, pos) => startRename(view, pos) }),
     EditorView.updateListener.of((u) => {
       if (u.docChanged) {
         setDirty(true);
@@ -126,7 +154,143 @@ async function analyzeNow(source = text()): Promise<boolean> {
   renderCommands();
   if (analysis.error) setStatus(errorText(analysis.error), true);
   else setStatus(`${analysis.commands.length} command(s)`);
+  void lspRefresh(source);
   return true;
+}
+
+/** Sends `source` to the language server and asks for the outline; the parse that answers also reports problems. */
+async function lspRefresh(source: string): Promise<void> {
+  if (path === null || lsp.documentUri === null) return;
+  const gen = fileGen;
+  if (source !== lspSent) {
+    lspSent = source;
+    await lsp.change(source);
+  }
+  const r = await lsp.symbols();
+  if (r === null || gen !== fileGen || text() !== source) return; // superseded
+  // The Java server publishes errors when a parse fails and clears them only after a *syntax* error; a model
+  // that parses has no errors, so clear what an earlier parse reported.
+  if (r.ok && !r.diagnosed) showDiagnostics(editor, []);
+  renderOutline(r.ok ? r.symbols : null);
+}
+
+function renderOutline(symbols: LspSymbol[] | null) {
+  outlineList.replaceChildren();
+  if (symbols === null) return;
+  for (const s of symbols) {
+    const li = document.createElement("li");
+    const kind = document.createElement("span");
+    kind.className = "sym-kind";
+    kind.textContent = SYMBOL_KIND[s.kind] ?? "?";
+    const name = document.createElement("button");
+    name.className = "sym-name";
+    name.textContent = s.containerName ? `${s.containerName}.${s.name}` : s.name;
+    name.title = "Go to declaration";
+    name.addEventListener("click", () => void goTo(s.location));
+    li.append(kind, name);
+    outlineList.append(li);
+  }
+}
+
+function selectRange(loc: LspLocation) {
+  const doc = editor.state.doc;
+  const from = toOffset(doc, loc.range.start);
+  editor.dispatch({ selection: EditorSelection.single(from, Math.max(from, toOffset(doc, loc.range.end))), scrollIntoView: true });
+  editor.focus();
+}
+
+/** Go to a definition: select it in this file, or open the file that declares it (e.g. a util/ library module). */
+async function goTo(loc: LspLocation) {
+  const target = uriToPath(loc.uri);
+  if (target === null) return;
+  if (path !== null && samePath(target, path)) {
+    selectRange(loc);
+    return;
+  }
+  if (!(await confirmDiscard())) return;
+  try {
+    await openPath(target);
+    selectRange(loc);
+  } catch (e) {
+    setStatus(describe(e), true);
+  }
+}
+
+/** F2: an inline box asks for the new name at the symbol under the cursor. */
+function startRename(view: EditorView, pos: number) {
+  if (path === null) return;
+  document.querySelector(".rename-input")?.remove();
+  const word = view.state.wordAt(pos);
+  const input = document.createElement("input");
+  input.className = "rename-input";
+  input.value = word ? view.state.sliceDoc(word.from, word.to) : "";
+  const at = view.coordsAtPos(pos);
+  input.style.left = `${at ? at.left : 40}px`;
+  input.style.top = `${at ? at.bottom + 2 : 40}px`;
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    input.remove();
+    view.focus();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const name = input.value.trim();
+      close();
+      if (name) void renameAt(pos, name);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  });
+  input.addEventListener("blur", close);
+  document.body.append(input);
+  input.select();
+  input.focus();
+}
+
+async function renameAt(pos: number, newName: string) {
+  if (path === null) return;
+  const source = text();
+  if (source !== lspSent) {
+    lspSent = source;
+    await lsp.change(source);
+  }
+  const shown = lspMessages;
+  const changes = await lsp.rename(toPosition(editor.state.doc, pos), newName);
+  if (!changes || Object.keys(changes).length === 0) {
+    if (lspMessages === shown) setStatus("nothing to rename here"); // else the server said why
+    return;
+  }
+  if (text() !== source) {
+    setStatus("the text changed while renaming; try again", true);
+    return;
+  }
+  const here = path;
+  let edits = 0;
+  const others: [string, typeof changes[string]][] = [];
+  for (const [uri, list] of Object.entries(changes)) {
+    const p = uriToPath(uri);
+    if (p === null) continue;
+    if (samePath(p, here)) {
+      const doc = editor.state.doc;
+      const spans = editSpans(list, (x) => toOffset(doc, x));
+      editor.dispatch({ changes: spans }); // positions refer to `doc`; the cursor is mapped through them
+      edits += spans.length;
+    } else {
+      others.push([p, list]);
+    }
+  }
+  if (others.length > 0 && (await backend.confirm(`Renaming also changes ${others.length} other file(s) in this folder. Apply?`))) {
+    for (const [p, list] of others) {
+      const t = await backend.readText(p);
+      await backend.writeText(p, applyEdits(t, list, (x) => offsetIn(t, x)));
+      edits += list.length;
+    }
+  }
+  setStatus(`renamed to ${newName} (${edits} edit(s))`);
 }
 
 function scheduleAnalyze() {
@@ -344,14 +508,22 @@ async function openPath(p: string) {
   editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: content } });
   setDirty(false);
   resultBox.replaceChildren();
+  outlineList.replaceChildren();
+  showDiagnostics(editor, []);
   window.clearTimeout(analyzeTimer);
+  lspSent = content;
+  await lsp.open(p, content);
   await analyzeNow();
 }
 
 async function saveTo(p: string) {
   const doc: Text = editor.state.doc; // CodeMirror documents are immutable: identity = unchanged
   await backend.writeText(p, doc.toString());
-  if (path !== p) fileGen++;
+  if (path !== p) {
+    fileGen++;
+    lspSent = doc.toString();
+    await lsp.open(p, lspSent); // Save as: the server knows the document under its new name
+  }
   path = p;
   setDirty(editor.state.doc !== doc); // stay dirty if the user typed while the file was written
   await analyzeNow();
@@ -388,6 +560,8 @@ async function smoke(model: string) {
     await openPath(model);
     report.commands = analysis.commands.length;
     report.analysis_error = analysis.error?.msg ?? null;
+    const symbols = await lsp.symbols(); // the language server on the same text (crates/alloy-lsp)
+    report.lsp_symbols = symbols?.ok ? symbols.symbols.length : null;
     const first = analysis.commands[0];
     const r = first ? await executeCommand(first.index, first.label) : null;
     report.label = r?.command?.label ?? null;
@@ -410,6 +584,7 @@ async function start() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has("mock")) {
     const { createMockBackend } = await import("./testing/mockBackend");
     backend = createMockBackend((window as unknown as { __alloyMockScript?: object }).__alloyMockScript ?? {});
+    (window as unknown as { __alloyEditor: EditorView }).__alloyEditor = editor; // tests place the cursor / mouse
   }
   // Java SimpleGUI asks before quitting with modified text.
   await backend.onCloseRequested(confirmDiscard);

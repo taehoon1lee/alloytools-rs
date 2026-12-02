@@ -37,6 +37,7 @@ name = "alloy-gui"
 version = "0.1.0"
 dependencies = [
  "alloytools-rs-core",
+ "alloytools-rs-lsp",
  "alloytools-rs-translate",
  "alloytools-rs-viz",
  "serde",
@@ -56,6 +57,14 @@ dependencies = [
 [[package]]
 name = "alloytools-rs-core"
 version = "0.0.2"
+
+[[package]]
+name = "alloytools-rs-lsp"
+version = "0.0.2"
+dependencies = [
+ "alloytools-rs-core",
+ "serde_json",
+]
 
 [[package]]
 name = "alloytools-rs-pardinus"

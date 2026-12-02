@@ -140,7 +140,7 @@ impl<'a, M: TextMetrics> StaticGraphMaker<'a, M> {
             if x.is_empty() || (view.hide_skolem && set.is_skolem) {
                 continue;
             }
-            let show_label = view.show_as_label_map.get(Some(&AlloyElement::Set(set.clone()))).copied();
+            let show_label = view.show_as_label_map.get_set(set).copied();
             if (show_label.is_none() && show_label_by_default) || show_label == Some(true) {
                 if !sets_label.is_empty() {
                     sets_label.push_str(", ");
@@ -172,7 +172,7 @@ impl<'a, M: TextMetrics> StaticGraphMaker<'a, M> {
             if x.is_empty() {
                 continue;
             }
-            let show_as_attr = view.show_as_attr_map.get(Some(&AlloyElement::Set(set.clone()))).copied();
+            let show_as_attr = view.show_as_attr_map.get_set(set).copied();
             if (show_as_attr.is_none() && show_in_attr_by_default) || show_as_attr == Some(true) {
                 if !attr.is_empty() {
                     attr.push_str(", ");

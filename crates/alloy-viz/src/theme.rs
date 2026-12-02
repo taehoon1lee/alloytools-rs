@@ -80,22 +80,37 @@ pub struct VizTheme {
 
 /// Java `VizState.MMap<T>`: a map from elements (and the null key, the default for everything) to a
 /// value, where a missing or `null` entry means "inherit". Only lookups are done, never iteration.
+/// One map per element kind (an `AlloyElement` key equals another only within its kind), so lookups
+/// borrow the element instead of building an owned key.
 // Java: VizState.MMap
 #[derive(Clone, Debug)]
 pub struct MMap<T> {
-    map: HashMap<Option<AlloyElement>, T>,
+    null: Option<T>,
+    types: HashMap<AlloyType, T>,
+    sets: HashMap<AlloySet, T>,
+    rels: HashMap<AlloyRelation, T>,
 }
 
 impl<T> MMap<T> {
     // Java: new MMap() (the map starts empty)
     fn new() -> Self {
-        MMap { map: HashMap::new() }
+        MMap { null: None, types: HashMap::new(), sets: HashMap::new(), rels: HashMap::new() }
     }
 
     /// Java `MMap.get(obj)`: the value stored for exactly `obj` (`None` = Java `null`).
     // Java: VizState.MMap.get
     pub fn get(&self, obj: Option<&AlloyElement>) -> Option<&T> {
-        self.map.get(&obj.cloned())
+        match obj {
+            None => self.null.as_ref(),
+            Some(AlloyElement::Type(t)) => self.types.get(t),
+            Some(AlloyElement::Set(s)) => self.sets.get(s),
+            Some(AlloyElement::Relation(r)) => self.rels.get(r),
+        }
+    }
+
+    /// `get(Some(&AlloyElement::Set(set)))` without building the element.
+    pub fn get_set(&self, set: &AlloySet) -> Option<&T> {
+        self.sets.get(set)
     }
 
     /// Java `MMap.put(obj, value)`: `None` stores Java `null` ("inherit"), `put(null, null)` is a no-op.
@@ -103,11 +118,24 @@ impl<T> MMap<T> {
     pub fn put(&mut self, obj: Option<AlloyElement>, value: Option<T>) {
         match (obj, value) {
             (None, None) => {}
-            (key, Some(v)) => {
-                self.map.insert(key, v);
+            (None, Some(v)) => self.null = Some(v),
+            (Some(AlloyElement::Type(t)), Some(v)) => {
+                self.types.insert(t, v);
             }
-            (key, None) => {
-                self.map.remove(&key);
+            (Some(AlloyElement::Set(s)), Some(v)) => {
+                self.sets.insert(s, v);
+            }
+            (Some(AlloyElement::Relation(r)), Some(v)) => {
+                self.rels.insert(r, v);
+            }
+            (Some(AlloyElement::Type(t)), None) => {
+                self.types.remove(&t);
+            }
+            (Some(AlloyElement::Set(s)), None) => {
+                self.sets.remove(&s);
+            }
+            (Some(AlloyElement::Relation(r)), None) => {
+                self.rels.remove(&r);
             }
         }
     }
@@ -117,24 +145,39 @@ impl<T> MMap<T> {
     /// the null key is absent; here that case returns `None` instead.
     // Java: VizState.MMap.resolve
     pub fn resolve(&self, obj: &AlloyElement, model: &AlloyModel) -> Option<&T> {
-        let mut x: Option<AlloyElement> = Some(obj.clone());
-        loop {
-            if let Some(v) = self.map.get(&x) {
-                return Some(v);
-            }
-            let cur = x.as_ref()?;
-            x = parent(cur, model);
+        match obj {
+            AlloyElement::Type(t) => self.resolve_type(t, model),
+            AlloyElement::Set(s) => self.resolve_set(s, model),
+            AlloyElement::Relation(r) => self.resolve_rel(r),
         }
     }
-}
 
-/// Java `VizState.parent`: a set's type, a type's super type, nothing for relations.
-// Java: VizState.parent
-fn parent(x: &AlloyElement, model: &AlloyModel) -> Option<AlloyElement> {
-    match x {
-        AlloyElement::Set(s) => Some(AlloyElement::Type(s.ty().clone())),
-        AlloyElement::Type(t) => model.get_super_type(t).map(AlloyElement::Type),
-        AlloyElement::Relation(_) => None,
+    /// `resolve` of a set: the set, then its type's chain (Java `VizState.parent`: a set's parent is its type).
+    pub fn resolve_set(&self, s: &AlloySet, model: &AlloyModel) -> Option<&T> {
+        match self.sets.get(s) {
+            Some(v) => Some(v),
+            None => self.resolve_type(s.ty(), model),
+        }
+    }
+
+    /// `resolve` of a type: the type, its super types up to univ, then the null key.
+    pub fn resolve_type(&self, t: &AlloyType, model: &AlloyModel) -> Option<&T> {
+        if let Some(v) = self.types.get(t) {
+            return Some(v);
+        }
+        let mut cur = model.get_super_type(t);
+        while let Some(c) = cur {
+            if let Some(v) = self.types.get(&c) {
+                return Some(v);
+            }
+            cur = model.get_super_type(&c);
+        }
+        self.null.as_ref()
+    }
+
+    /// `resolve` of a relation: the relation, then the null key (relations have no parent).
+    pub fn resolve_rel(&self, r: &AlloyRelation) -> Option<&T> {
+        self.rels.get(r).or(self.null.as_ref())
     }
 }
 
@@ -319,14 +362,14 @@ impl VizTheme {
     // Java: VizState.nodeColor
     pub fn node_color_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotColor {
         for s in inst.atom2sets(atom) {
-            if let Some(v) = self.node_color_map.get(Some(&AlloyElement::Set(s.clone()))) {
+            if let Some(v) = self.node_color_map.get_set(s) {
                 if !(self.hide_skolem && s.is_skolem) {
                     return *v;
                 }
             }
         }
         // The null key is always set by `reset`, so the fallback is never used.
-        self.node_color_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotColor::White)
+        self.node_color_map.resolve_type(atom.ty(), &self.current).copied().unwrap_or(DotColor::White)
     }
 
     /// Java `VizState.applyDefaultVar()`: a var type or var set is dashed unless its style is set
@@ -368,26 +411,26 @@ impl VizTheme {
     // Java: VizState.nodeStyle
     pub fn node_style_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotStyle {
         for s in inst.atom2sets(atom) {
-            if let Some(v) = self.node_style_map.get(Some(&AlloyElement::Set(s.clone()))) {
+            if let Some(v) = self.node_style_map.get_set(s) {
                 if !(self.hide_skolem && s.is_skolem) {
                     return *v;
                 }
             }
         }
-        self.node_style_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotStyle::Solid)
+        self.node_style_map.resolve_type(atom.ty(), &self.current).copied().unwrap_or(DotStyle::Solid)
     }
 
     /// Java `VizState.shape(AlloyAtom, AlloyInstance)`; same walk as `node_color_for`.
     // Java: VizState.shape
     pub fn shape_for(&self, atom: &AlloyAtom, inst: &AlloyInstance) -> DotShape {
         for s in inst.atom2sets(atom) {
-            if let Some(v) = self.shape_map.get(Some(&AlloyElement::Set(s.clone()))) {
+            if let Some(v) = self.shape_map.get_set(s) {
                 if !(self.hide_skolem && s.is_skolem) {
                     return *v;
                 }
             }
         }
-        self.shape_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(DotShape::Ellipse)
+        self.shape_map.resolve_type(atom.ty(), &self.current).copied().unwrap_or(DotShape::Ellipse)
     }
 
     /// Java `VizState.nodeVisible(AlloyAtom, AlloyInstance)`: an atom in one or more (non-skolem-hidden)
@@ -398,8 +441,7 @@ impl VizTheme {
         for s in inst.atom2sets(atom) {
             if !(self.hide_skolem && s.is_skolem) {
                 any = true;
-                let set_elem = AlloyElement::Set(s.clone());
-                if self.node_visible_map.resolve(&set_elem, &self.current).copied().unwrap_or(true) {
+                if self.node_visible_map.resolve_set(s, &self.current).copied().unwrap_or(true) {
                     return true;
                 }
             }
@@ -407,37 +449,37 @@ impl VizTheme {
         if any {
             return false;
         }
-        self.node_visible_map.resolve(&type_key(atom.ty()), &self.current).copied().unwrap_or(true)
+        self.node_visible_map.resolve_type(atom.ty(), &self.current).copied().unwrap_or(true)
     }
 
     // Java: VizState.edgeColor.resolve(rel) (relations have no parent, so the null key applies)
     pub fn edge_color(&self, rel: &AlloyRelation) -> DotColor {
-        self.edge_color_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(DotColor::Magic)
+        self.edge_color_map.resolve_rel(rel).copied().unwrap_or(DotColor::Magic)
     }
 
     // Java: VizState.edgeStyle.resolve(rel)
     pub fn edge_style(&self, rel: &AlloyRelation) -> DotStyle {
-        self.edge_style_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(DotStyle::Solid)
+        self.edge_style_map.resolve_rel(rel).copied().unwrap_or(DotStyle::Solid)
     }
 
     // Java: VizState.edgeVisible.resolve(rel)
     pub fn edge_visible(&self, rel: &AlloyRelation) -> bool {
-        self.edge_visible_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(true)
+        self.edge_visible_map.resolve_rel(rel).copied().unwrap_or(true)
     }
 
     // Java: VizState.layoutBack.resolve(rel)
     pub fn layout_back(&self, rel: &AlloyRelation) -> bool {
-        self.layout_back_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(false)
+        self.layout_back_map.resolve_rel(rel).copied().unwrap_or(false)
     }
 
     // Java: VizState.mergeArrows.resolve(rel)
     pub fn merge_arrows(&self, rel: &AlloyRelation) -> bool {
-        self.merge_arrows_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(true)
+        self.merge_arrows_map.resolve_rel(rel).copied().unwrap_or(true)
     }
 
     // Java: VizState.attribute.resolve(rel)
     pub fn attribute(&self, rel: &AlloyRelation) -> bool {
-        self.attribute_map.resolve(&rel_key(rel), &self.current).copied().unwrap_or(false)
+        self.attribute_map.resolve_rel(rel).copied().unwrap_or(false)
     }
 
     // Java: VizState.weight.get(rel) (`MInt.get`: 0 when absent)

@@ -153,26 +153,20 @@ impl AlloyAtom {
             None => return 1,
             Some(o) => o,
         };
-        let int = AlloyType::int();
-        // Java: seq/Int is treated as Int so that Int and seq/Int atoms interleave by index
-        let at = if self.ty == AlloyType::seq_int() {
-            &int
-        } else {
-            &self.ty
-        };
-        let bt = if other.ty == AlloyType::seq_int() {
-            &int
-        } else {
-            &other.ty
-        };
-        if *at == int && *bt == int {
+        // Java: seq/Int is treated as Int so that Int and seq/Int atoms interleave by index.
+        // AlloyType equality and order depend on the name only, so compare the names (this runs inside
+        // every sorted lookup: no allocation here).
+        let at = if self.ty.name() == "seq/Int" { "Int" } else { self.ty.name() };
+        let bt = if other.ty.name() == "seq/Int" { "Int" } else { other.ty.name() };
+        if at == "Int" && bt == "Int" {
             return match self.index.cmp(&other.index) {
                 Ordering::Less => -1,
                 Ordering::Greater => 1,
                 Ordering::Equal => 0,
             };
         }
-        let result = at.compare_to(bt);
+        // Java: AlloyType.compareTo -> Util.slashComparator on the names
+        let result = crate::util::slash_comparator(Some(at), Some(bt));
         if result != 0 {
             return result;
         }

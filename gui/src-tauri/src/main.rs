@@ -6,19 +6,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backend;
+mod lsp;
 mod viz;
 
 use backend::{Analysis, ErrorDto, RunDto};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{Manager, State};
 
-/// The measured text metric and the last instance XML (what `visualize` works on).
+/// The measured text metric, the last instance XML (what `visualize` works on) and the editor's language server.
 struct AppState {
     metrics: Mutex<viz::WebMetrics>,
     last: Mutex<Option<(u64, String)>>,
     next_id: AtomicU64,
+    lsp: Arc<Mutex<lsp::LspHost>>,
 }
 
 fn internal(msg: impl Into<String>) -> ErrorDto {
@@ -107,6 +109,22 @@ async fn visualize(
     analyzer(move || viz::visualize(&xml, trace_state, &theme, &project, metrics)).await
 }
 
+/// One LSP message to the in-process server (`crates/alloy-lsp`): the response and the notifications it caused.
+#[tauri::command]
+async fn lsp_call(
+    state: State<'_, AppState>,
+    method: String,
+    params: serde_json::Value,
+    request: bool,
+) -> Result<lsp::LspReply, ErrorDto> {
+    let host = state.lsp.clone();
+    analyzer(move || match host.lock() {
+        Ok(mut h) => Ok(h.call(&method, params, request)),
+        Err(_) => Err(internal("language server lock poisoned")),
+    })
+    .await?
+}
+
 #[tauri::command]
 fn smoke_model() -> Option<String> {
     if smoke() {
@@ -127,7 +145,12 @@ fn smoke_report(app: tauri::AppHandle, report: serde_json::Value) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(AppState { metrics: Mutex::new(viz::WebMetrics::fallback()), last: Mutex::new(None), next_id: AtomicU64::new(0) })
+        .manage(AppState {
+            metrics: Mutex::new(viz::WebMetrics::fallback()),
+            last: Mutex::new(None),
+            next_id: AtomicU64::new(0),
+            lsp: Arc::new(Mutex::new(lsp::LspHost::default())),
+        })
         .invoke_handler(tauri::generate_handler![
             ready,
             read_text,
@@ -136,6 +159,7 @@ fn main() {
             execute,
             set_text_metrics,
             visualize,
+            lsp_call,
             smoke_model,
             smoke_report
         ])

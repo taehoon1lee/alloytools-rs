@@ -674,3 +674,8 @@ Next: G5.4m-6a/6b (wrong-arity candidates, ExprBadCall text), then G5.4g-6b.
 Scores unchanged: references 744/794 (sequence#55 still fails on the ExprBadCall text), rename 759, execute 180/186.
 Found: alloy-core has no Expr/Type printer; ExprBadCall text rules recorded in NOTES LSP 'G5.4m-6 iteration 3'.
 Next: G5.4m-6p (probe the Java printing rules), then 6q (printer, unit tests), then 6r (wire-up, scores), then G5.4g-6b.
+
+## 2026-12-02 G5.4m-6p — Java printing rules probed (no code, no score change)
+Scores unchanged (lsp full: references 744/794, rename 759/794, execute 180/186).
+Found: `this/inds[s]` is an ExprCall (`fun inds [s:Seq]`), `Int[1]` is CAST2SIGINT, Type prints `{label}`; full rules in NOTES LSP 'G5.4m-6p printing rules'.
+Next: G5.4m-6q (alloy-core print.rs + unit tests), then G5.4m-6r (wire-up, ExprBadCall text, scores).

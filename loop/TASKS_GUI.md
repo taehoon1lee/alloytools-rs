@@ -285,9 +285,8 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
         candidates in `sema.rs` `func_cands` + ExprChoice typing (EMPTY), error span = merged choice spans; 6b = Java
         ExprBadCall text per bad choice (`ExprBadCall.make`, `ExprChoice.complain`); diagnostics messages are exact.
         (2026-12-02 iteration 3: no code. Found alloy-core has NO Expr/Type printer at all, so 6b cannot start; split below.)
-    - [ ] G5.4m-6p (probe, no commit of code) Java text of the three printed pieces: `Expr.toString(sb,-1)` for an ExprBinary
-          box join `this/inds[s]` (ExprBinary.java:145-160) and an int literal `Int[1]`, `Type.toString` for `{this/SeqIdx}`
-          (`{Int}`). Write the exact rules (incl. label qualifiers `this/`, brace/bracket forms) into NOTES LSP 'G5.4m-6p'.
+    - [x] G5.4m-6p (2026-12-02, probe, no code) Java text of the printed pieces: rules written to NOTES LSP 'G5.4m-6p printing rules'
+          (correction: `this/inds[s]` is an ExprCall (`fun inds`), not a join; `Int[1]` is CAST2SIGINT; `{Int}` / `{this/SeqIdx}` = Type.toString).
     - [ ] G5.4m-6q expression + type printer in alloy-core (new `print.rs`, `// Java: Expr.toString / Type.toString`) over the
           resolved model, unit tests on the three forms above. No LSP change, so no score change.
     - [ ] G5.4m-6r ExprBadCall text (`ExprBadCall.java:98-132`: header `pred|fun <label>.`, `The parameters are` lines, `so the

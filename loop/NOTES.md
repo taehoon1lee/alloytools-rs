@@ -809,3 +809,29 @@ eference\...\cacheMemory.als`; 105 hover steps).
 - Rust has NO Expr or Type printer (grep: only `jtype.rs` `type_to_string` for types of sigs, nothing for expressions).
   So G5.4m-6b cannot be ported in one iteration: split into G5.4m-6p (probe rules), 6q (printer), 6r (wire-up). See TASKS_GUI.md.
 - Do not implement a `this/inds[s]`-specific string: the printer must work on the resolved tree.
+
+## LSP G5.4m-6p printing rules (2026-12-02, probe, Java read only, no code)
+Source of truth for the m-6q printer (`alloy-core/src/print.rs`, to write). All Java refs under
+`org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/ast/`.
+- `Expr.toString()` = `toString(sb, -1)` (Expr.java:172). Indent form is NOT needed for LSP messages.
+- ExprVar (ExprVar.java:37): output = `label` (e.g. `s`, `this/Seq`, `this/inds`).
+- ExprCall (ExprCall.java:80): `fun.label`; if args non-empty: `[` + args joined by `, ` (each `toString(-1)`) + `]`.
+  So the `this/inds[s]` text of the sequence golden is an ExprCall (`fun inds [s:Seq]` in sequence.als:93), NOT a join.
+- ExprBinary (ExprBinary.java:145-153): if op == ISSEQ_ARROW_LONE: `seq ` + right; else left + ` ` + op.label + ` ` + right.
+  Op labels: JOIN is `.` (line 204), DOMAIN `<:`, the others are the `label` strings of the enum (e.g. `->`, `=`).
+- ExprUnary (ExprUnary.java:77-115): CAST2SIGINT -> `Int[` sub `]` (so `Int[1]` = sub ExprConstant `1`);
+  CAST2INT -> `int[` sub `]`; PRIME -> `(` sub `)'`; NOOP -> sub; SOMEOF `some `, LONEOF `lone `, ONEOF `one `,
+  SETOF `set `, EXACTLYOF `exactly `; any other op -> `op.toString()` + ` ` + sub (NOT label-less: `!` is label `!`, so `! x`).
+- ExprConstant (ExprConstant.java:62-70): NUMBER -> decimal `num`; STRING -> `string`; other ops -> op label (TRUE/FALSE/IDEN etc.).
+- Type.toString() (Type.java:1265): `{` + (`PrimitiveBoolean` if is_bool) + for each fold() group: group members joined `->`,
+  groups joined `, ` + `}`. Single-sig type = `{<sig label>}`: `{Int}`, `{this/SeqIdx}`. Sig.toString() = `label` (Sig.java:79).
+  Sub-case not needed for the sequence golden (fold of a multi-column product is untested; port fold only when needed).
+- ExprBadCall.make (ExprBadCall.java:98-132) text, per bad choice: `This cannot be a correct call to pred|fun <fun.label>.`
+  then `\nThe parameters are\n` (or `.\nIt has no parameters,\n` when fun.count()==0), params `  <v.label>: <v.type>\n`,
+  then `so the arguments cannot be\n` (or `so the arguments cannot be empty.\n` if args empty or count 0), then for each
+  arg (stop after count() args) `  <arg.toString(-1)> (type = <arg.type>)\n`.
+  Args of the golden: `this/inds[s]` (ExprCall, type `{this/SeqIdx}`) and `Int[1]` (CAST2SIGINT, type `{Int}`).
+- Box join `x.f[a]` building (CompModule.java:436-462 `process`): a bad call with fewer args than count gets the box arg
+  appended (`Util.append(bc.args, arg)`), so the args list = [receiver, box arg] (sequence.als:125 `s.inds.add[1]`).
+- Name of the step-55 golden choice order: `pred this/add` first, then `fun integer/add` (ExprChoice list order).
+Next: G5.4m-6q (print.rs + unit tests on: ExprCall with args, ExprBinary JOIN, CAST2SIGINT of NUMBER, Type `{this/SeqIdx}`).

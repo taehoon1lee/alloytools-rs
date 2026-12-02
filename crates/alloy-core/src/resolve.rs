@@ -8,7 +8,7 @@
 //! fields, functions, predicates, macros and assertions declared in the root module.
 //! Names of the direct `open`s are resolved by `resolve_in_world` (unqualified, and `alias/name`).
 //! Module header parameters (`module m [A, B]`) of the root module are sigs in root scope (Java `CompModule` params).
-//! Not yet: enum values, macro parameters (they resolve to nothing).
+//! Not yet: macro parameters (they resolve to nothing).
 
 use crate::loader::LoadedModule;
 use crate::syntax::{contains, BinOp, CommandTarget, Decl, Expr, ExprKind, Func, Loc, Module, Paragraph, SigDecl, Span, SigExtends};
@@ -103,6 +103,33 @@ pub fn open_target_at(modules: &[LoadedModule], root: usize, pos: Loc) -> Option
     lm.module.paragraphs.iter().enumerate().find_map(|(i, p)| match p {
         Paragraph::Open(o) if contains(o.name_span, pos) => lm.opens.iter().find(|ro| ro.paragraph == Some(i)).map(|ro| ro.target),
         _ => None,
+    })
+}
+
+/// Java: the root module's `open`s that refer to the module `target` (matched by `key_of(path)`, the caller's
+/// module identity), as the spans Java's `findAllReferences` reports for a `ModuleReference`: the path word of an
+/// `open`, and the whole `enum` declaration for the implicit `open util/ordering` of an enum (Java `addEnum`).
+/// Implicit opens without a paragraph never match.
+// Java: CompModule.addEnum (ExprVar.make(pos, "util/ordering")), Open.setResolvedFilePath
+pub fn open_spans_to(modules: &[LoadedModule], root: usize, key_of: &dyn Fn(&str) -> String, target: &str) -> Vec<Span> {
+    let Some(lm) = modules.get(root) else {
+        return Vec::new();
+    };
+    lm.opens
+        .iter()
+        .filter(|ro| modules.get(ro.target).map_or(false, |m| key_of(&m.path) == target))
+        .filter_map(|ro| match lm.module.paragraphs.get(ro.paragraph?)? {
+            Paragraph::Open(o) => Some(o.name_span),
+            Paragraph::Enum(e) => Some(e.span),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether the declaration span `decl` of module `module` is an enum value (an atom of `enum E { a, b }`).
+pub fn is_enum_value(modules: &[LoadedModule], module: usize, decl: Span) -> bool {
+    modules.get(module).map_or(false, |lm| {
+        lm.module.paragraphs.iter().any(|p| matches!(p, Paragraph::Enum(e) if e.value_spans.contains(&decl)))
     })
 }
 
@@ -256,7 +283,14 @@ fn collect_globals(m: &Module, module: usize, is_root: bool) -> Globals {
                     entries.push((n.clone(), DeclKind::Assert, sp, Span { start: a.loc, end: a.end }));
                 }
             }
-            Paragraph::Open(_) | Paragraph::Enum(_) | Paragraph::Fact(_) | Paragraph::Command(_) => {}
+            // Java: CompModule.addEnum adds the enum sig (pos = its name) and each value as an `one sig` (pos = the value)
+            Paragraph::Enum(e) => {
+                entries.push((e.name.clone(), DeclKind::Sig, e.name_span, e.name_span));
+                for (v, sp) in e.values.iter().zip(&e.value_spans) {
+                    entries.push((v.clone(), DeclKind::Sig, *sp, *sp));
+                }
+            }
+            Paragraph::Open(_) | Paragraph::Fact(_) | Paragraph::Command(_) => {}
         }
     }
     Globals { entries: entries.into_iter().map(|(n, k, s, d)| (n, k, s, d, module)).collect() }
@@ -466,6 +500,19 @@ mod tests {
     }
 
     #[test]
+    fn enum_values_resolve_to_their_atom_declaration() {
+        // `a` in the fact (line 2, col 13) -> the atom `a` of `enum E { a, b }` (line 1, col 10..11)
+        let src = "enum E { a, b }
+fact { some a }
+";
+        let atom = Span { start: Loc { line: 1, col: 10 }, end: Loc { line: 1, col: 11 } };
+        let r = at(src, 2, 13).expect("enum value resolves");
+        assert_eq!((r.kind, r.decl_span), (DeclKind::Sig, atom));
+        let w = crate::parse_everything_from_text(std::path::Path::new("t.als"), src).unwrap();
+        assert!(is_enum_value(&w.modules, 0, atom));
+        assert!(!is_enum_value(&w.modules, 0, Span { start: Loc { line: 1, col: 1 }, end: Loc { line: 1, col: 5 } }));
+    }
+
     fn resolves_sigs_fields_params_and_quantifier_vars() {
         let src = "sig A { f: set B }\nsig B {}\nfun g[x: A]: set B { x.f }\nfact { all y: A | y.f in B }\n";
         let sp = |l, c| Span { start: Loc { line: l, col: c }, end: Loc { line: l, col: c + 1 } };

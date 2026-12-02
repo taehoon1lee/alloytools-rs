@@ -17,7 +17,7 @@ use alloy_core::World;
 use serde_json::{json, Value};
 
 use crate::rpc::{read_message, Out, METHOD_NOT_FOUND};
-use crate::references::{als_files_in_dir, location, module_key, occurrences, pos_uri, target_of, Target};
+use crate::references::{als_files_in_dir, location, module_key, occurrences, open_occurrences, pos_uri, target_of};
 use crate::uri::{path_to_uri, uri_to_path};
 
 /// `AlloyTextDocumentService` state.
@@ -237,12 +237,24 @@ impl Server {
                 let Some(anchor) = crate::definition::selection_anchor(&text, line, character) else {
                     return json!([]);
                 };
-                let Some(target) = target_of(&world, anchor) else {
-                    return json!([]);
-                };
-                let mut out = vec![location(&pos_uri(uri, &world, target.module), target.span())];
+                // Java: an `open` path word is a `ModuleReference`: its target is the module file (range 0:0-0:1)
+                // and the occurrences are the opens of that file (`crate::references::open_occurrences`).
+                let (first, find): (Value, Box<dyn Fn(&World) -> Vec<Span>>) =
+                    if let Some(module) = alloy_core::resolve::open_target_at(&world.modules, 0, anchor) {
+                        let key = module_key(&world.modules[module].path);
+                        let origin = Span { start: Loc { line: 1, col: 1 }, end: Loc { line: 1, col: 2 } };
+                        let find_key = key.clone();
+                        (location(&pos_uri(uri, &world, module), origin), Box::new(move |w: &World| open_occurrences(w, &find_key)))
+                    } else {
+                        let Some(target) = target_of(&world, anchor) else {
+                            return json!([]);
+                        };
+                        let first = location(&pos_uri(uri, &world, target.module), target.span());
+                        (first, Box::new(move |w: &World| occurrences(w, &target)))
+                    };
+                let mut out = vec![first];
                 // continueOnError = true: a file that fails to parse is skipped
-                for (file_uri, span) in self.occurrences_globally(uri, &world, &target, true).unwrap_or_default() {
+                for (file_uri, span) in self.occurrences_globally(uri, &world, find.as_ref(), true).unwrap_or_default() {
                     out.push(location(&file_uri, span));
                 }
                 Value::Array(out)
@@ -274,7 +286,12 @@ impl Server {
                     return Ok(Value::Null);
                 }
                 let target = target_of(&world, anchor).ok_or_else(internal)?;
-                let Ok(refs) = self.occurrences_globally(uri, &world, &target, false) else {
+                // Java: an enum value's `referenced()` gives no rename target (NPE = internal error), though
+                // definition answers it (stable_ringlead-style probes: einstein-wikipedia#61, leader_events#61).
+                if alloy_core::resolve::is_enum_value(&world.modules, target.module, target.span()) {
+                    return Err(internal());
+                }
+                let Ok(refs) = self.occurrences_globally(uri, &world, &|w: &World| occurrences(w, &target), false) else {
                     self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
                     return Ok(Value::Null);
                 };
@@ -298,7 +315,7 @@ impl Server {
         &mut self,
         uri: &str,
         world: &Rc<World>,
-        target: &Target,
+        find: &dyn Fn(&World) -> Vec<Span>,
         continue_on_error: bool,
     ) -> Result<Vec<(String, Span)>, ()> {
         let Some(dir) = self.search_dir(uri) else {
@@ -314,7 +331,7 @@ impl Server {
                 self.comp_module(&child_uri).map(|w| (child_uri, w))
             };
             match parsed {
-                Some((file_uri, w)) => out.extend(occurrences(&w, target).into_iter().map(|s| (file_uri.clone(), s))),
+                Some((file_uri, w)) => out.extend(find(&w).into_iter().map(|s| (file_uri.clone(), s))),
                 None if !continue_on_error => return Err(()),
                 None => {}
             }

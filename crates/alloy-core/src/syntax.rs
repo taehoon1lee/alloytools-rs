@@ -122,6 +122,9 @@ pub struct EnumDecl {
     pub values: Vec<String>,
     /// Span of each value in `values` (Java `Sig.pos` of each enum member).
     pub value_spans: Vec<Span>,
+    /// Whole declaration, `enum` to the closing `}` (Java `Spec` pos = `o.merge(c)`: the implicit
+    /// `open util/ordering` of the enum carries this span).
+    pub span: Span,
 }
 
 /// One declaration `[private] [disj] a, b: [var] [mult] expr`.

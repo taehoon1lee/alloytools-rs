@@ -1420,6 +1420,10 @@ impl Parser {
             }
             self.expect(&Tok::RBrace)?;
         }
+        let span = Span {
+            start: loc,
+            end: self.prev_end(),
+        };
         Ok(EnumDecl {
             loc,
             is_private,
@@ -1427,6 +1431,7 @@ impl Parser {
             name_span,
             values,
             value_spans,
+            span,
         })
     }
 

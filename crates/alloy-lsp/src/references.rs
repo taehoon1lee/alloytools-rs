@@ -60,6 +60,12 @@ pub fn occurrences(world: &World, target: &Target) -> Vec<Span> {
         .collect()
 }
 
+/// Java `findAllReferencesGlobally` for a module target (an `open` path word), one file: the root module's opens of the
+/// module file `key` (see `alloy_core::resolve::open_spans_to`).
+pub fn open_occurrences(world: &World, key: &str) -> Vec<Span> {
+    alloy_core::resolve::open_spans_to(&world.modules, 0, &module_key, key)
+}
+
 /// Java: `module.find(pos)` + `expr.referenced()` for a name: a use resolves through the scope, a declaration name is
 /// its own target (Java `find` on a declaration), a local declaration is found by its binding.
 pub fn find_target(world: &World, anchor: Loc) -> Option<(usize, Resolved)> {

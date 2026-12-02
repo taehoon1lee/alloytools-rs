@@ -727,3 +727,10 @@ eference\...\cacheMemory.als`; 105 hover steps).
   (Java resolveAll checks the root module's bodies; restricting to `pos.file == root` alone was not enough, see m-5 lead).
 - Scratch repro: copy `reference/models/utilities/types/{seqrel,integer}.als` to `tmp/x/`, run
   `target/release/alloy-rs.exe exec --json --file tmp/x/seqrel.als`; Java: `AlloyOracle --file tmp/x/seqrel.als --no-instance`.
+## LSP G5.4g-5 (2026-12-02, done)
+- Java `addEnum` adds `open util/ordering[E]` with pos = the WHOLE enum decl (`o.merge(c)`): references on `util` in an
+  `open util/ordering` target `util/ordering.als` 0:0-0:1 (first, via `pos_uri`) and then every open path word of that file
+  in the folder, plus each enum decl span (leader#55, leader_events#55: enum at 24:0-24:28 is listed).
+- Enum values (`Compute`) are resolved as Sig decls with the value span; `definition` answers them, but rename of an enum
+  value is Java's NPE (-32603 `Internal error.`, einstein-wikipedia#61).
+

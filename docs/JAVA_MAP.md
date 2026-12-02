@@ -125,6 +125,13 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `Type.fold()` / `fold(entries, a, i)` | `crates/alloy-core/src/jtype.rs` `Hier::fold`, `Hier::fold_at` |
 | `Expr.referenced()` for a sig name | `crates/alloy-core/src/resolve.rs` `resolve_at` + `sig_decl_of_name` |
 
+## LSP (references, open path words, enums)
+| Java | Rust |
+|---|---|
+| `CompModule.addEnum` (implicit `open util/ordering`, pos = enum decl) | `alloy-core/src/parser.rs` `enum_decl` (`EnumDecl.span`), `resolve.rs` `collect_globals` (enum + values) |
+| `AlloyTextDocumentService.references` on a `ModuleReference` | `alloy-lsp/src/server.rs` `references`, `references.rs` `open_occurrences`, `resolve.rs` `open_spans_to` |
+| rename of an enum value (NPE) | `resolve.rs` `is_enum_value`, `server.rs` `rename` |
+
 ## LSP (definition)
 | Java | Rust |
 |---|---|

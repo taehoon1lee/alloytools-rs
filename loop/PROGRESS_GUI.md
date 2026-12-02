@@ -630,3 +630,9 @@ Java `getRawNQS` exports only sigs/funcs of an opened module; Rust also exported
 Scores full (lsp_best.json updated): hover 4275/4444, definition 4298/4444, references 709/794, rename 759/794, diagnostics 1918/1933, execute 168/186; quick unchanged except diagnostics 182/185.
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4m-5c (NOTES 'G5.4m-5c'): seqrel 96:7 is Java's EMPTY-let error from two util/integer instances; Rust reports integer prev ambiguity first.
+
+## 2026-12-02 G5.4g-5 — open path-word references + enum values (alloy-lsp references.rs/server.rs, alloy-core resolve.rs/parser.rs)
+Scores full (lsp_best.json updated): references 709 -> 744/794, definition 4298 -> 4321/4444, rename 759, hover 4275/4444, diagnostics 1918/1933; quick references 80/80.
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test `enum_values_resolve_to_their_atom_declaration`).
+Next: references left = `boolean`/`sequniv` diagnostics side effects (24+4 steps) and `fixedSizeMemory` order (6); then rename `tube`/`trash` library uri keys; execute 168/186 (stats, G5.4i-2 blocked).
+

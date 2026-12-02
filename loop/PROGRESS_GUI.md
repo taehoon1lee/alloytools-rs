@@ -576,3 +576,8 @@ Next: G5.4e-4 probe 3 (rename `max`/`min` in the full file to test a container-o
 Quick scoreboard unchanged: hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18; lsp_best.json untouched.
 Read Java `CompModule.populate` mode-2 candidate rules; alloy-core has no mode switch, so G5.4m is split into m-0 (probe) .. m-3 in TASKS_GUI.md (facts in NOTES LSP).
 Next: G5.4m-0 (map Rust name resolution in sema.rs/resolve.rs), then m-1 field candidates.
+
+## 2026-12-02 G5.4m-0 — resolution mode 2 name-resolution map (probe, no code, no commit of code)
+Mapped the two resolvers: `resolve.rs` (surface finder, single candidate) and `sema.rs` `lookup_any`/`field_ref` (typed, has `Choice` penalty + `set_operand_names` ambiguity path). Written to NOTES LSP G5.4m-0.
+Score unchanged (no code): lsp_best.json untouched; quick hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18.
+Next: G5.4m-1 — `resolution_mode` option in `loader.rs` (LSP passes 2) + field candidates in `sema.rs` `lookup_any`/`field_ref`.

@@ -218,7 +218,7 @@ not part of the goal.
       check of `natural`). The CLI gate must stay green (mode 1 unchanged).
   SPLIT (2026-12-02, after reading CompModule.populate 2355-2460): alloy-core has no resolution-mode concept; its names
   are resolved in `sema.rs`/`resolve.rs`, not by a CompModule-style candidate list, so m-1 must first map that code.
-  - [ ] G5.4m-0 (probe, no code) list the Rust name-resolution entry points for a use inside a sig (`this`) and find where a
+  - [x] G5.4m-0 (2026-12-02, probe, no code) map written to NOTES LSP G5.4m-0: list the Rust name-resolution entry points for a use inside a sig (`this`) and find where a
         field candidate set `{this.f, f}` and an ambiguity error could be produced; write the map into NOTES LSP.
   - [ ] G5.4m-1 `resolution_mode` option on the alloy-core parse (CLI stays 1, LSP passes 2) + field candidates
         (Java populate 2430-2445: `THIS.join(f)` then plain `f` unless rootsig != null) + ExprChoice ambiguity text

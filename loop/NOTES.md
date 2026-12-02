@@ -253,6 +253,25 @@
 - (G5.4f-7) header params of the ROOT module hover as `sig <name>` (Java: plain sig, no decl). Let variables: type = the bound expression's type (no `decl`-style strip needed), label = let name; recorded in `sema.rs` Let branch (module 0 only, same as quantifier locals).
 - (G5.4f-7) opened-module pred/fun label keeps the alias (`pred amemory/init`), params keep `this/` (`this/Addr`) as Java prints them.
 
+- (G5.4m-0 probe, 2026-12-02, no code) Map of mode-1 name resolution (what mode 2 must change):
+  - Two resolvers. (a) `resolve.rs` = surface-tree finder for hover/definition/references: `world_scope` -> `Globals::lookup`
+    (one candidate, ranked Sig<Field<Fun/Pred<..., `Walker::resolve`). Never builds candidate sets: no mode 2 here.
+    (b) `sema.rs` = the typed resolver used by translation and by `check_ambiguous_names` (`jtype.rs:560`).
+  - sema.rs call chain for a bare name: `expr` Name arm (~1700-1790) -> `lookup_any(i, n)` (~1829) -> `lookup_unqualified`
+    (~1249: own names + public names of direct opens, then the module param) or `lookup` (qualified `a/b`, ~1225).
+  - `lookup_any` ALREADY filters inside a field declaration (`in_field_decl`): keeps only fields whose owner is an
+    ancestor of `this_sigs.last()`, drops funs. This is the one place a mode-2 field set would be built.
+  - `field_ref(id)` (~1865): inside a sig body (`this_sigs` non-empty, `this` local found) a field of the current sig or
+    its parents becomes `Join(this, f)` (Java `this.f`); otherwise a plain `Field(f)`.
+  - Mode-1 penalty hook (~1775-1790): a field of an unrelated sig inside a sig fact is wrapped as a one-element
+    `RExpr::Choice` (Java penalty). `Sym::Func` with nparams 0 and a same-named module function uses `shadowed_uses`.
+  - Ambiguity error text exists: sema.rs ~797 ("This name is ambiguous due to multiple matches:") fed by
+    `set_operand_names: Vec<(Pos, Vec<RExpr>)>` (sema.rs ~222) and `jtype::check_ambiguous_names`. This is the template for
+    m-1: record the mode-2 candidate set `{THIS.join(f), f}` at the use and report it through the same path when both survive.
+  - LSP load entry: `alloy_core::loader::load_root_source` (loader.rs:63) / `load_root` (loader.rs:49); no mode parameter yet.
+    m-1 adds `resolution_mode: u8` to the loader (CLI passes 1 via `parse_everything_from_file`, LSP passes 2).
+  - Java sites for m-1: CompModule.populate 2430-2445 (`THIS.join(f)` then plain `f` unless rootsig != null).
+
 ## Viz perf (G5.5; `check_viz.py --perf`)
 - Baseline 2026-12-02: perf 759/849; rust 1204 ms vs java 1127 ms; stages rust/java: model 825/745, graph 242/92,
   layout 108/222, draw 24/65. Java numbers are a warm JVM (whole batch run once first, then 2 warm + 5 timed runs).

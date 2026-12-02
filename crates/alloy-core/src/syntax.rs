@@ -5,8 +5,8 @@
 //! Java counterparts: `Paragraph` ~ `CompModule.addSig/addFact/addFunc/addAssertion/addCommand/addOpen/addMacro`,
 //! `Expr` ~ the `Expr*` builders reached from `Alloy.cup` productions (before `ExprList`/`ExprBinary` resolution).
 
-/// 1-based source location of a node's first token.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// 1-based source location of a node's first token (ordered by line, then column).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub struct Loc {
     pub line: i32,
     pub col: i32,
@@ -115,7 +115,11 @@ pub struct EnumDecl {
     pub loc: Loc,
     pub is_private: bool,
     pub name: String,
+    /// Span of the enum name (Java `Sig.pos` of the enum, the name only).
+    pub name_span: Span,
     pub values: Vec<String>,
+    /// Span of each value in `values` (Java `Sig.pos` of each enum member).
+    pub value_spans: Vec<Span>,
 }
 
 /// One declaration `[private] [disj] a, b: [var] [mult] expr`.
@@ -128,6 +132,9 @@ pub struct Decl {
     pub end: Loc,
     pub is_private: bool,
     pub disjoint: bool,
+    /// Position of a leading `disj` keyword when the declaration has several names (Java `Decl.disjoint`, which
+    /// is dropped for one name); Java's `Decl.span()` starts there.
+    pub disj_loc: Option<Loc>,
     pub var: bool,
     pub names: Vec<String>,
     /// The bounding expression, possibly a unary multiplicity (`lone A`, `set B`).
@@ -507,6 +514,7 @@ mod tests {
             end: l,
             is_private: false,
             disjoint: false,
+            disj_loc: None,
             var: false,
             names: vec!["x".into()],
             expr: n("A"),

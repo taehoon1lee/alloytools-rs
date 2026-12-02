@@ -294,6 +294,11 @@ not part of the goal.
       hosts `alloy_lsp::Server` in-process (IPC `lsp_call`), `gui/src/lsp.ts` = diagnostics (lint marks), hover,
       F12/Ctrl+click definition, Outline panel, F2 rename (other files after confirmation); mock server +
       `gui/tests/lsp.spec.ts` (7 scenarios). NOT a loop task.
+- [x] G5.4l (2026-12-02) symbols gap (goal categories): `symbols.rs` lists `$$Default` in both loads, enums (`Enum` + `EnumMember`
+      in declaration order, `syntax.rs` `EnumDecl.name_span/value_spans`), receiver funs by bare name (`pred MapRef.keySet` -> `keySet`),
+      `Decl.disj_loc` (a leading `disj` of several names starts the field span; `Loc` now Ord). symbols 161 -> 190/199,
+      workspace 178 -> 199/199 (lsp_best.json updated). Goal still open: references 687/794, rename 691/794, hover 4179/4444,
+      definition 4202/4444, execute 168/186 (need >=95% each).
 - [ ] G5.4k (stretch) `diag_exact`: CUP's expected-token lists need the LALR tables of the jar's `CompParser`.
 
 ## G5.5 — visualizer performance (judge: `python harness/check_viz.py --perf`, sequential, not gated)

@@ -859,6 +859,7 @@ impl Parser {
         let loc = self.loc();
         let var = self.eat(&Tok::Var);
         let is_private = self.eat(&Tok::Private);
+        let lead_disj = (*self.peek() == Tok::Disj).then(|| self.loc());
         let mut disjoint = self.eat(&Tok::Disj);
         let (n0, s0) = self.name_span()?;
         let mut names = vec![n0];
@@ -868,6 +869,7 @@ impl Parser {
             names.push(n);
             name_spans.push(sp);
         }
+        let disj_loc = if names.len() > 1 { lead_disj } else { None };
         if self.eat(&Tok::Equals) {
             // Java `Declb ::= Names EQUALS Expr`: a defined field `f = e` (no `var`, no `disj`).
             if disjoint || *self.peek() == Tok::Disj {
@@ -886,6 +888,7 @@ impl Parser {
                 end,
                 is_private,
                 disjoint: false,
+                disj_loc: None,
                 var: false,
                 names,
                 expr,
@@ -902,6 +905,7 @@ impl Parser {
             end,
             is_private,
             disjoint,
+            disj_loc,
             var,
             names,
             expr,
@@ -1361,12 +1365,23 @@ impl Parser {
     fn enum_decl(&mut self, is_private: bool) -> PResult<EnumDecl> {
         let loc = self.loc();
         self.expect(&Tok::Enum)?;
+        let name_start = self.loc();
         let name = self.name()?;
+        let name_span = Span {
+            start: name_start,
+            end: self.prev_end(),
+        };
         self.expect(&Tok::LBrace)?;
         let mut values = Vec::new();
+        let mut value_spans = Vec::new();
         if !self.eat(&Tok::RBrace) {
             loop {
+                let value_start = self.loc();
                 values.push(self.name()?);
+                value_spans.push(Span {
+                    start: value_start,
+                    end: self.prev_end(),
+                });
                 if !self.eat(&Tok::Comma) {
                     break;
                 }
@@ -1377,7 +1392,9 @@ impl Parser {
             loc,
             is_private,
             name,
+            name_span,
             values,
+            value_spans,
         })
     }
 

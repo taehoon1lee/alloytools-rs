@@ -182,7 +182,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `moduleSymbols` (folder vs document load) | `alloy-lsp/src/symbols.rs` `module_symbols(.., folder)` |
 | `CompModule.addCommand` anonymous `run$N` / `check$N` | `symbols.rs` (block targets only) |
 | `CompModule.addAssertion` anonymous `assert$N` | `symbols.rs` assertions loop |
-| `CompModule.addDefaultCommand` (`$$Default`) | `symbols.rs` `$$Default` (folder mode) |
+| `CompModule.addDefaultCommand` (`$$Default`) | `symbols.rs` `$$Default` (both loads, after the funcs) |
+| `Sig.getAllSigs` enum `Enum` + `EnumMember` symbols; `Func.label` (receiver dropped); `Decl.span()` leading `disj` | `symbols.rs` (`EnumDecl.name_span/value_spans`, `Decl.disj_loc`) |
 | `Alloy.cup` `LPAREN Expr RPAREN` keeps inner pos | `alloy-core/src/parser.rs` `java_end` |
 
 ## LSP (execute, G5.4i)

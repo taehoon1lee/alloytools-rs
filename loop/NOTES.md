@@ -541,7 +541,8 @@ eference\...\cacheMemory.als`; 105 hover steps).
 
 - (G5.4h) workspace/symbol mirrors `folderSymbols`, which loads each file with `parseEverything_fromFile` in resolution mode 1, while the
   open document goes through `getCompModuleForFileUri` (mode 2). Observed differences in the goldens: mode 2 (documentSymbol) lists the
-  implicit `Univ` for sig-less modules and no `$$Default`; mode 1 (workspace) lists `$$Default` (run predicate of a command-less module) and no `Univ`.
+  implicit `Univ` for sig-less modules; BOTH modes list `$$Default` (the predicate of `addDefaultCommand`, added after the parsed funcs)
+  for a command-less module (corrected 2026-12-02: addressBook2#3 documentSymbol lists it last; 17 goldens).
   `run name`/`check name` add no func/assertion (only `run {}`/`check {}` do); anonymous asserts are `assert$N`, N = 1 + asserts so far.
   Header params `[Addr, Data]` are sigs at their name span (kind Class), so `Univ` is not listed when they exist.
   Decl end (fields) = end of the bounding expression with trailing `)` of a paren group left out (Alloy.cup BaseExpr LPAREN rule).

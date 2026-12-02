@@ -10,6 +10,8 @@ use serde_json::{json, Map, Value};
 
 // lsp4j SymbolKind ordinals
 const KIND_CLASS: u8 = 5;
+const KIND_ENUM: u8 = 10;
+const KIND_ENUM_MEMBER: u8 = 22;
 const KIND_FIELD: u8 = 8;
 const KIND_CONSTRUCTOR: u8 = 9;
 const KIND_FUNCTION: u8 = 12;
@@ -59,10 +61,15 @@ fn anonymous(c: &alloy_core::syntax::Command) -> bool {
     matches!(c.target, alloy_core::syntax::CommandTarget::Block(_))
 }
 
+/// The bare function name: the parser keeps a receiver as `Sig.name` (see `func_name`), Java keeps only `name`.
+fn func_label(name: &str) -> String {
+    tail_this(name.rsplit('.').next().unwrap_or(name))
+}
+
 /// `moduleSymbols(module)` for the root module of `world`; `uri` is the file the module was parsed from.
 /// `folder`: the module comes from `folderSymbols` (workspace/symbol, parsed in resolution mode 1) instead of the
-/// open document (`getCompModuleForFileUri`, mode 2). Java observed: only the mode-2 load lists the implicit `Univ`,
-/// only the mode-1 load lists the `$$Default` predicate of a module without commands.
+/// open document (`getCompModuleForFileUri`, mode 2). Java observed: only the mode-2 load lists the implicit `Univ`;
+/// both loads list the `$$Default` predicate of a module without commands (`CompModule.addDefaultCommand`).
 pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
     let Some(root) = world.modules.first() else {
         return Vec::new();
@@ -111,11 +118,24 @@ pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
             out.push(symbol(tail_this(name), KIND_CLASS, uri, range(sp.start, sp.end), None));
         }
     }
-    for s in &sigs {
-        let kind = if s.quals.one || s.quals.lone { KIND_OBJECT } else { KIND_CLASS };
-        for (i, name) in s.names.iter().enumerate() {
-            let start = s.name_spans.get(i).map(|sp| sp.start).unwrap_or(s.loc);
-            out.push(symbol(tail_this(name), kind, uri, range(start, s.end), None));
+    // Java `getAllSigs()` is in declaration order and an enum is a sig too (`Enum`), its values are the
+    // `EnumMember` sigs that follow it.
+    for p in paragraphs {
+        match p {
+            Paragraph::Sig(s) => {
+                let kind = if s.quals.one || s.quals.lone { KIND_OBJECT } else { KIND_CLASS };
+                for (i, name) in s.names.iter().enumerate() {
+                    let start = s.name_spans.get(i).map(|sp| sp.start).unwrap_or(s.loc);
+                    out.push(symbol(tail_this(name), kind, uri, range(start, s.end), None));
+                }
+            }
+            Paragraph::Enum(e) => {
+                out.push(symbol(tail_this(&e.name), KIND_ENUM, uri, range(e.name_span.start, e.name_span.end), None));
+                for (name, sp) in e.values.iter().zip(&e.value_spans) {
+                    out.push(symbol(tail_this(name), KIND_ENUM_MEMBER, uri, range(sp.start, sp.end), None));
+                }
+            }
+            _ => {}
         }
     }
 
@@ -130,7 +150,9 @@ pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
         for name in &s.names {
             for d in &s.fields {
                 // Java: every field of one declaration `a, b: T` spans from the first name to the end of `T`
-                let start = d.name_spans.first().map(|sp| sp.start).unwrap_or(d.loc);
+                // (`Decl.span()`: a leading `disj` of several names starts the span, `var`/`private` do not)
+                let first = d.name_spans.first().map(|sp| sp.start).unwrap_or(d.loc);
+                let start = d.disj_loc.map_or(first, |disj| disj.min(first));
                 for f in &d.names {
                     out.push(symbol(
                         tail_this(f),
@@ -149,8 +171,10 @@ pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
     let mut command_no = 0;
     for p in paragraphs {
         match p {
-            Paragraph::Pred(f) => out.push(symbol(tail_this(&f.name), KIND_BOOLEAN, uri, range(f.loc, f.end), None)),
-            Paragraph::Fun(f) => out.push(symbol(tail_this(&f.name), KIND_FUNCTION, uri, range(f.loc, f.end), None)),
+            // Java `Func.label` is the bare name; a receiver (`pred MapRef.keySet`, Alloy.cup `SigRef DOT Name`)
+            // is only the `this` parameter, so the symbol is `keySet`.
+            Paragraph::Pred(f) => out.push(symbol(func_label(&f.name), KIND_BOOLEAN, uri, range(f.loc, f.end), None)),
+            Paragraph::Fun(f) => out.push(symbol(func_label(&f.name), KIND_FUNCTION, uri, range(f.loc, f.end), None)),
             Paragraph::Command(c) => {
                 command_no += 1;
                 if !c.check && anonymous(c) {
@@ -161,8 +185,9 @@ pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
         }
     }
 
-    // Java `CompModule.addDefaultCommand`: a module without commands also has the predicate `$$Default` (Pos.UNKNOWN)
-    if ci == 0 && folder {
+    // Java `CompModule.addDefaultCommand`: a module without commands also has the predicate `$$Default` (Pos.UNKNOWN),
+    // added after the parsed funcs (so it comes last among them)
+    if ci == 0 {
         out.push(symbol("$$Default".into(), KIND_BOOLEAN, &unknown_pos_uri(), range(Loc { line: 1, col: 1 }, Loc { line: 1, col: 2 }), None));
     }
 

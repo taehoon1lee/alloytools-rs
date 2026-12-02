@@ -191,7 +191,10 @@ Java: `reference/alloy-java/org.alloytools.alloy.lsp/src/main/java/org/alloytool
 is the judge). Rust: `crates/alloy-lsp` (server), `alloy-rs lsp`. Categories: init symbols commands diagnostics hover
 definition references rename workspace execute (+ diag_exact). Baseline 2026-12-02: init 199/199, hover 1345/4444 and
 definition 1345/4444 (only the steps where Java answers null), references 143/794, workspace 5/199, the rest 0.
-GOAL (environment builder, 2026-12-02, after 32 iterations): every category except `diag_exact` >= 95% on a FULL
+PHASE 2 GOAL (environment builder, 2026-12-02 afternoon; phase 1 below was REACHED at d9b2b60, lsp 14534/15722):
+`diag_exact` >= 95% (1837/1933; it was 958) on a FULL `check_lsp.py` run while every other category stays >= 95%.
+Work on G5.4k first (it is the whole gap). Then write `GOAL REACHED` as the first line of your PROGRESS_GUI entry.
+PHASE 1 (done) GOAL (environment builder, 2026-12-02, after 32 iterations): every category except `diag_exact` >= 95% on a FULL
 `check_lsp.py` run. Then write `GOAL REACHED` as the first line of your PROGRESS_GUI entry (the driver stops).
 Gaps at 13888/15722 (full run): symbols 161/199 (+29), references 687/794 (+68), rename 691/794 (+64),
 hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), execute 168/186 (+9); init, commands,
@@ -400,7 +403,27 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
       `Decl.disj_loc` (a leading `disj` of several names starts the field span; `Loc` now Ord). symbols 161 -> 190/199,
       workspace 178 -> 199/199 (lsp_best.json updated). Goal still open: references 687/794, rename 691/794, hover 4179/4444,
       definition 4202/4444, execute 168/186 (need >=95% each).
-- [ ] G5.4k (stretch) `diag_exact`: CUP's expected-token lists need the LALR tables of the jar's `CompParser`.
+- [ ] G5.4k (PHASE 2, DO THIS FIRST) `diag_exact`: Java's syntax-error text comes from CUP's LALR tables. The environment
+      builder ported them (2026-12-02): `alloy-core/src/cup_tables.rs` (generated from the 6.2.0 jar by
+      `python tools/cup_tables/gen.py`: productions, action/goto rows, `sym::*` = Java `CompSym` ids, `DISPLAY` = the
+      `ch` map of `CompParser.syntax_error` read from the jar's bytecode) and `alloy-core/src/lalr.rs` (CUP
+      `get_action`/`get_reduce`/parse loop + `syntax_error`/`alloy_confirm`; `lalr::run(&[i16]) -> Outcome::Error{at,
+      message}` gives Java's exact message, e.g. `[SIG, LBRACE, EOF]` -> "There are 3 possible tokens that can appear
+      here:\nNAME seq this "). What is left is the INPUT: the exact terminal stream Java's parser reads.
+  - [ ] G5.4k-1 `CompSym` token stream: a function in alloy-core that turns a file's text into `Vec<(i16, Pos)>` =
+        what `CompFilter.next_token()` hands to CUP: map every Rust lexer token to its `CompSym` id (keywords, operators,
+        `ID`, `NUMBER`, `STR`, `EOF`), then port `CompFilter` (reference/.../parser/CompFilter.java, ~460 lines):
+        the run/check label rewrite ("ID : RUN ID" -> ..., done by the inner Scanner A), NOT+op merges (NOTEQUALS, NOTIN,
+        NOTLT, ...), the 15 multiplicity arrows (e.g. ONE ARROW ONE -> ONE_ARROW_ONE) and NO/ALL/SUM/LONE/ONE/SOME ->
+        NO2/... (quantifier form) - in Java's order. Check with `lalr::run`: every corpus model that Java parses must be
+        `Outcome::Accepted` (a unit test over reference/models/**/*.als and the extra models is a good oracle: Java
+        accepts all but the known syntax-error model). Read `Alloy.lex` (CompLexer) for token-level details
+        (e.g. how `seq/Int`, `fun/...`, `$` names, numbers and `@` are lexed).
+  - [ ] G5.4k-2 use it: when the Rust parser reports a syntax error, run `lalr::run` on the stream; when its error
+        token is the token Rust stopped at (same position), use its message (Java `syntax_error`: "" when the set is
+        empty) and the position rule of `syntax_error(Symbol x)` (x.value Pos / Expr pos / x.pos). Measure with
+        `check_lsp.py --cat diag_exact`. Keep the CLI gate green (the CLI harness compares only error kinds).
+      (previous text:) `diag_exact`: CUP's expected-token lists need the LALR tables of the jar's `CompParser`.
 
 ## G5.5 — visualizer performance (judge: `python harness/check_viz.py --perf`, sequential, not gated)
 - [x] G5.5a (environment builder, 2026-12-02) `VizOracle --perf` (warm JVM, median of 5 runs per stage),

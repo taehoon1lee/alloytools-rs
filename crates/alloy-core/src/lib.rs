@@ -7,7 +7,10 @@
 //!   * [`parse_everything_from_file`]  ~ `CompUtil.parseEverything_fromFile`
 //!   * [`World::commands`]             ~ `CompModule.getAllCommands`
 
+#[rustfmt::skip]
+pub mod cup_tables;
 pub mod error;
+pub mod lalr;
 pub mod jtype;
 pub mod lexer;
 pub mod loader;

@@ -231,3 +231,9 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | Java | Rust |
 |---|---|
 | `CompModule.getRawNQS` (sigs/funcs only, no PARAMs) | `alloy-core/src/sema.rs` `collect_public` |
+
+## LSP printers (G5.4m-6q)
+| Java | Rust |
+|---|---|
+| `Expr.toString(sb,-1)`, `ExprUnary/ExprBinary/ExprCall/ExprConstant` toString | `alloy-core/src/print.rs` `expr_text` (None for unported forms) |
+| `Type.toString` (no fold, no PrimitiveBoolean) | `alloy-core/src/print.rs` `type_text` |

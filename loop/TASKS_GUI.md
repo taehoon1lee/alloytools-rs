@@ -287,8 +287,7 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
         (2026-12-02 iteration 3: no code. Found alloy-core has NO Expr/Type printer at all, so 6b cannot start; split below.)
     - [x] G5.4m-6p (2026-12-02, probe, no code) Java text of the printed pieces: rules written to NOTES LSP 'G5.4m-6p printing rules'
           (correction: `this/inds[s]` is an ExprCall (`fun inds`), not a join; `Int[1]` is CAST2SIGINT; `{Int}` / `{this/SeqIdx}` = Type.toString).
-    - [ ] G5.4m-6q expression + type printer in alloy-core (new `print.rs`, `// Java: Expr.toString / Type.toString`) over the
-          resolved model, unit tests on the three forms above. No LSP change, so no score change.
+    - [x] G5.4m-6q (2026-12-02) DONE: `alloy-core/src/print.rs` `expr_text` (None for unported forms) + `type_text`; 6 unit tests (ExprCall args, CAST2SIGINT `Int[1]`, JOIN, arrows, None, `{this/SeqIdx}`). No LSP change, no score change.
     - [ ] G5.4m-6r ExprBadCall text (`ExprBadCall.java:98-132`: header `pred|fun <label>.`, `The parameters are` lines, `so the
           arguments cannot be` lines `  <expr> (type = <type>)`, `cannot be empty` variant) + keep wrong-arity same-name
           functions as bad candidates in `sema.rs` `func_cands` (typed EMPTY) + merged span in `jtype.rs` `check_calls`.

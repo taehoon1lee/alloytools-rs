@@ -198,6 +198,19 @@ hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), exec
 diagnostics are already >= 95%. Work on the category with the largest gap first, taking its largest failure
 bucket (`check_lsp.py --cat <c>` prints them); the open tasks below are the known ones. `diag_exact` (G5.4k) is
 not part of the goal.
+- [ ] G5.4g-6 (DO THIS FIRST, environment builder analysis 2026-12-02; the goal now only needs references +11:
+      744 -> 755/794; every other category is >= 95%). Largest bucket, 16+12 steps in `models/utilities/types/*`
+      (`check_lsp.py --id models/utilities/types/boolean --cat references --verbose`):
+      (1) when references parse a sibling that fails, Java publishes with `toPublishDiagnosticsParams(err)` =
+          `filePathToUri(err.pos.filename)` = Paths form `file:///D:/...`; only `fileUrisOfLastPublishedDiagnostics`
+          stores the request uri in File form (`file:/D:/...`, G5.4i-3). Rust now publishes the sibling error with the
+          File form: publish with the Paths form, keep the File form in the stored set.
+      (2) the sibling `sequence.als` error itself (G5.4m-6): Java "Name cannot be resolved; possible incorrect
+          function/predicate call; perhaps you used ( ) when you should have used [ ]\n\nThis cannot be a correct call to
+          pred this/add.\nThe parameters are\n  s: {this/Seq}\n  e: {this/elem}\n  added: {this/Seq}\nso the argu..." at
+          LSP 124:17-124:29; Rust says "...call to integer/add." at 0:0. Rust picks the opened `util/integer` add where
+          Java (mode 2) reports the module's own `pred this/add`; the range must be the call's.
+      Every `models/utilities/types/*` references/rename step carries these notes, so (1)+(2) together are > 11 steps.
 - [x] G5.4i-3 (2026-12-02) DONE (a): sibling uris. Sibling parses use Java's `File.toURI()` form (`uri.rs` `file_to_uri`), the error publish uses the error file's `filePathToUri` form, and the clear-on-done set is a Java HashSet iteration order (`jset.rs`). execute 168 -> 176/186. (b) already passes (temporal sessions 0 failures). Left (split below as G5.4i-3c/d). Original spec (DO THIS FIRST; environment builder analysis 2026-12-02; execute needs +9 for the goal, these are 10)
       (a) 6 steps `models/utilities/types/{boolean,graph,ordering,relation,ternary,time}` (#74/#78): the publishDiagnostics
       that `done()` sends to clear `fileUrisOfLastPublishedDiagnostics` must carry the uri EXACTLY as Java stored it.
@@ -224,7 +237,7 @@ not part of the goal.
         when the instance is found at length 1); for a static command step is 0 (no prefix). Note `clauses > 0`:
         that is also why tree#36 (3c) differs - Java's count there is not 0.
   - [ ] G5.4i-3c (2026-12-02 split) `extra/book/appendixA/tree#36` (6 steps): Rust's translation is `trivial` (constant-folded, `exact/instance.rs` `solved.translation.trivial`), so it reports 0 vars / 0 primary / no clauses; Java builds a real CNF (1022 vars, 404 primary, 1106 clauses). Output shape must be `N vars. N primary vars. N clauses. Nms.` Needs the real CNF counts for the trivial case (or the same CNF build), NOT invented numbers. NOTES LSP 'G5.4i-3c'.
-  - [ ] G5.4i-3d (2026-12-02 split) `extra/book/appendixE/p300-hotel` #78 (2 steps, `$.notes` length 8 vs 9): Java's done() clears no uri although a syntax error at step 64 was published (set should hold it); Rust's set still does. Find where Java's set loses the uri (NOTES LSP 'G5.4i-3d'). Also `extra/book/chapter5/lists` #78 (2 steps): Java emits "There were errors/warnings!" + a warning Err from the solver callback that Rust does not produce.
+  - [ ] G5.4i-3d (2026-12-02 split; 2026-12-02 BLOCKED: golden p300-hotel#78 has no trailing clear publish, live Java does; see NOTES 'HARNESS ISSUES') `extra/book/appendixE/p300-hotel` #78 (2 steps, `$.notes` length 8 vs 9): Java's done() clears no uri although a syntax error at step 64 was published (set should hold it); Rust's set still does. Find where Java's set loses the uri (NOTES LSP 'G5.4i-3d'). Also `extra/book/chapter5/lists` #78 (2 steps): Java emits "There were errors/warnings!" + a warning Err from the solver callback that Rust does not produce.
 - [ ] G5.4m (FIRST, SPLIT into m-0..m-3 below, environment builder analysis 2026-12-02) RESOLUTION MODE 2. The biggest remaining cluster (~400
       steps of hover/definition/references/rename + symbols) is 7 sessions where Java's LSP rejects the model because
       it parses with `CompUtil.parseEverything_fromFile(null, map, path, 2)` (CompModule `resolution = 2`) while

@@ -784,3 +784,15 @@ eference\...\cacheMemory.als`; 105 hover steps).
 - Java `SimpleReporter.solve(step, pv, tv, cl)` prints `startCount configs. ` (only if >1), `startStep..seenStep steps. ` (seenStep>0), then vars. Java's `startStep` = first trace length solved (= min trace), `seenStep` = largest one (SAT: the found length; UNSAT: max). The LSP line is `   <that>   Solving...`.
 - Rust: `seen_step` = pardinus `TemporalSolution.steps` (found length or max), carried as `ExactOutcome.seen_step` -> `Solution.seen_step`; static problems have 0 (no prefix).
 - Known gap (not judged because numbers are normalized to `#`): Java sums vars/primary/clauses over every length it tried; Rust's probe path reports only the final translation's stats.
+
+## HARNESS ISSUES — p300-hotel#78 trailing clear publish (G5.4i-3d, 2026-12-02)
+- Golden `harness/golden_lsp/extra__book__appendixE__p300-hotel.json` step 78 (ExecuteAlloyCommand) has 8 notes and NO
+  trailing `textDocument/publishDiagnostics`. Rust emits the clear (9 notes). Java's `publishDiagnostics()` (AlloyTextDocumentService
+  ~918-934) iterates `fileUrisOfLastPublishedDiagnostics`, which still holds the p300 uri (added at ~207 on the step-65 syntax error;
+  the step-77 `[]` publish at ~510/219 does NOT remove it from that set).
+- Live Java replay today (run_session on harness/lsp/sessions.json, two runs, `lsp_common.java_lsp_cmd()`) DOES emit the clear
+  publish at step 78 (9 notes, uri p300, diagnostics []). So the golden disagrees with the current 6.2.0 jar on this one session.
+- 184 of 186 execute goldens carry the trailing clear publish after the response-bounded RunCompleted (e.g. addressBook1 #54,
+  tree #36), so Rust's behavior is the general rule; the p300 golden is the outlier.
+- Conclusion: NOT fixable in Rust without special-casing the session. Judge issue; leave the step failing and report to the harness owner.
+  The same reasoning applies to `extra/book/chapter5/lists` #78 only if its warnings bundle is also a golden artefact (not checked).

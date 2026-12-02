@@ -658,3 +658,8 @@ Next: probe Java's exact ExprBadCall text on a reduced 2-choice model under tmp/
 Scores full (lsp_best.json updated): execute 176 -> 180/186; other categories unchanged (hover 4275, definition 4321, references 744, rename 759, diagnostics 1918, diag_exact 955).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. GOAL not reached: references 744/794 and rename 759/794 are below 95%.
 Next: G5.4i-3c (tree#36 trivial translation CNF counts; Kodkod-size port) or G5.4i-3d (p300-hotel syntax-error uri in the clear-on-done set).
+
+## 2026-12-02 G5.4i-3d — investigated, blocked by the golden (no code) (no commit of code)
+Scores unchanged (lsp p300-hotel execute 1/2; full run not repeated, no code changed).
+Found: golden p300-hotel#78 has no trailing clear publish; live Java 6.2.0 replay emits one (twice); 184/186 other goldens do. Logged under NOTES 'HARNESS ISSUES'.
+Next: G5.4i-3c (tree#36, real CNF counts for a trivial translation, Kodkod-size port) or G5.4m-6a/6b (ExprBadCall text probe first, NOTES 'G5.4m-6a/6b scoping').

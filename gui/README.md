@@ -90,6 +90,16 @@ $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-C linker-flavor=ld.lld"
 cargo install tauri-driver --locked
 ```
 
+## Installer (NSIS)
+```powershell
+. gui/env.ps1; cd gui; npx tauri build      # -> src-tauri/target/release/bundle/nsis/Alloy (Rust)_<ver>_x64-setup.exe
+```
+The Tauri CLI comes from npm (`@tauri-apps/cli`, prebuilt): `cargo install tauri-cli` needs `ring`, i.e. a C compiler.
+`tauri build` runs `npm run build` (beforeBuildCommand), builds the release app with this recipe (rust-lld, ...) and
+downloads NSIS + nsis_tauri_utils once. Per-user install, WebView2 bootstrapper if the runtime is missing.
+MSI (WiX 3.14) is not enabled: `light.exe` fails creating the cabinet (`LGHT0001 DirectoryNotFoundException` in
+`CreateCabFinish`) on this Windows build, whatever TEMP/-cc is used; candle works.
+
 ## Next
-Installers (`tauri build` / NSIS / MSI), Stop/timeout for long commands, next instance (`Solution::next`), a theme
+MSI (see above), Stop/timeout for long commands, next instance (`Solution::next`), a theme
 editor.

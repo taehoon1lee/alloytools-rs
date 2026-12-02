@@ -137,6 +137,33 @@ test("Save writes the editor text and clears the dirty marker; Ctrl+S saves too"
   await expect(page.locator("#commands li")).toHaveCount(4);
 });
 
+test("Next shows other instances until there are no more", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "show").click();
+  await expect(page.locator(".verdict")).toHaveText(/^show: Instance found\. Predicate is consistent, as expected\. \(/);
+  await page.click(".next-button");
+  await expect(page.locator(".verdict")).toHaveText(/— instance 2 \(/);
+  await page.locator(".tabs button", { hasText: "Text" }).click();
+  await expect(page.locator("pre.instance")).toContainText("Book$0->Name$1->Addr$1");
+  await page.click(".next-button");
+  await expect(page.locator(".verdict")).toHaveText(/— instance 3 \(/);
+  await page.click(".next-button");
+  await expect(page.locator(".next-note")).toContainText("There are no more satisfying instances.");
+  await expect(page.locator(".next-button")).toBeDisabled();
+  await expect(page.locator("#status")).toHaveText("no more instances");
+  await expect(page.locator(".verdict")).toHaveText(/— instance 3 \(/); // the last instance stays on screen
+});
+
+test("checks without counterexample and traces have no Next", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "noDup").click();
+  await expect(page.locator(".verdict")).toHaveText(/^noDup: No counterexample found/);
+  await expect(page.locator(".next-button")).toHaveCount(0);
+  await executeButton(page, "trace").click();
+  await expect(page.locator(".states button")).toHaveCount(3);
+  await expect(page.locator(".next-button")).toHaveCount(0);
+});
+
 test("Stop ends a long execution; the button shows only while a command runs", async ({ page }) => {
   await openBook(page, { executeDelays: [30000, 0] });
   await expect(page.locator("#stop")).toBeHidden();

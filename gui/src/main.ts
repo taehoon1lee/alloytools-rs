@@ -323,7 +323,8 @@ async function renderResult(r: RunDto): Promise<void> {
     if (r.error) showErrorLocation(r.error);
     return;
   }
-  head.textContent = `${r.command.label}: ${verdict(r.command, r.sat)} (${timing(r)})`;
+  const nth = r.answer > 1 ? ` — instance ${r.answer}` : "";
+  head.textContent = `${r.command.label}: ${verdict(r.command, r.sat)}${nth} (${timing(r)})`;
   resultBox.append(head);
   const inst = r.instance;
   if (!inst) return;
@@ -338,6 +339,16 @@ async function renderResult(r: RunDto): Promise<void> {
   const textTab = document.createElement("button");
   textTab.textContent = "Text";
   tabs.append(graphTab, textTab);
+  if (r.can_next && r.run_id > 0) {
+    // Java's Next (A4Solution.next): another instance of the same command, the ones shown so far excluded
+    const nextButton = document.createElement("button");
+    nextButton.className = "next-button";
+    nextButton.textContent = "Next";
+    nextButton.title = "Show another instance";
+    nextButton.disabled = running;
+    nextButton.addEventListener("click", () => void showNextInstance(r.run_id, r.command?.label ?? "command"));
+    tabs.append(nextButton);
+  }
 
   const nav = document.createElement("div");
   nav.className = "states";
@@ -465,6 +476,47 @@ async function renderResult(r: RunDto): Promise<void> {
   await show();
 }
 
+/** Java's Next: replaces the result with the next instance, or says that there are no more. */
+async function showNextInstance(runId: number, label: string): Promise<void> {
+  if (running) return;
+  const gen = fileGen;
+  running = true;
+  stopButton.hidden = false;
+  stopButton.disabled = false;
+  renderCommands();
+  resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = true));
+  setStatus(`Looking for another instance of ${label}…`);
+  let keepNext = true;
+  try {
+    const r = await backend.nextInstance(runId);
+    if (gen !== fileGen) return;
+    if (r.error?.kind === "stopped") {
+      setStatus("stopped");
+    } else if (r.error) {
+      setStatus(errorText(r.error), true);
+    } else if (!r.sat) {
+      // Java SimpleReporter: "There are no more satisfying instances.\n\nNote: due to symmetry breaking ..."
+      keepNext = false;
+      const note = document.createElement("p");
+      note.className = "next-note";
+      note.textContent =
+        "There are no more satisfying instances. Note: due to symmetry breaking and other optimizations, some equivalent solutions may have been omitted.";
+      resultBox.querySelector(".verdict")?.after(note);
+      setStatus("no more instances");
+    } else {
+      setStatus("done");
+      await renderResult(r);
+    }
+  } catch (e) {
+    if (gen === fileGen) setStatus(`next failed: ${describe(e)}`, true);
+  } finally {
+    running = false;
+    stopButton.hidden = true;
+    renderCommands();
+    resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = !keepNext));
+  }
+}
+
 /**
  * Executes the command the user clicked (index + label from the last analysis) on the current editor text.
  * The text may have changed since that analysis, so it is analyzed again first and the command is looked up
@@ -507,6 +559,7 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
     running = false;
     stopButton.hidden = true;
     renderCommands();
+    resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = false));
     if (text() !== snapshot) scheduleAnalyze(); // edits made while the command ran
   }
 }

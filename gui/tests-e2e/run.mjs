@@ -162,6 +162,17 @@ async function main() {
       if (labels < 10) throw new Error(`only ${labels} graph labels`);
     });
 
+    await scenario("Next shows another instance (Java's A4Solution.next)", async () => {
+      await click((await findAll(".next-button"))[0]);
+      const v = await waitFor("the second instance", async () => {
+        const els = await findAll(".verdict");
+        const t = els.length ? await text(els[0]) : "";
+        return t.includes("instance 2") ? t : null;
+      }, 120000);
+      if (!v.startsWith("solvePuzzle: Instance found.")) throw new Error(`verdict ${v}`);
+      await waitFor("its graph", async () => (await js("return document.querySelectorAll('.graph-canvas svg text').length")) > 5);
+    });
+
     await scenario("check: no counterexample", async () => {
       await click((await findAll("#commands li button"))[1]);
       await waitFor("the check verdict", async () => {

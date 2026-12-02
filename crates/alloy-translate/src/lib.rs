@@ -94,6 +94,7 @@ pub struct Solution {
     pub maxseq: i32,
     instance: Option<Instance>,
     xml_data: Option<XmlData>,
+    primary_model: Option<Vec<bool>>,
 }
 
 impl Solution {
@@ -109,12 +110,14 @@ impl Solution {
     pub fn to_xml(&self) -> Option<String> {
         self.xml_data.as_ref().map(xml::write_solution_xml)
     }
+    /// Static SAT answers: the primary-variable assignment Java's `next()` blocks (pass it to [`next_solution`]).
+    pub fn primary_model(&self) -> Option<&Vec<bool>> {
+        self.primary_model.as_ref()
+    }
     /// Advance to the next solution (blocks the current one), like `A4Solution.next()`.
-    /// Returns Ok(true) if a new solution was found.
+    /// Not available on a `Solution` alone (it does not keep the world): use [`next_solution`].
     pub fn next(&mut self) -> Result<bool, AlloyError> {
-        Err(AlloyError::unsupported(
-            "Solution::next not implemented yet (M7)",
-        ))
+        Err(AlloyError::unsupported("Solution::next: use alloy_translate::next_solution(world, index, opt, blocked, stop)"))
     }
 }
 
@@ -162,6 +165,38 @@ fn execute_command_inner(
     opt: &Options,
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Solution, AlloyError> {
+    solve_and_finish(world, index, opt, |model, eopt| exact::solve_first(world, model, index, eopt, stop))
+}
+
+/// Java `A4Solution.next()` for the GUI's Next button: the command solved again, blocking every answer shown so far.
+/// `blocked` = their [`Solution::primary_model`]s (the first one from `execute_command*`); `Ok` with `sat == false`
+/// means "There are no more satisfying instances." Static commands only (temporal: `Unsupported` for now).
+pub fn next_solution(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    blocked: &[Vec<bool>],
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<Solution, AlloyError> {
+    let stopped = |s: &Option<std::sync::Arc<std::sync::atomic::AtomicBool>>| {
+        s.as_ref().map_or(false, |f| f.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    let r = solve_and_finish(world, index, opt, |model, eopt| {
+        exact::solve_next(world, model, index, eopt, blocked, stop.clone())
+    });
+    match r {
+        Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
+        other => other,
+    }
+}
+
+/// Builds the model, runs `solve`, then verification / GUI macros / the Solution (shared by first and next answers).
+fn solve_and_finish(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    solve: impl FnOnce(&sema::Model, &Options) -> Result<exact::ExactOutcome, AlloyError>,
+) -> Result<Solution, AlloyError> {
     let model = sema::build(&world.modules)?;
     let do_verify = opt.verify
         || std::env::var("ALLOY_RS_VERIFY").map_or(false, |v| !v.is_empty() && v != "0");
@@ -173,7 +208,8 @@ fn execute_command_inner(
     } else {
         opt
     };
-    let out = exact::solve_first(world, &model, index, effective_opt, stop)?;
+    let out = solve(&model, effective_opt)?;
+    let primary_model = out.primary_model;
     let instance = out.instance.map(|states| Instance {
         trace_length: states.len() as i32,
         loop_state: out.loop_state,
@@ -226,6 +262,7 @@ fn execute_command_inner(
         maxseq: out.maxseq,
         instance,
         xml_data,
+        primary_model,
     })
 }
 
@@ -290,6 +327,130 @@ mod type_check_tests {
         assert!(check("join", "sig Node { next: lone Node }\nrun { some n: Node | some n.next } for 3\n").is_ok());
         assert!(check("qual", "sig A { f: A }\nsig B { f: B }\nfact { some A <: f }\n").is_ok());
         assert!(check("own", "sig A { f: A } { some f }\nsig B { f: B }\n").is_ok());
+    }
+}
+
+#[cfg(test)]
+mod next_tests {
+    use super::*;
+
+    fn world(name: &str, src: &str) -> World {
+        let dir = std::env::temp_dir().join(format!("alloy_rs_next_{}_{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("n.als");
+        std::fs::write(&f, src).unwrap();
+        alloy_core::parse_everything_from_file(&f).unwrap()
+    }
+
+    /// Next until "no more instances": the primary assignments of the answers (every answer must have an instance).
+    fn enumerate(w: &World, idx: usize, opt: &Options, limit: usize) -> Vec<Vec<bool>> {
+        let first = execute_command(w, idx, opt).unwrap();
+        if !first.sat {
+            return Vec::new();
+        }
+        assert!(first.instance().is_some());
+        let mut blocked = vec![first.primary_model().cloned().unwrap()];
+        while blocked.len() < limit {
+            let s = next_solution(w, idx, opt, &blocked, None).unwrap();
+            if !s.sat {
+                break;
+            }
+            assert!(s.instance().is_some());
+            blocked.push(s.primary_model().cloned().unwrap());
+        }
+        blocked
+    }
+
+    fn check_against_count(name: &str, src: &str) {
+        let w = world(name, src);
+        let opt = Options { symmetry: 0, ..Options::default() };
+        let all = enumerate(&w, 0, &opt, 500);
+        let (count, capped) = count_solutions(&w, 0, &opt, 500).unwrap();
+        assert!(!capped, "{name}: too many solutions for the test");
+        assert_eq!(all.len() as u32, count, "{name}: Next without symmetry breaking must enumerate every solution");
+        // distinct as assignments (Alloy renames the atoms it shows, so {A0} and {A1} both print as A$0)
+        let norm = |m: &Vec<bool>| m.iter().rposition(|b| *b).map_or(Vec::new(), |i| m[..=i].to_vec());
+        let distinct: std::collections::BTreeSet<Vec<bool>> = all.iter().map(norm).collect();
+        assert_eq!(distinct.len(), all.len(), "{name}: an answer came twice");
+    }
+
+    #[test]
+    fn next_without_symmetry_enumerates_exactly_the_counted_solutions() {
+        check_against_count("subsets", "sig A {}\nrun {} for 3");
+        check_against_count("relation", "sig A { r: set A }\nrun { some r } for 2");
+        check_against_count("ordered", "open util/ordering[S]\nsig S { v: lone S }\nrun { some v } for 3 but 2 S");
+    }
+
+    /// Manual corpus check (slow): `cargo test -p alloytools-rs-translate --release -- --ignored next_matches_count_on_the_corpus --nocapture`.
+    /// For every static SAT command of reference/models that solves in < 200 ms and has at most 10 solutions
+    /// (symmetry 0), Next must enumerate exactly `count_solutions` answers (the counts are judged against Java by
+    /// `harness/check.py --count`). Each Next translates again, so big or slow commands are skipped.
+    #[test]
+    #[ignore]
+    fn next_matches_count_on_the_corpus() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/models");
+        let mut files = Vec::new();
+        let mut stack = vec![root];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if p.extension().map_or(false, |x| x == "als") {
+                    files.push(p);
+                }
+            }
+        }
+        files.sort();
+        let opt = Options { symmetry: 0, ..Options::default() };
+        let (mut checked, mut failed) = (0, Vec::new());
+        for f in files {
+            let Ok(w) = alloy_core::parse_everything_from_file(&f) else { continue };
+            for idx in 0..w.commands().len() {
+                // symmetry 0 can make a command very slow: give the first solve 200 ms (the Stop flag), skip it otherwise
+                let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let timer = flag.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    timer.store(true, std::sync::atomic::Ordering::Relaxed);
+                });
+                let Ok(first) = execute_command_with_stop(&w, idx, &opt, Some(flag)) else { continue };
+                if first.temporal || !first.sat {
+                    continue;
+                }
+                let Ok((count, capped)) = count_solutions(&w, idx, &opt, 10) else { continue };
+                if capped || count == 0 {
+                    continue;
+                }
+                let n = enumerate(&w, idx, &opt, 11).len() as u32;
+                eprintln!("  {}#{idx}: next {n}, count {count}", f.file_name().unwrap_or_default().to_string_lossy());
+                checked += 1;
+                if n != count {
+                    failed.push(format!("{}#{idx}: next {n} vs count {count}", f.display()));
+                }
+            }
+        }
+        eprintln!("next vs count: {checked} commands checked, {} mismatches {:?}", failed.len(), failed);
+        assert!(checked >= 10 && failed.is_empty());
+    }
+
+    #[test]
+    fn next_with_symmetry_breaking_skips_isomorphic_instances() {
+        // `sig A {} run {} for 3`: 8 subsets, 4 up to isomorphism (0..3 atoms); Kodkod's lex-leader keeps one per class
+        let w = world("sym", "sig A {}\nrun {} for 3");
+        let all = enumerate(&w, 0, &Options::default(), 50);
+        assert_eq!(all.len(), 4);
+    }
+
+    #[test]
+    fn next_on_a_temporal_command_is_not_ported_yet() {
+        let w = world("temporal", "var sig P {}\nrun { eventually some P } for 2");
+        let first = execute_command(&w, 0, &Options::default()).unwrap();
+        let blocked = vec![first.primary_model().cloned().unwrap_or_default()];
+        let Err(e) = next_solution(&w, 0, &Options::default(), &blocked, None) else {
+            panic!("Next on a temporal command must be Unsupported for now")
+        };
+        assert_eq!(e.kind, ErrorKind::Unsupported);
     }
 }
 

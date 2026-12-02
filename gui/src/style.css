@@ -51,6 +51,8 @@ footer#status { padding: 4px 10px; border-top: 1px solid var(--line); color: var
 footer#status.error { color: var(--err); }
 
 .tabs { display: flex; gap: 4px; margin: 6px 0 2px; }
+.tabs .next-button { margin-left: auto; }
+.next-note { margin: 2px 0; color: var(--muted); font-size: 12px; }
 .viz-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
 .viz-controls select { font: inherit; }
 .viz-controls .fit-toggle { margin-left: auto; }

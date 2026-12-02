@@ -77,7 +77,8 @@ If `cargo` is not found: `export PATH="$HOME/.cargo/bin:$PATH"` (bash) / `$env:P
   in source order, as `CommandInfo` (fields = Java `Command` fields; `scope_string` = `Command.toString()`).
 - `alloy_translate::execute_command(&World, idx, &Options) -> Result<Solution, AlloyError>`
   (≈ `TranslateAlloyToKodkod.execute_command`). `Solution{sat, temporal, translate_ms, solve_ms, stats, ..}`,
-  `Solution::instance()`, `Solution::next()` (≈ `A4Solution.next()`).
+  `Solution::instance()`; next answer: `next_solution(&World, idx, &Options, blocked, stop)` with the
+  `Solution::primary_model()`s shown so far (≈ `A4Solution.next()`, static commands); `execute_command_with_stop` (GUI Stop).
 - `AlloyError.kind`: `Syntax`/`Type`/`Other` mirror Java `ErrorSyntax`/`ErrorType`/other `Err`;
   `Unsupported` = not ported yet (always a failure, but honest).
 - A Java `ERROR` command (e.g. "higher-order quantification that could not be skolemized") must be an

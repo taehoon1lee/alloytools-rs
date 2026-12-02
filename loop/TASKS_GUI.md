@@ -198,7 +198,16 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
 - [ ] G5.9 LSP `StopExecution`: the Rust server runs ExecuteAlloyCommand synchronously inside the request loop, so a Stop
       request cannot arrive during a run; Java runs it with `CompletableFuture.runAsync`. Needs the run on a background
       thread (the `Out` writer is already shared) + `execute_command_with_stop`; keep the transcripts green.
-- [ ] G5.10 next instance (Java "Next"): `alloy_translate::Solution::next` is still Unsupported.
+- [x] G5.10 next instance (Java "Next", static commands; environment builder 2026-12-02): `pardinus::translator::solve_excluding`
+      (same problem + one blocking clause per earlier answer over every primary variable, Java-order SBP, one
+      deterministic config; trivially true problems enumerate the free primaries), `alloy_translate::next_solution`
+      + `Solution::primary_model`; app `next_instance(run_id)` keeps the chain (file, text, command, answers shown) and the
+      Next button (answer N in the verdict, Java's "There are no more satisfying instances." at the end, Stop works).
+      Checks: unit tests (Next with symmetry 0 enumerates exactly `count_solutions` on 3 models; with symmetry 4 classes
+      for `sig A {} run {} for 3`; temporal = Unsupported), ignored corpus test `next_matches_count_on_the_corpus`,
+      UI tests (26/26), E2E main suite (Next on farmer).
+  - [ ] G5.10b temporal Next (Java 6: New Config / New Fork / New Init / New Trace through Pardinus).
+  - [ ] G5.10c keep the solver per chain (Java keeps Kodkod's iterator; today each Next translates again).
 
 ## G5.4 — LSP port (judge: `python harness/check_lsp.py`, protocol: harness/SCHEMA_LSP.md, prompt: loop/PROMPT_LSP.md)
 Java: `reference/alloy-java/org.alloytools.alloy.lsp/src/main/java/org/alloytools/alloy/lsp/provider/` (the 6.2.0 jar

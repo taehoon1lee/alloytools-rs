@@ -23,6 +23,17 @@ struct AppState {
     lsp: Arc<lsp::LspWorker>,
     /// the stop flag of the command being executed (Stop button)
     running: Mutex<Option<Arc<std::sync::atomic::AtomicBool>>>,
+    /// the latest answer's run and what Next needs to continue it
+    chain: Mutex<Option<Chain>>,
+}
+
+/// Java's Next continues the latest run: same file/text/command, every answer shown so far blocked.
+struct Chain {
+    run_id: u64,
+    path: String,
+    text: String,
+    index: usize,
+    blocked: Vec<Vec<bool>>,
 }
 
 fn internal(msg: impl Into<String>) -> ErrorDto {
@@ -79,18 +90,50 @@ async fn analyze(path: String, text: String) -> Result<Analysis, ErrorDto> {
     analyzer(move || backend::analyze(&PathBuf::from(path), &text)).await
 }
 
-#[tauri::command]
-async fn execute(state: State<'_, AppState>, path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
+/// Runs `job` with a fresh stop flag (the Stop button), then keeps the answer for `visualize` and for Next.
+async fn run_with_stop(
+    state: &AppState,
+    chain_base: (String, String, usize, Vec<Vec<bool>>),
+    job: impl FnOnce(Arc<std::sync::atomic::AtomicBool>) -> backend::RunResult + Send + 'static,
+) -> Result<RunDto, ErrorDto> {
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     *state.running.lock().map_err(|_| internal("state lock poisoned"))? = Some(stop.clone());
-    let result = analyzer(move || backend::execute(&PathBuf::from(path), &text, index, Some(stop))).await;
+    let result = analyzer(move || job(stop)).await;
     *state.running.lock().map_err(|_| internal("state lock poisoned"))? = None;
-    let (mut dto, xml) = result?;
+    let (mut dto, xml, primary) = result?;
     if let Some(xml) = xml {
         dto.run_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
         *state.last.lock().map_err(|_| internal("state lock poisoned"))? = Some((dto.run_id, xml));
     }
+    let mut chain = state.chain.lock().map_err(|_| internal("state lock poisoned"))?;
+    match primary {
+        Some(model) if dto.can_next => {
+            let (path, text, index, mut blocked) = chain_base;
+            blocked.push(model);
+            *chain = Some(Chain { run_id: dto.run_id, path, text, index, blocked });
+        }
+        _ if dto.sat == Some(false) && dto.error.is_none() => {} // "no more instances": the chain stays as it was
+        _ => *chain = None,
+    }
     Ok(dto)
+}
+
+#[tauri::command]
+async fn execute(state: State<'_, AppState>, path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
+    let base = (path.clone(), text.clone(), index, Vec::new());
+    run_with_stop(&state, base, move |stop| backend::execute(&PathBuf::from(path), &text, index, Some(stop))).await
+}
+
+/// Java's Next on the answer `run_id` (the latest one): another instance of the same command, or
+/// `sat == false` when there are no more.
+#[tauri::command]
+async fn next_instance(state: State<'_, AppState>, run_id: u64) -> Result<RunDto, ErrorDto> {
+    let (path, text, index, blocked) = match &*state.chain.lock().map_err(|_| internal("state lock poisoned"))? {
+        Some(c) if c.run_id == run_id => (c.path.clone(), c.text.clone(), c.index, c.blocked.clone()),
+        _ => return Err(internal("this instance is no longer the latest; execute the command again")),
+    };
+    let base = (path.clone(), text.clone(), index, blocked.clone());
+    run_with_stop(&state, base, move |stop| backend::next(&PathBuf::from(path), &text, index, &blocked, Some(stop))).await
 }
 
 #[tauri::command]
@@ -179,6 +222,7 @@ fn main() {
             next_id: AtomicU64::new(0),
             lsp: Arc::new(lsp::LspWorker::start()),
             running: Mutex::new(None),
+            chain: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             ready,
@@ -186,6 +230,7 @@ fn main() {
             write_text,
             analyze,
             execute,
+            next_instance,
             stop_execution,
             set_text_metrics,
             visualize,

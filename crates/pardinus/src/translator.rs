@@ -698,6 +698,95 @@ pub fn count_projected(p: &mut Problem, limit: u32, only: Option<&[N]>) -> Resul
     }
 }
 
+/// Java `A4Solution.next()` for a static problem (Kodkod's `Solver.solveAll` iterator): the problem solved again with
+/// one blocking clause per earlier answer, by one deterministic configuration with Java's symmetry-breaking order
+/// (none when `options.symmetry == 0`). `blocked` holds earlier answers' primary assignments, indexed
+/// `1..=num_primary` like [`Solved::model`] (an empty vector = the trivial all-false answer). Kodkod blocks every
+/// primary variable of each solution it returns; so does this. UNSAT = there are no more satisfying instances.
+/// Honors `options.stop` (the GUI's Stop): `Err("solver interrupted")`.
+pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved, String> {
+    let t_start = Instant::now();
+    let mut circ = translate_circuit(p)?;
+    let unsat = |circ: Circuit, translate_ms: f64| Solved {
+        sat: false,
+        translation: circ.into_translation(Some(false)),
+        model: Vec::new(),
+        vars: 0,
+        clauses: 0,
+        translate_ms,
+        solve_ms: 0.0,
+    };
+    if circ.circuit == FALSE {
+        return Ok(unsat(circ, t_start.elapsed().as_secs_f64() * 1000.0));
+    }
+    let order = if p.options.symmetry > 0 { SbpOrder::JavaOrder } else { SbpOrder::NoSbp };
+    let root = build_root_for_order(&p.ast, &mut circ, order)?;
+    let translate_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+    if root == FALSE {
+        return Ok(unsat(circ, translate_ms));
+    }
+    if root == TRUE && blocked.is_empty() {
+        // the first answer of a trivially true problem: the trivial (all-false) solution, like solve_portfolio
+        return Ok(Solved {
+            sat: true,
+            translation: circ.into_translation(Some(true)),
+            model: Vec::new(),
+            vars: 0,
+            clauses: 0,
+            translate_ms,
+            solve_ms: 0.0,
+        });
+    }
+    let t_solve = Instant::now();
+    // a trivially true root leaves every primary variable free: the answers are the assignments of the primaries
+    let max_primary = if root == TRUE { circ.nvars.max(0) as u32 } else { circ.factory.max_variable().max(0) as u32 };
+    let mut buf = ClauseBuffer::new();
+    if root != TRUE {
+        cnf::translate(&circ.factory, root, max_primary as i32, &mut buf);
+    }
+    let mut sat = BatSat::configured(false, 0.0, 0, Some(true));
+    if let Some(st) = p.options.stop.clone() {
+        sat.set_stop_flag(st);
+    }
+    if !buf.feed_to(&mut sat) {
+        return Ok(unsat(circ, translate_ms));
+    }
+    if (buf.num_vars.max(0) as u32) < max_primary {
+        sat.add_variables(max_primary - buf.num_vars.max(0) as u32);
+    }
+    for m in blocked {
+        let clause: Vec<i32> = (1..=max_primary)
+            .map(|v| if m.get(v as usize).copied().unwrap_or(false) { -(v as i32) } else { v as i32 })
+            .collect();
+        if clause.is_empty() || !sat.add_clause(&clause) {
+            return Ok(unsat(circ, translate_ms));
+        }
+    }
+    match sat.solve() {
+        Some(true) => {
+            if !circ.factory.eval_bv(circ.circuit, &|v| sat.value_of(v))? {
+                return Err("circuit verification failed: model evaluates circuit to false".into());
+            }
+            let mut model = vec![false; max_primary as usize + 1];
+            for v in 1..=max_primary {
+                model[v as usize] = sat.value_of(v);
+            }
+            let (vars, clauses) = (buf.num_vars, buf.num_clauses);
+            Ok(Solved {
+                sat: true,
+                translation: circ.into_translation(None),
+                model,
+                vars,
+                clauses,
+                translate_ms,
+                solve_ms: t_solve.elapsed().as_secs_f64() * 1000.0,
+            })
+        }
+        Some(false) => Ok(unsat(circ, translate_ms)),
+        None => Err("solver interrupted".into()),
+    }
+}
+
 /// First model without symmetry breaking and with lexicographically smallest assignment over `minimize` relations
 /// (using `solve_assuming`, matching MiniSat false-first behavior).
 pub fn first_instance(p: &mut Problem, minimize: &[N]) -> Result<Option<HashMap<N, TupleSet>>, String> {

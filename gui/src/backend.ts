@@ -34,6 +34,10 @@ export interface InstanceDto {
 export interface RunDto {
   /** handle for visualize(); 0 when there is no instance */
   run_id: number;
+  /** 1 for the first answer, 2.. for Next's answers, 0 when there is none */
+  answer: number;
+  /** Next can ask for another instance (static SAT answers) */
+  can_next: boolean;
   command: CommandDto | null;
   sat: boolean | null;
   temporal: boolean;
@@ -81,6 +85,8 @@ export interface Backend {
   execute(path: string, text: string, index: number): Promise<RunDto>;
   /** Stop button: the running execute() ends with an error of kind "stopped" */
   stopExecution(): Promise<void>;
+  /** Java's Next on the latest answer `runId`: another instance, or sat === false when there are no more */
+  nextInstance(runId: number): Promise<RunDto>;
   pickOpen(): Promise<string | null>;
   pickSave(defaultPath?: string): Promise<string | null>;
   confirm(message: string): Promise<boolean>;
@@ -107,6 +113,7 @@ export const tauriBackend: Backend = {
   analyze: (path, text) => invoke<Analysis>("analyze", { path, text }),
   execute: (path, text, index) => invoke<RunDto>("execute", { path, text, index }),
   stopExecution: () => invoke<void>("stop_execution"),
+  nextInstance: (runId) => invoke<RunDto>("next_instance", { runId }),
   pickOpen: async () => {
     const p = await open({ multiple: false, directory: false, filters: alloyFilter });
     return typeof p === "string" ? p : null;

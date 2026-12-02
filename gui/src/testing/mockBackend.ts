@@ -25,6 +25,8 @@ export interface MockScript {
 
 export interface MockState {
   calls: { name: string; args: unknown[] }[];
+  /** the text of the last execute (what the mock's Next continues) */
+  lastExecuted?: string;
   files: Record<string, string>;
   closeHandler: (() => Promise<boolean>) | null;
 }
@@ -194,12 +196,13 @@ function instanceFor(label: string): InstanceDto {
 export function executeText(text: string, index: number): RunDto {
   const a = analyzeText(text);
   const command = a.commands[index] ?? null;
-  const base: RunDto = { run_id: 0, command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
+  const base: RunDto = { run_id: 0, answer: 0, can_next: false, command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
   if (a.error) return { ...base, error: a.error };
   if (!command) return { ...base, error: { kind: "internal", msg: `no command #${index}`, file: "", line: -1, col: -1 } };
   if (command.label.includes("boom")) return { ...base, error: { kind: "error", msg: "the solver ran out of memory", file: "", line: -1, col: -1 } };
   const sat = command.kind === "run";
-  return { ...base, run_id: sat ? index + 1 : 0, sat, temporal: command.label.endsWith("trace"), instance: sat ? instanceFor(command.label) : null };
+  const temporal = command.label.endsWith("trace");
+  return { ...base, run_id: sat ? index + 1 : 0, answer: sat ? 1 : 0, can_next: sat && !temporal, sat, temporal, instance: sat ? instanceFor(command.label) : null };
 }
 
 /** A tiny drawing: one box + label per atom of the state, a caption naming theme/projection (for assertions). */
@@ -226,6 +229,7 @@ export function createMockBackend(script: MockScript): Backend {
   const log = (name: string, ...args: unknown[]) => state.calls.push({ name, args });
   const lspDocs: Record<string, string> = {};
   let stopRunning: (() => void) | null = null;
+  const nextChains = new Map<number, { index: number; answer: number }>();
   return {
     async readText(path) {
       log("readText", path);
@@ -243,6 +247,7 @@ export function createMockBackend(script: MockScript): Backend {
     },
     async execute(path, text, index) {
       log("execute", path, text, index);
+      state.lastExecuted = text;
       const delay = delays.shift() ?? 0;
       let stopped = false;
       if (delay) {
@@ -261,6 +266,22 @@ export function createMockBackend(script: MockScript): Backend {
         return { ...r, run_id: 0, sat: null, instance: null, error: { kind: "stopped", msg: "Solving stopped.", file: "", line: -1, col: -1 } };
       }
       return executeText(text, index);
+    },
+    async nextInstance(runId) {
+      log("nextInstance", runId);
+      // a run has 3 answers in the mock: the first, then two more with other atoms, then "no more"
+      const chain = nextChains.get(runId) ?? { index: runId - 1, answer: 1 };
+      const text = Object.values(state.files)[0] ?? "";
+      const first = executeText(state.lastExecuted ?? text, chain.index);
+      if (chain.answer >= 3) return { ...first, run_id: 0, answer: 0, can_next: false, sat: false, instance: null };
+      const answer = chain.answer + 1;
+      const newId = runId * 10 + answer;
+      nextChains.set(newId, { index: chain.index, answer });
+      const inst = first.instance && {
+        ...first.instance,
+        states: [{ "this/Book": [["Book$0"]], "this/Book.addr": [["Book$0", `Name$${answer - 1}`, `Addr$${answer - 1}`]] }],
+      };
+      return { ...first, run_id: newId, answer, instance: inst };
     },
     async stopExecution() {
       log("stopExecution");

@@ -32,6 +32,8 @@ pub struct ExactOutcome {
     pub bitwidth: i32,
     pub maxseq: i32,
     pub xml_data: Option<XmlData>,
+    /// Static SAT answers: the primary-variable assignment (`Solved::model`), which `solve_next` blocks.
+    pub primary_model: Option<Vec<bool>>,
 }
 
 /// Java `UniqueNameGenerator`.
@@ -80,6 +82,7 @@ pub fn solve_first(
             bitwidth: cx.bitwidth,
             maxseq: cx.maxseq,
             xml_data: None,
+            primary_model: None,
         };
         if !ts.sat || (!opt.want_instance && !opt.want_xml) {
             return Ok(out);
@@ -107,6 +110,43 @@ pub fn solve_first(
         return Ok(out);
     }
     let solved = pardinus::translator::solve_portfolio(&mut p).map_err(fatal)?;
+    render_static(world, idx, opt, &mut cx, &mut p, solved, prep_ms)
+}
+
+/// Java `A4Solution.next()` for a static problem: `blocked` = the primary assignments of the answers shown so far
+/// (`ExactOutcome::primary_model`); the result is the next instance, or UNSAT when there are no more.
+/// Temporal problems (Java's New Config / New Fork / New Init / New Trace) are not ported yet.
+pub fn solve_next(
+    world: &alloy_core::World,
+    model: &Model,
+    idx: usize,
+    opt: &crate::Options,
+    blocked: &[Vec<bool>],
+    stop: Option<Arc<AtomicBool>>,
+) -> Result<ExactOutcome, AlloyError> {
+    let t0 = Instant::now();
+    let (mut cx, mut p) = prepare(world, model, idx, opt)?;
+    let prep_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    p.options.stop = stop;
+    if p.options.temporal {
+        return Err(AlloyError::unsupported(
+            "next instance of a temporal command (Java's New Config / New Fork / New Init / New Trace) is not ported yet",
+        ));
+    }
+    let solved = pardinus::translator::solve_excluding(&mut p, blocked).map_err(fatal)?;
+    render_static(world, idx, opt, &mut cx, &mut p, solved, prep_ms)
+}
+
+/// The static part of `solve_first` / `solve_next` after solving: the outcome, the instance and its XML.
+fn render_static(
+    world: &alloy_core::World,
+    idx: usize,
+    opt: &crate::Options,
+    cx: &mut Cx<'_>,
+    p: &mut Problem,
+    solved: pardinus::translator::Solved,
+    prep_ms: f64,
+) -> Result<ExactOutcome, AlloyError> {
     let mut out = ExactOutcome {
         sat: solved.sat,
         temporal: false,
@@ -123,6 +163,7 @@ pub fn solve_first(
         bitwidth: cx.bitwidth,
         maxseq: cx.maxseq,
         xml_data: None,
+        primary_model: solved.sat.then(|| solved.model.clone()),
     };
     if !solved.sat || (!opt.want_instance && !opt.want_xml) {
         return Ok(out);

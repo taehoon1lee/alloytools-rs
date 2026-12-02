@@ -75,6 +75,10 @@ pub struct RunDto {
     pub error: Option<ErrorDto>,
     /// handle for `visualize` (0 = nothing to visualize); set by the Tauri layer
     pub run_id: u64,
+    /// 1 for the first answer of a run, 2.. for the answers of Next (0 when there is no answer)
+    pub answer: u32,
+    /// Next can ask for another instance (static SAT answers; temporal ones: Java's New Config/... not ported)
+    pub can_next: bool,
 }
 
 fn commands(world: &alloy_core::World) -> Vec<CommandDto> {
@@ -106,13 +110,39 @@ pub fn analyze(path: &Path, text: &str) -> Analysis {
 /// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults). A SAT result
 /// also returns the instance XML as SimpleGUI writes it (`$name` macro skolems; harness/check_xml.py), which the
 /// graph view feeds to the visualizer.
+/// What `execute` / `next` return: the DTO, the instance XML (for `visualize`) and the answer's primary assignment
+/// (what Next blocks).
+pub type RunResult = (RunDto, Option<String>, Option<Vec<bool>>);
+
 /// `stop`: raised by the Stop button (Java SimpleGUI's Stop); the run then ends with an error of kind `stopped`.
 pub fn execute(
     path: &Path,
     text: &str,
     index: usize,
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
-) -> (RunDto, Option<String>) {
+) -> RunResult {
+    run(path, text, index, &[], stop)
+}
+
+/// Java's Next (`A4Solution.next()`): the same command on the same text, blocking the `blocked` answers shown so far.
+/// `sat == Some(false)` = "There are no more satisfying instances."
+pub fn next(
+    path: &Path,
+    text: &str,
+    index: usize,
+    blocked: &[Vec<bool>],
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> RunResult {
+    run(path, text, index, blocked, stop)
+}
+
+fn run(
+    path: &Path,
+    text: &str,
+    index: usize,
+    blocked: &[Vec<bool>],
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> RunResult {
     let mut out = RunDto {
         command: None,
         sat: None,
@@ -122,24 +152,35 @@ pub fn execute(
         instance: None,
         error: None,
         run_id: 0,
+        answer: 0,
+        can_next: false,
     };
     let world = match alloy_core::parse_everything_from_text(path, text) {
         Ok(w) => w,
         Err(e) => {
             out.error = Some((&e).into());
-            return (out, None);
+            return (out, None, None);
         }
     };
     out.command = commands(&world).into_iter().nth(index);
     if out.command.is_none() {
         out.error = Some(ErrorDto::internal(format!("no command #{index} (the model has {})", world.commands().len())));
-        return (out, None);
+        return (out, None, None);
     }
     let opts = alloy_translate::Options { want_xml: true, gui_macros: true, ..alloy_translate::Options::default() };
     let mut xml = None;
-    match alloy_translate::execute_command_with_stop(&world, index, &opts, stop) {
+    let mut primary = None;
+    let result = if blocked.is_empty() {
+        alloy_translate::execute_command_with_stop(&world, index, &opts, stop)
+    } else {
+        alloy_translate::next_solution(&world, index, &opts, blocked, stop)
+    };
+    match result {
         Ok(sol) => {
             xml = if sol.sat { sol.to_xml() } else { None };
+            primary = sol.primary_model().cloned();
+            out.answer = if sol.sat { blocked.len() as u32 + 1 } else { 0 };
+            out.can_next = sol.sat && !sol.temporal && primary.is_some();
             out.sat = Some(sol.sat);
             out.temporal = sol.temporal;
             out.translate_ms = sol.translate_ms;
@@ -155,7 +196,7 @@ pub fn execute(
         }
         Err(e) => out.error = Some((&e).into()),
     }
-    (out, xml)
+    (out, xml, primary)
 }
 
 /// Runs `f` on a fresh thread with the analyzer's stack; a panic becomes an `internal` error.
@@ -223,7 +264,7 @@ mod tests {
     fn execute_runs_the_editor_text_on_a_big_stack() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
         let text = std::fs::read_to_string(&p).unwrap();
-        let (r, xml) = on_analyzer_stack(move || execute(&p, &text, 0, None)).unwrap();
+        let (r, xml, _) = on_analyzer_stack(move || execute(&p, &text, 0, None)).unwrap();
         assert_eq!(r.error, None);
         assert!(xml.expect("SAT has an instance XML").contains("<instance"));
         assert_eq!(r.sat, Some(true));
@@ -235,7 +276,7 @@ mod tests {
     #[test]
     fn execute_reports_bad_index_and_panics_as_errors() {
         let p = model("software-abstractions-book/chapter2/addressBook2a.als");
-        let (r, _) = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7, None);
+        let (r, _, _) = execute(&p, &std::fs::read_to_string(&p).unwrap(), 7, None);
         assert_eq!(r.error.map(|e| e.kind), Some("internal".to_string()));
         let crashed = on_analyzer_stack(|| -> u8 { panic!("boom") });
         assert!(crashed.unwrap_err().msg.contains("boom"));

@@ -2,8 +2,12 @@
 //! app process. The UI sends one LSP message at a time through the `lsp_call` IPC command and gets back the
 //! response plus every notification the server sent while handling it (e.g. `textDocument/publishDiagnostics`),
 //! the same "notifications before the response" order an editor sees on the wire.
+//!
+//! The server keeps per-document state that is not `Send` (e.g. `Rc` caches), so it lives on one long-lived
+//! thread with the analyzer's stack ([`LspWorker`]) and IPC calls hand it messages over a channel.
 
 use std::io::Write;
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -93,6 +97,72 @@ impl LspHost {
     }
 }
 
+/// Same as the analyzer threads: deep recursion in the front end needs a big stack (reserved, not committed).
+const LSP_STACK: usize = 1024 * 1024 * 1024;
+
+type Job = (String, Value, bool, mpsc::Sender<Result<LspReply, String>>);
+
+/// The language server's thread. A panic while handling a message is reported as an error and the server is
+/// restarted (fresh state: the UI re-sends `initialize` / `didOpen` when it opens a file).
+pub struct LspWorker {
+    tx: Mutex<Option<mpsc::Sender<Job>>>,
+}
+
+impl LspWorker {
+    pub fn start() -> Self {
+        LspWorker { tx: Mutex::new(Self::spawn()) }
+    }
+
+    fn spawn() -> Option<mpsc::Sender<Job>> {
+        let (tx, rx) = mpsc::channel::<Job>();
+        std::thread::Builder::new()
+            .name("alloy-lsp".into())
+            .stack_size(LSP_STACK)
+            .spawn(move || {
+                let mut host = LspHost::default();
+                for (method, params, request, reply) in rx {
+                    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| host.call(&method, params, request)));
+                    let answer = match r {
+                        Ok(rep) => Ok(rep),
+                        Err(p) => {
+                            host = LspHost::default();
+                            let msg = p
+                                .downcast_ref::<String>()
+                                .cloned()
+                                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                                .unwrap_or_else(|| "unknown panic".into());
+                            Err(format!("the language server crashed on {method}: {msg}"))
+                        }
+                    };
+                    let _ = reply.send(answer);
+                }
+            })
+            .ok()
+            .map(|_| tx)
+    }
+
+    /// Sends one message and waits for the server's reply (blocking: call it off the IPC thread).
+    pub fn call(&self, method: &str, params: Value, request: bool) -> Result<LspReply, String> {
+        let (rtx, rrx) = mpsc::channel();
+        let job: Job = (method.to_string(), params, request, rtx);
+        {
+            let mut tx = self.tx.lock().map_err(|_| "language server lock poisoned".to_string())?;
+            if tx.is_none() {
+                *tx = Self::spawn();
+            }
+            let sent = match tx.as_ref() {
+                Some(t) => t.send(job).is_ok(),
+                None => false,
+            };
+            if !sent {
+                *tx = None; // the thread is gone: start a new one on the next call
+                return Err("the language server is not running".into());
+            }
+        }
+        rrx.recv().map_err(|_| "the language server stopped".to_string())?
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +177,19 @@ mod tests {
         assert_eq!(r.error.as_ref().and_then(|e| e.get("code")).cloned(), Some(json!(-32601)));
         let r = h.call("textDocument/didOpen", json!({"textDocument": {"uri": "file:///C:/x.als", "text": "sig A {}"}}), false);
         assert_eq!(r.result, Value::Null);
+        assert!(r.error.is_none());
+    }
+
+    #[test]
+    fn worker_thread_answers_from_any_thread() {
+        let w = Arc::new(LspWorker::start());
+        let w2 = w.clone();
+        let r = std::thread::spawn(move || w2.call("initialize", json!({"processId": null, "rootUri": null, "capabilities": {}}), true))
+            .join()
+            .unwrap()
+            .unwrap();
+        assert_eq!(r.result["capabilities"]["renameProvider"], json!(true));
+        let r = w.call("shutdown", Value::Null, true).unwrap();
         assert!(r.error.is_none());
     }
 }

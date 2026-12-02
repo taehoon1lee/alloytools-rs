@@ -283,8 +283,10 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       solver...", `Executing "<cmd>"`, the `Solver=.. Bitwidth=.. MaxSeq=.. SkolemDepth=.. Symmetry=.. Mode=batch`
       line, `N vars. N primary vars. N clauses. Nms.`, "Writing the XML file...", the verdict sentence + `Nms.`,
       RunCompleted, then publishDiagnostics of the warnings). Numbers, times, solver name and links are masked.
-- [ ] G5.4j (environment builder, not the loop) the Tauri editor uses the server: diagnostics, hover,
-      go-to-definition, outline, rename in CodeMirror through the Backend interface (+ mock + UI tests).
+- [x] G5.4j (environment builder, 2026-12-02, merge 872c7b4) the Tauri editor uses the server: `gui/src-tauri/src/lsp.rs`
+      hosts `alloy_lsp::Server` in-process (IPC `lsp_call`), `gui/src/lsp.ts` = diagnostics (lint marks), hover,
+      F12/Ctrl+click definition, Outline panel, F2 rename (other files after confirmation); mock server +
+      `gui/tests/lsp.spec.ts` (7 scenarios). NOT a loop task.
 - [ ] G5.4k (stretch) `diag_exact`: CUP's expected-token lists need the LALR tables of the jar's `CompParser`.
 
 ## G5.5 — visualizer performance (judge: `python harness/check_viz.py --perf`, sequential, not gated)
@@ -296,6 +298,15 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       `extra/examples/algorithms/opt_spantree#0@0/default` 0.92 vs 0.15). Find the hot spot (time the pieces of
       `pipeline::run_case` between `on_stage("graph")` and `on_stage("layout")` with `--repeat 200` on one case),
       fix it without changing any output; target: graph-stage sum <= Java's on the full `--perf` run.
-- [ ] G5.5c model stage with `.thm` themes (`extra/examples/systems/lists#3@0/thm=*` model 2.7 vs 0.8 ms;
-      `handshake#1@0/thm=*` 3.9 vs 1.8): theme loading / XML parsing.
+      PART DONE (environment builder, 2026-12-02, 83c9c02): `AlloyAtom::compare_to` no longer builds
+      `AlloyType::int()/seq_int()` (3 String allocations per comparison, inside every sorted lookup); `MMap` is one
+      map per element kind with borrowed lookups (`get_set`, `resolve_set/type/rel`); `viz --repeat` warms up 2 runs
+      like Java. graph stage 242 -> 134 ms (java 92), total 1204 -> 1079 ms (java 1127), perf 759 -> 776/849 (measured
+      while the LSP loop ran). Profile of `produce()` showed theme lookups + atom comparisons; still left: ~54 other
+      `AlloyType::int()/seq_int()/univ()/string()` constructions in non-test code (each allocates; compare names or
+      keep shared instances), `edge_label`/`label_of_set` clones, `format!` in `create_edge` uuids.
+- [ ] G5.5c model stage (rust 800 vs java 745 ms in total; per case up to 2x, e.g. `ringlead#3@0/magic` 4.2 vs 1.9,
+      `stable_ringlead#0@0/default` 2.4 vs 0.75): XML parsing (`xml.rs`, `instance_reader.rs`), instance/model
+      building, theme loading for `.thm` cases. With `--repeat 200` the model stage is close to Java on small cases,
+      so look at the big ones first.
 - [ ] G5.5d perf >= 807/849 (95%) on a full `check_viz.py --perf` run.

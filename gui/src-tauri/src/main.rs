@@ -20,7 +20,7 @@ struct AppState {
     metrics: Mutex<viz::WebMetrics>,
     last: Mutex<Option<(u64, String)>>,
     next_id: AtomicU64,
-    lsp: Arc<Mutex<lsp::LspHost>>,
+    lsp: Arc<lsp::LspWorker>,
 }
 
 fn internal(msg: impl Into<String>) -> ErrorDto {
@@ -117,12 +117,11 @@ async fn lsp_call(
     params: serde_json::Value,
     request: bool,
 ) -> Result<lsp::LspReply, ErrorDto> {
-    let host = state.lsp.clone();
-    analyzer(move || match host.lock() {
-        Ok(mut h) => Ok(h.call(&method, params, request)),
-        Err(_) => Err(internal("language server lock poisoned")),
-    })
-    .await?
+    let worker = state.lsp.clone();
+    tauri::async_runtime::spawn_blocking(move || worker.call(&method, params, request))
+        .await
+        .map_err(|e| internal(e.to_string()))?
+        .map_err(internal)
 }
 
 #[tauri::command]
@@ -149,7 +148,7 @@ fn main() {
             metrics: Mutex::new(viz::WebMetrics::fallback()),
             last: Mutex::new(None),
             next_id: AtomicU64::new(0),
-            lsp: Arc::new(Mutex::new(lsp::LspHost::default())),
+            lsp: Arc::new(lsp::LspWorker::start()),
         })
         .invoke_handler(tauri::generate_handler![
             ready,

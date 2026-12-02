@@ -198,6 +198,24 @@ hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), exec
 diagnostics are already >= 95%. Work on the category with the largest gap first, taking its largest failure
 bucket (`check_lsp.py --cat <c>` prints them); the open tasks below are the known ones. `diag_exact` (G5.4k) is
 not part of the goal.
+- [ ] G5.4m (FIRST, environment builder analysis 2026-12-02) RESOLUTION MODE 2. The biggest remaining cluster (~400
+      steps of hover/definition/references/rename + symbols) is 7 sessions where Java's LSP rejects the model because
+      it parses with `CompUtil.parseEverything_fromFile(null, map, path, 2)` (CompModule `resolution = 2`) while
+      alloy-core only implements the CLI's mode 1. Java's diagnostics there (golden_lsp, any hover step's notes):
+        integer / sequniv: integer.als 97:44 "\nThis name is ambiguous due to multiple matches:\nfun this/prev\nfun integer/prev"
+        java-map 22:6 "...ambiguous...\nfield this/Map <: this.entries\nfield this/Map <: entries"
+        basic-auth 11:6 "...ambiguous...\nfield this/BasicChallenge <: this.charset\nfield this/BasicCredentials <: charset\n..."
+        natural 21:9 "You cannot import two different modules\nusing the same alias."
+        seqrel 96:7 "This expression failed to be typechecked line 96, column 7 ..."   sequence 125:18 "Name cannot be resolved; ..."
+      Java: CompModule.java `populate` (~lines 2360-2460): with `resolution == 2`, inside a sig (THIS != null) a field
+      name yields BOTH `THIS.join(field)` ("field S <: this.f") and the plain field ("field S <: f") unless rootsig != null
+      (then only the join), and a fun/pred with a first parameter compatible with THIS yields `pred this.f` as well as
+      the plain call; then ExprChoice picks by type and reports the ambiguity text above when several survive. Also how
+      mode 2 treats a module's own funcs vs an opened module's (integer: `fun this/prev` vs `fun integer/prev`).
+      Plan: a `resolution_mode` option on the alloy-core parse (CLI keeps 1; `alloy-lsp` passes 2), port the mode-2
+      candidate rules + the ambiguity message, then check that the 7 sessions publish Java's diagnostic on every
+      request. Split into smaller steps if needed (e.g. m-1 field candidates, m-2 fun/pred candidates, m-3 alias
+      check of `natural`). The CLI gate must stay green (mode 1 unchanged).
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),
       `check_lsp.py` + gate in the driver, `crates/alloy-lsp` skeleton (framing, `initialize`, document sync,
       shutdown/exit, -32601 for unknown methods, Java URI<->path in `uri.rs`).
@@ -254,7 +272,7 @@ not part of the goal.
   - [x] G5.4e-2 (2026-12-02) `textDocument/definition` answer: `alloy-lsp/src/definition.rs` (`selection_anchor` = Java word selection, `definition` = `resolve_at` -> declaration range). Also `resolve.rs` decl spans, command `run name` / scope `for 2 Sig` refs (`Command.target_span`, `TypeScope.sig_span`), `sig_ref` exact spans; Java quirks: no answer for `open` args, macro bodies/invocations, a sig left of `<:`. definition 130 -> 3942/4444 (full).
   - [x] G5.4e-3 (2026-12-02) definition into opened modules: `alloy-core/src/resolve.rs` `resolve_in_world` (root decls, then the direct opens' decls, explicit opens before the implicit `util/integer`; `alias/name` looks only in the module opened as `alias`), `alloy-lsp/src/definition.rs` `module_uri` (embedded library written to `<temp>/alloy-tmp/models/...`, sibling files by path). definition 3942 -> 4102/4444 full. Left: G5.4e-3b, G5.4e-3c below. Original spec: definition into opened modules / library files: `resolve_at` only sees the root module; Java answers `util/ordering` names via `filePathResolved` + `filePathToUri` (write the embedded library under the alloy home, see harness/SCHEMA_LSP.md). Largest remaining definition failure (~370 steps `extra/book/appendixE/p300-hotel` etc.).
   - [x] G5.4e-3b (2026-12-02) definition on module header parameters: `ModuleHeader.param_spans` (parser `module_header`), `resolve.rs` `collect_globals(.., is_root)` adds root header params as `Sig` globals (name span = decl). definition 4102 -> 4151/4444 full. Original spec: definition on module header parameters (`module chapter6/memory/checkFixedSize [Addr, Data]`: a use of `Data` answers the header name, 0:45-0:49): `ModuleHeader.params` has no spans; add them in `parser.rs` and treat them as root-module sig globals (Java `Sig` of the param).
-  - [ ] G5.4e-3c (2026-12-02 attempt reverted: naive rule regresses checkFixedSize#34; re-read 2026-12-02 narrowed the Java facts; next = scratch Java probe of `find()` in NOTES LSP) `open util/ordering` path words (e.g. `util` in `open util/ordering[Process] as po`, quick `models/algorithms/election/stable_ringlead` #31) answer `<lib>/util/ordering.als` 0:0-0:1 in Java (module `Pos` quirk); reproduce from Java source before implementing.
+  - [ ] (LAST: hard, ~40 steps, failed twice) G5.4e-3c (2026-12-02 attempt reverted: naive rule regresses checkFixedSize#34; re-read 2026-12-02 narrowed the Java facts; next = scratch Java probe of `find()` in NOTES LSP) `open util/ordering` path words (e.g. `util` in `open util/ordering[Process] as po`, quick `models/algorithms/election/stable_ringlead` #31) answer `<lib>/util/ordering.als` 0:0-0:1 in Java (module `Pos` quirk); reproduce from Java source before implementing.
   - [ ] G5.4e-4 (2026-12-02 probe x2, no code; x2 = Java site depends on other decls, NOTES LSP G5.4e-4 probe 2: integer ambiguity = `sema.rs` shadowed-use check flags `~next` at 94 where Java flags `prev` at 97:44 with no error at 94; see NOTES LSP G5.4e-4 probe) definition answers in `models/ietf-rfcs/rfc7617-BasicAuth/basic-auth` and `models/utilities/types/integer` (~73 `$.notes` steps: Java rejects them under resolution mode 2), and 24 steps where only the diagnostic `range.end` differs (`natural`).
   - [x] G5.4f-1 (2026-12-02) hover for sig references without fields: `alloy-lsp/src/hover.rs` (`Sig.explain()`: abstract/lone/one/some + `sig <name>`), `alloy-core/src/resolve.rs` `sig_decl_of_name`. hover 1345 -> 1713/4444 full. Left: sigs with fields (type printing), fields, funs/preds, asserts, macros, ExprBad/ExprConstant.
   - [x] G5.4f-2 (2026-12-02) hover for sigs with fields: `alloy-lsp/src/hover.rs` `sig_explain` (` {

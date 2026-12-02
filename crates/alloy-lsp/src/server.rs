@@ -267,6 +267,12 @@ impl Server {
         match (self.comp_module(uri), self.file_contents.get(uri).cloned()) {
             (Some(world), Some(text)) => {
                 let anchor = crate::definition::selection_anchor(&text, line, character).ok_or_else(internal)?;
+                // Java: an `open` path word (`util/ordering`) is a `ModuleReference`; its rename fails inside the
+                // `try` (the target module lookup throws `Err`), so Java answers the warning and null (stable_ringlead#59).
+                if alloy_core::resolve::open_target_at(&world.modules, 0, anchor).is_some() {
+                    self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");
+                    return Ok(Value::Null);
+                }
                 let target = target_of(&world, anchor).ok_or_else(internal)?;
                 let Ok(refs) = self.occurrences_globally(uri, &world, &target, false) else {
                     self.show_warning("Cannot rename symbol while there are errors. Fix the errors first.");

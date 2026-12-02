@@ -276,7 +276,8 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
       sibling files parsed through `getCompModuleForFileUri` (with its cache and diagnostics side effects),
       `window/showMessage` warnings; rename's `WorkspaceEdit` (distinct refs + the declaration's label position).
 - [x] G5.4h (2026-12-02) workspace/symbol: `server.rs` `workspace_symbol` (Java `folderSymbols` = every `.als`/Alloy `.md` of the directory parsed with `load_checked`, open documents by path, unparsable files skipped; lower-case `contains` filter). `symbols.rs` `module_symbols(.., folder)`: header params are sigs, `run {}`/`check {}` add `run$N` predicates and `check$N` assertions (block targets only), anonymous `assert$N`, `$$Default` (folder mode only) and `Univ` (document mode only); `Decl.end` skips the `)` of a paren group (`parser.rs` `java_end`). workspace quick 1 -> 20/20, full 5 -> 178/199; symbols full 161/199.
-- [ ] G5.4i execute: `ExecuteAlloyCommand` -> background run (`doRun`) streaming `alloy/showExecutionOutput`
+- [x] G5.4i (2026-12-02) execute: `ExecuteAlloyCommand` -> `crates/alloy-lsp/src/execute.rs` (SimpleTask1 messages in Java order, response first, RunCompleted, publish clean-up). execute 0 -> 168/186 full, 16/18 quick. Left: stats of the trivial translation (`tree`: 0 vars), library-uri publishes (boolean#78), extra publish after a fixed syntax error (p300-hotel#78), warnings bundle (lists#78); NOTES LSP G5.4i.
+      Original spec: `ExecuteAlloyCommand` -> background run (`doRun`) streaming `alloy/showExecutionOutput`
       exactly like `solverCallbackMsgToAlloyMsg` turns SimpleReporter callbacks into messages ("Starting the
       solver...", `Executing "<cmd>"`, the `Solver=.. Bitwidth=.. MaxSeq=.. SkolemDepth=.. Symmetry=.. Mode=batch`
       line, `N vars. N primary vars. N clauses. Nms.`, "Writing the XML file...", the verdict sentence + `Nms.`,

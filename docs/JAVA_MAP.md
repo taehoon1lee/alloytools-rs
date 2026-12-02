@@ -184,3 +184,13 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `CompModule.addAssertion` anonymous `assert$N` | `symbols.rs` assertions loop |
 | `CompModule.addDefaultCommand` (`$$Default`) | `symbols.rs` `$$Default` (folder mode) |
 | `Alloy.cup` `LPAREN Expr RPAREN` keeps inner pos | `alloy-core/src/parser.rs` `java_end` |
+
+## LSP (execute, G5.4i)
+| Java | Rust |
+|---|---|
+| `AlloyTextDocumentService.ExecuteAlloyCommand` | `alloy-lsp/src/server.rs` `execute_alloy_command` (answered in `handle`: response first) |
+| `AlloyTextDocumentService.doRun` + worker `getWorkerCallback` (`done`/`fail`/`publishDiagnostics`) | `server.rs` `do_run`, `publish_last_diagnostics` |
+| `SimpleReporter.SimpleTask1.run` (one command), `SimpleReporter.translate/solve/resultSAT/resultUNSAT` | `alloy-lsp/src/execute.rs` `run_command` (`ExecMsg` = `AlloyLSMessage`) |
+| `AlloyTextDocumentService.solverCallbackMsgToAlloyMsg` (sat/unsat/translate/solve texts) | `execute.rs` `run_command` (texts written directly) |
+| `A4Solution` bitwidth/maxseq in `translate` | `alloy-translate/src/exact/instance.rs` `ExactOutcome.bitwidth/maxseq` -> `Solution.bitwidth/maxseq` |
+

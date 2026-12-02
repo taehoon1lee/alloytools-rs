@@ -33,6 +33,8 @@ pub struct Server {
     cache: Option<Result<Rc<World>, AlloyError>>,
     /// `latestFileUrisWithSyntaxError`: uris whose last parse failed with a syntax error.
     syntax_error_uris: HashSet<String>,
+    /// `fileUrisOfLastPublishedDiagnostics`: uris that got diagnostics; the next run clears them.
+    published_uris: Vec<String>,
     shutdown: bool,
 }
 
@@ -51,6 +53,7 @@ impl Server {
             cache_uri: None,
             cache: None,
             syntax_error_uris: HashSet::new(),
+            published_uris: Vec::new(),
             shutdown: false,
         }
     }
@@ -63,6 +66,12 @@ impl Server {
         match msg.get("id") {
             Some(id) if !method.is_empty() => {
                 let id = id.clone();
+                if method == "ExecuteAlloyCommand" {
+                    // Java: returns completedFuture(null) at once; the run's notifications follow the response
+                    self.out.respond(&id, Value::Null);
+                    self.execute_alloy_command(&params);
+                    return Flow::Continue;
+                }
                 match self.request(method, &params) {
                     Ok(result) => self.out.respond(&id, result),
                     Err((code, message)) => self.out.respond_error(&id, code, &message),
@@ -94,7 +103,7 @@ impl Server {
             "textDocument/references" => Ok(self.references(params)),
             "textDocument/rename" => self.rename(params),
             "workspace/symbol" => Ok(self.workspace_symbol(params)),
-            // TODO(G5.4f) doRun on a background thread -> alloy/showExecutionOutput
+            // ExecuteAlloyCommand is answered in `handle` (response first, then the run's notifications)
             "ExecuteAlloyCommand" => Ok(Value::Null),
             "StopExecution" | "OpenModel" => Ok(Value::Null),
             // AlloyTextDocumentService stubs that answer null
@@ -176,6 +185,10 @@ impl Server {
                 Some(world)
             }
             Err(err) => {
+                // Java: fileUrisOfLastPublishedDiagnostics.add(uri), then publishDiagnostics(err)
+                if !self.published_uris.iter().any(|u| u == uri) {
+                    self.published_uris.push(uri.to_string());
+                }
                 // Java: publishDiagnostics(toPublishDiagnosticsParams(err)); syntax errors are remembered
                 let diag = diagnostic(&err, &text);
                 self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": [diag]}));
@@ -359,6 +372,60 @@ impl Server {
         match self.comp_module(uri) {
             Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri, false)),
             None => Value::Null,
+        }
+    }
+
+    /// Java: `ExecuteAlloyCommand(uri, index, line, character)`: the command at the position (or any run with
+    /// index -1) is executed in the background; anything else does nothing.
+    fn execute_alloy_command(&mut self, params: &Value) {
+        let Some(uri) = params.get(0).and_then(Value::as_str).map(str::to_string) else { return };
+        let index = params.get(1).and_then(Value::as_i64).unwrap_or(-1);
+        let line = params.get(2).and_then(Value::as_i64).unwrap_or(0) as i32;
+        let character = params.get(3).and_then(Value::as_i64).unwrap_or(0) as i32;
+        // Java: fileContents.get(uri); a missing document logs and returns
+        if !self.file_contents.contains_key(&uri) {
+            return;
+        }
+        let at_position = self.commands_of(&uri).iter().any(|c| c.line == line && c.character == character);
+        if at_position {
+            self.do_run(&uri, index);
+        }
+    }
+
+    /// Java: `AlloyTextDocumentService.doRun(fileURI, commandIndex)` with the worker's callbacks (`getWorkerCallback`):
+    /// every message is an `alloy/showExecutionOutput`, then `RunCompleted` and the diagnostics clean-up.
+    /// Warnings and the metamodel/all-commands bundles (index < 0) are not ported yet.
+    fn do_run(&mut self, uri: &str, index: i64) {
+        let Some(world) = self.comp_module(uri) else { return };
+        let count = world.commands().len();
+        if count == 0 || index < 0 {
+            return;
+        }
+        let i = (index as usize).min(count - 1);
+        let xml_dir = std::env::temp_dir().join("alloy-rs-lsp");
+        let outcome = crate::execute::run_command(&world, i, &xml_dir);
+        for msg in &outcome.messages {
+            self.out.notify("alloy/showExecutionOutput", msg.to_params());
+        }
+        // Java: fail() -> RunCompleted "failure"; done() -> RunCompleted ""
+        let text = if outcome.failed { "failure" } else { "" };
+        let completed = crate::execute::ExecMsg {
+            kind: crate::execute::RUN_COMPLETED,
+            text: text.to_string(),
+            bold: false,
+            replace_last: false,
+            line_break: true,
+            link: None,
+        };
+        self.out.notify("alloy/showExecutionOutput", completed.to_params());
+        self.publish_last_diagnostics();
+    }
+
+    /// Java `publishDiagnostics()` of the worker: clear every uri published last, then publish the warnings
+    /// (none in this port) and remember the new set.
+    fn publish_last_diagnostics(&mut self) {
+        for uri in std::mem::take(&mut self.published_uris) {
+            self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": []}));
         }
     }
 

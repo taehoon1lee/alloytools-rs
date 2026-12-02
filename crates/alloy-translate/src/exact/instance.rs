@@ -26,6 +26,9 @@ pub struct ExactOutcome {
     pub primary_vars: i32,
     pub vars: i32,
     pub clauses: i64,
+    /// Java `A4Solution.solve`'s bitwidth and maxseq (shown by the LSP's `translate` message)
+    pub bitwidth: i32,
+    pub maxseq: i32,
     pub xml_data: Option<XmlData>,
 }
 
@@ -71,6 +74,8 @@ pub fn solve_first(
             primary_vars: ts.primary_vars,
             vars: ts.vars,
             clauses: ts.clauses,
+            bitwidth: cx.bitwidth,
+            maxseq: cx.maxseq,
             xml_data: None,
         };
         if !ts.sat || (!opt.want_instance && !opt.want_xml) {
@@ -111,6 +116,8 @@ pub fn solve_first(
         primary_vars: solved.translation.num_primary,
         vars: solved.vars,
         clauses: solved.clauses,
+        bitwidth: cx.bitwidth,
+        maxseq: cx.maxseq,
         xml_data: None,
     };
     if !solved.sat || (!opt.want_instance && !opt.want_xml) {

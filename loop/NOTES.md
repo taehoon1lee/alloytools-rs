@@ -546,3 +546,25 @@
   Decl end (fields) = end of the bounding expression with trailing `)` of a paren group left out (Alloy.cup BaseExpr LPAREN rule).
 - (G5.4h leftovers, full run) symbols 38 steps and workspace 21 steps still differ: `keySet` vs `MapRef.keySet` (file_system#63, qualified
   names of a sibling file), `addressBook2#3` length (opened-module sigs), resolution-mode-2 rejected models (integer, basic-auth).
+- (G5.4i execute) Java's run = `SimpleTask1.run`: "Starting the solver...
+
+", then `Executing "<Command.toString()>"` (bold), then the
+  reporter callbacks in order: translate (`   Solver=X[ Steps=a..b] Bitwidth=b MaxSeq=m[ SkolemDepth=d] Symmetry=N|OFF Mode=batch
+   Generating CNF...
+`),
+  solve (`   N vars. N primary vars. [N clauses. ]Nms.
+   Solving...
+`), sat only: `   Writing the XML file...`, then the result
+  (type 2, bold, replaceLast, lineBreak false, link `XML: <file>`) + `Nms.
+
+`; RunCompleted with text "" (or "failure" when the solver throws).
+  Symmetry is 0 (shown OFF) when `expect 1`. Java's LSP runs with SkolemDepth = its preference (1); the exact pipeline only solves depth 0
+  ("skolem depth > 0 is not supported"), so `execute.rs` displays 1 and solves 0 (deliberate; instances of skolem-heavy models may differ).
+- The response is sent before the run (`server.rs` handle); notifications follow. After the run Java publishes [] for every uri in
+  `fileUrisOfLastPublishedDiagnostics` (added by a failed parse in getCompModuleForFileUri) and clears the set.
+- Left (G5.4i leftovers): (a) a trivial translation reports 0 vars/0 primary vars where Java prints counts + clauses (`extra/book/appendixA/tree#36`,
+  6 steps; the Rust trivial shortcut in alloy-translate does not count variables); (b) `models/utilities/types/boolean#78` Java publishes [] for
+  `file:/.../models/utilities` (a library-file uri stored differently), Rust publishes the sibling file uri; (c) `p300-hotel#78`: Rust publishes a
+  cleanup for a uri that Java did not record (the syntax-error uri is recorded differently by Java at that step); (d) warnings bundle (`lists#78`,
+  `Warning ...`, "There were errors/warnings!"), not ported; index -1 (all commands) not ported.
+

@@ -540,3 +540,9 @@ Next: sibling-file open-word hover (`module <root>\...`, checkCache#8, 105 steps
 Java `folderSymbols`: each directory `.als`/Alloy `.md` file through the checked loader; open documents by path; name filter lower-case contains. moduleSymbols gained the anonymous `run$N`/`check$N`, header-param sigs, `assert$N`; `$$Default` only in the folder (mode-1) load and `Univ` only in the document (mode-2) load; decl end excludes a paren group's `)`.
 Score: workspace quick 1 -> 20/20, full 5 -> 178/199; symbols quick 17 -> 19/20, full 161/199; definition full 4187 -> 4202 (lsp_best.json updated). LSP gate exit 0; CLI gate 0; viz 0; XML 0; cargo test green, no warnings.
 Next: G5.4i execute (0/186, every session times out waiting for RunCompleted), then symbols/workspace leftovers (opened modules, `keySet` qualified names in file_system#63).
+
+## 2026-12-02 G5.4i — execute (alloy-lsp execute.rs, server.rs handle/do_run, alloy-translate Solution.bitwidth/maxseq)
+Java `doRun` + `SimpleTask1.run` messages: Starting, Executing "<cmd>", translate (Solver/Bitwidth/MaxSeq/SkolemDepth/Symmetry), solve stats, Writing XML, sat/unsat result + ms, RunCompleted, publish clean-up; response is sent before the run.
+Score: execute quick 0 -> 16/18, full 0 -> 168/186 (lsp_best.json updated). LSP gate 0; CLI gate 0; viz 849/849 ok, no regression; XML 215/215 exit 0; cargo test lsp 21 + translate 45 green.
+Next: G5.4i-2 (stats of trivial translations, 6 steps), then the publish leftovers (boolean#78 uri, p300-hotel#78) or the warnings bundle (lists#78).
+

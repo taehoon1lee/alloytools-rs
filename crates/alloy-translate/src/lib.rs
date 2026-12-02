@@ -87,6 +87,9 @@ pub struct Solution {
     /// time spent in the SAT solver
     pub solve_ms: f64,
     pub stats: Stats,
+    /// Java `A4Solution` bitwidth / maxseq of the translation (`SimpleReporter.translate`)
+    pub bitwidth: i32,
+    pub maxseq: i32,
     instance: Option<Instance>,
     xml_data: Option<XmlData>,
 }
@@ -183,6 +186,8 @@ pub fn execute_command(world: &World, index: usize, opt: &Options) -> Result<Sol
             vars: out.vars as i64,
             clauses: out.clauses,
         },
+        bitwidth: out.bitwidth,
+        maxseq: out.maxseq,
         instance,
         xml_data,
     })

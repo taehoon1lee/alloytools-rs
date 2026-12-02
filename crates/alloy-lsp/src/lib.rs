@@ -9,6 +9,7 @@
 
 pub mod commands;
 pub mod definition;
+pub mod execute;
 pub mod hover;
 pub mod references;
 pub mod rename;

@@ -30,6 +30,7 @@ name = "alloytools-rs-lsp"
 version = "0.0.2"
 dependencies = [
  "alloytools-rs-core",
+ "alloytools-rs-translate",
  "serde_json",
 ]
 

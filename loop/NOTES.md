@@ -637,3 +637,11 @@ eference\...\cacheMemory.als`; 105 hover steps).
   "cannot be found" error raised earlier in build wins. java-map appended `fact { no NoSuchThing_ }` (harness edit at the
   end of the file) gives Java the ambiguity at 21:5 (pred body) but Rust the 177 error (diagnostics/ diag_exact, 21 steps
   in full run). Java checks funcs before facts; fixing needs the ambiguity to be raised in resolution order.
+
+## LSP resolution mode 2 (G5.4m-2, done; no corpus score change)
+- `sema.rs` `this_fun_candidate_mode2`: in mode 2 a bare name of a one-parameter fun/pred inside a body with `this` in scope
+  (sig body, sig fact, receiver body) gives `f[this]` (penalty 0) when the first parameter's sig overlaps `this`'s sig.
+  Excluded: the enclosing function (`cur_func` = Java `rootfunbody`) and `@` names. Java's plain `ExprBadCall` is never a value.
+- Not modelled: mode 1 penalty-1 `pred this.f` (CLI stays as before: the bare name is an error there).
+- Scores: unchanged (full hover 4227, definition 4250). The `integer` ambiguity (G5.4e-4) is not a function-candidate case:
+  its `prev`/`next` are 0-parameter funs, so the this-candidate rule does not fire there.

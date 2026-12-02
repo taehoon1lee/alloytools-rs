@@ -273,6 +273,17 @@ struct Builder<'a> {
     /// Java `CompModule.resolution`: 1 = CLI (penalized unrelated fields), 2 = LSP (every field is a candidate;
     /// a field whose owner overlaps `this` is `this.f` only).
     resolution: u8,
+    /// Java `Context.rootfunbody`: the function whose body is being resolved (excluded from `this.f` candidates).
+    cur_func: Option<FuncId>,
+}
+
+/// The sig of a parameter bound such as `Int` or `set Int` (multiplicity wrappers peeled); `None` for other bounds.
+fn bound_sig(e: &RExpr) -> Option<SigId> {
+    match e {
+        RExpr::Sig(s) => Some(*s),
+        RExpr::Un(_, inner) => bound_sig(inner),
+        _ => None,
+    }
 }
 
 /// Builds the resolved model for the loaded modules (index 0 = root).
@@ -370,6 +381,7 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
         this_sigs: Vec::new(),
         in_field_decl: false,
         recv_sig: None,
+        cur_func: None,
     };
     b.builtins();
     for _ in mods {
@@ -1051,7 +1063,9 @@ impl<'a> Builder<'a> {
             None => None,
         };
         let saved_recv = std::mem::replace(&mut self.recv_sig, recv);
+        let saved_fun = self.cur_func.replace(fid);
         let body = self.expr(i, &f.body);
+        self.cur_func = saved_fun;
         self.recv_sig = saved_recv;
         let _ = pushed_this;
         self.locals.truncate(mark);
@@ -1771,6 +1785,8 @@ impl<'a> Builder<'a> {
                             }
                         }
                         Ok(RExpr::Call(*fid, Vec::new()))
+                    } else if let Some(c) = self.this_fun_candidate_mode2(*fid, skip_locals) {
+                        Ok(c)
                     } else {
                         err(
                             i,
@@ -1827,8 +1843,12 @@ impl<'a> Builder<'a> {
                         Sym::Func(fid) if self.model.funcs[*fid as usize].nparams == 0 => {
                             RExpr::Call(*fid, Vec::new())
                         }
-                        // a function that needs arguments cannot be this bare name (Java ExprBadCall)
-                        Sym::Func(_) => continue,
+                        // a function that needs arguments cannot be this bare name (Java ExprBadCall), but
+                        // mode 2 adds `this.f` when its first parameter overlaps `this`
+                        Sym::Func(fid) => match self.this_fun_candidate_mode2(*fid, skip_locals) {
+                            Some(c) => c,
+                            None => continue,
+                        },
                         _ => {
                             return Err(unsupported(format!(
                                 "overloaded name \"{n}\" with arguments (M3.3)"
@@ -1854,6 +1874,29 @@ impl<'a> Builder<'a> {
                 format!("The name \"{n}\" cannot be found."),
             ),
         }
+    }
+
+    /// Java `CompModule.populate` (resolution 2): a fun/pred with arguments named inside a body where `this` is in
+    /// scope gives the candidate `this.f` (`f[this]`) when its first parameter overlaps `this`'s sig type. Java adds
+    /// it with penalty 0 for every such function except the enclosing one (`f != rootfunbody`) and `@` names. Only
+    /// one-parameter functions yield a valid call here; the wider `ExprBadCall` candidate is never a valid value.
+    // Java: CompModule.populate (resolution == 2, `this.f` for `fn > 0`, `f.get(0).type().intersects(THIS.type())`)
+    fn this_fun_candidate_mode2(&self, fid: FuncId, skip_locals: bool) -> Option<RExpr> {
+        if self.resolution != 2 || skip_locals || self.cur_func == Some(fid) {
+            return None;
+        }
+        let func = &self.model.funcs[fid as usize];
+        if func.nparams != 1 {
+            return None;
+        }
+        let ts = self.this_sigs.last().copied().or(self.recv_sig)?;
+        let (_, this_l) = self.locals.iter().rev().find(|(name, _)| name == "this")?;
+        let (_, bound) = func.params.first()?;
+        let first = bound_sig(bound)?;
+        if !self.sigs_overlap(first, ts) {
+            return None;
+        }
+        Some(RExpr::Call(fid, vec![RExpr::Local(*this_l)]))
     }
 
     /// Name lookup as Java `populate`: qualified or unqualified; inside a field declaration only the sig's own
@@ -2071,6 +2114,16 @@ mod tests {
                 out.push(p);
             }
         }
+    }
+
+    /// Java `populate` (resolution 2): a bare one-argument pred inside a sig fact means `p[this]` when its
+    /// parameter overlaps `this`'s sig. Mode 1 (CLI) keeps the "needs arguments" error.
+    #[test]
+    fn bare_pred_with_this_argument_mode2() {
+        let src = "sig A {} pred p[x: A] { some x } sig B extends A {} { p }";
+        let mods = crate::loader::load_root_source(Path::new("t.als"), src).expect("parse");
+        assert!(build_with_mode(&mods, 2).is_ok());
+        assert!(build_with_mode(&mods, 1).is_err());
     }
 
     /// Corpus survey: how many models get a resolved model, and why the others do not.

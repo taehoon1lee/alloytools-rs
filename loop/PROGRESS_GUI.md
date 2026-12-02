@@ -592,3 +592,8 @@ Next: G5.4m-1b (java-map pred receiver: plain + join candidates, NOTES LSP).
 Score: full hover 4203 -> 4227/4444, definition 4226 -> 4250/4444 (lsp_best.json updated). LSP gate 0; CLI gate 0; viz gate 0; XML gate 0; cargo test green, no build warnings.
 Known gap (NOTES LSP): ambiguity errors run after the whole build, so an earlier "cannot be found" wins (java-map appended fact, diagnostics 21 steps).
 Next: G5.4m-2 fun/pred candidates for mode 2 (`pred this.f` + integer `fun this/prev` vs `fun integer/prev`).
+
+## 2026-12-02 G5.4m-2 — mode-2 fun/pred `this.f` candidates (alloy-core sema.rs)
+Bare one-parameter fun/pred in a sig body/fact/receiver body -> `f[this]` when the first parameter overlaps `this` (Java populate, resolution 2); enclosing fun excluded (`cur_func`).
+Scores unchanged: quick hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18; full hover 4227/4444, definition 4250/4444 (lsp_best.json untouched). Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test).
+Next: G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different modules using the same alias.").

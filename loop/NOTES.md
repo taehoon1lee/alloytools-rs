@@ -653,3 +653,17 @@ eference\...\cacheMemory.als`; 105 hover steps).
 - Not modelled: mode 1 penalty-1 `pred this.f` (CLI stays as before: the bare name is an error there).
 - Scores: unchanged (full hover 4227, definition 4250). The `integer` ambiguity (G5.4e-4) is not a function-candidate case:
   its `prev`/`next` are 0-parameter funs, so the this-candidate rule does not fire there.
+
+## LSP G5.4e-4 lead (2026-12-02, analysis from Java source, no code)
+- Java `resolveAll` (CompModule.java 2249-2310) accumulates every body/assertion/fact error into ONE `JoinableList<Err> errors`
+  (`errors = x.resolveFuncBody(...)` per module, then `resolveAssertions`, `resolveFacts`), and throws `errors.pick()`.
+- `JoinableList.pick()` (alloy4/JoinableList.java:107) returns the ROOT node's `item`, not the first error. With single-item
+  `make(e)` calls (JoinableList.java:90-103) the root item after n adds is e_k with k = the largest ODD index <= n
+  (n=1 e1, n=2 e1, n=3 e3, n=4 e3, n=5 e5). So the reported ambiguity is an odd-position error of the whole error sequence.
+- This explains the integer probes (G5.4e-4 probe 2): the reported site changes when unrelated functions are removed, because
+  the number of errors before the ambiguous one changes parity/position, not because of a hash order.
+- Not yet verified: the exact error sequence Java builds (which bodies produce an ambiguity Err, in which order, whether
+  `make(JoinableList)` concatenation of `val.errors` in resolveFuncDecls changes the tree shape). Rust's `check_identical_overloads`
+  (sema.rs ~719) stops at the first group and has no Pos, so the port needs: every ambiguity error with its Pos in Java order,
+  then the pick rule above. Next probe: count the errors in the integer model by Java (e.g. the bodies of `fun prev`, `fun max`,
+  `fun min`, `int2elem`, `elem2int` and the appended facts) and check that the odd-position rule picks 97:44.

@@ -603,3 +603,8 @@ Next: G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different m
 Scores (full, lsp_best.json updated): hover 4227 -> 4251/4444, definition 4250 -> 4274/4444, diagnostics 1917/1933; references 705/794, rename 740/794, execute 168/186 (goal not met).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test `integer_alias_clash_wins_over_a_later_syntax_error`).
 Next: G5.4e-3c open-word quirk (`util` path word) or the references/rename gap; pick the largest bucket with `check_lsp.py --cat references`.
+
+## 2026-12-02 G5.4e-4 — integer ambiguity root cause lead (analysis only, no code) (no commit of code)
+Quick scores unchanged: hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18, diag_exact 88/185.
+Found in Java: `resolveAll` collects all body errors in a `JoinableList` and throws `pick()` = root item (odd-position error), not the first; written to NOTES LSP "G5.4e-4 lead".
+Next: count Java's per-body ambiguity errors for `models/utilities/types/integer` and verify the odd-position rule before porting `check_identical_overloads` with Pos.

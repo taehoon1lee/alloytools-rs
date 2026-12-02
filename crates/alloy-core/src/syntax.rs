@@ -69,6 +69,8 @@ pub struct Open {
     /// Actual module arguments, each a name or expression.
     pub args: Vec<Expr>,
     pub alias: Option<String>,
+    /// Exclusive end of the declaration (Java `Open` pos = `o.merge(c.pos)`: the last token, alias or `]`).
+    pub end: Loc,
 }
 
 /// Quantifier-like keywords that may prefix a signature.

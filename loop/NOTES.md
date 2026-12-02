@@ -638,6 +638,14 @@ eference\...\cacheMemory.als`; 105 hover steps).
   end of the file) gives Java the ambiguity at 21:5 (pred body) but Rust the 177 error (diagnostics/ diag_exact, 21 steps
   in full run). Java checks funcs before facts; fixing needs the ambiguity to be raised in resolution order.
 
+## LSP alias clash (G5.4m-3, done)
+- Java `CompModule.addOpen` throws the "same alias" ErrorSyntax inside the grammar action, so it is raised when the
+  `open` is reduced: it beats any LATER syntax error (natural.als + harness append `sig {` at the end). Rust
+  `parser.rs` `parse_module` keeps the first `open ... as integer` (`integer_clash`) and returns it when the body fails.
+  The util/integer file itself is exempt (no implicit `integer` open there).
+- Java's error span is `o.merge(c.pos)`: from `open` to the end of the alias (or `]` / module name). `AlloyError.end`
+  carries it; the LSP `diagnostic` uses it before the token-end fallback.
+
 ## LSP resolution mode 2 (G5.4m-2, done; no corpus score change)
 - `sema.rs` `this_fun_candidate_mode2`: in mode 2 a bare name of a one-parameter fun/pred inside a body with `this` in scope
   (sig body, sig fact, receiver body) gives `f[this]` (penalty 0) when the first parameter's sig overlaps `this`'s sig.

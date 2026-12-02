@@ -263,7 +263,8 @@ fn load_one(
                     col: o.loc.col,
                 },
                 "You cannot import two different modules\nusing the same alias.",
-            ));
+            )
+            .with_end(o.end));
         }
     }
 
@@ -497,6 +498,21 @@ mod tests {
         );
         // Same depth: `a/b` opens `a/c` -> `dir/a/c.als` after stripping `a`.
         assert_eq!(compute_module_path("a/b", "x/a/b.als", "a/c"), "x/a/c.als");
+    }
+
+    #[test]
+    fn integer_alias_clash_wins_over_a_later_syntax_error() {
+        // Java: the clash is raised when the `open` is reduced, before the syntax error at the end.
+        let src = "module m\nprivate open util/integer as integer\nsig A {}\nsig {";
+        let err = crate::parser::parse_module("m.als", src).unwrap_err();
+        assert_eq!(err.msg, "You cannot import two different modules\nusing the same alias.");
+        let pos = err.pos.unwrap();
+        assert_eq!((pos.line, pos.col), (2, 9));
+        let end = err.end.unwrap();
+        assert_eq!((end.line, end.col), (2, 37));
+        // A syntax error with no earlier clash keeps its own message.
+        let plain = crate::parser::parse_module("m.als", "sig A {}\nsig {").unwrap_err();
+        assert_ne!(plain.msg, err.msg);
     }
 
     #[test]

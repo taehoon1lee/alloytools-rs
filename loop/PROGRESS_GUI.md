@@ -597,3 +597,9 @@ Next: G5.4m-2 fun/pred candidates for mode 2 (`pred this.f` + integer `fun this/
 Bare one-parameter fun/pred in a sig body/fact/receiver body -> `f[this]` when the first parameter overlaps `this` (Java populate, resolution 2); enclosing fun excluded (`cur_func`).
 Scores unchanged: quick hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18; full hover 4227/4444, definition 4250/4444 (lsp_best.json untouched). Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test).
 Next: G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different modules using the same alias.").
+
+## 2026-12-02 G5.4m-3 — alias clash span + parse-time order (alloy-core parser.rs/loader.rs/error.rs, alloy-lsp server.rs)
+`open ... as integer` clash now has Java's span (`Open.end`, `AlloyError.end`) and beats a later syntax error (`parse_module`). natural 82/82 ok.
+Scores (full, lsp_best.json updated): hover 4227 -> 4251/4444, definition 4250 -> 4274/4444, diagnostics 1917/1933; references 705/794, rename 740/794, execute 168/186 (goal not met).
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test `integer_alias_clash_wins_over_a_later_syntax_error`).
+Next: G5.4e-3c open-word quirk (`util` path word) or the references/rename gap; pick the largest bucket with `check_lsp.py --cat references`.

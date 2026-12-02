@@ -564,7 +564,10 @@ fn load_checked(path: &Path, text: &str, resolution: u8) -> Result<alloy_core::W
 fn diagnostic(err: &AlloyError, text: &str) -> Value {
     let pos: Pos = err.pos.clone().unwrap_or(Pos { file: String::new(), line: 1, col: 1 });
     let start = Loc { line: pos.line, col: pos.col };
-    let end = token_end(&pos.file, text, start).unwrap_or(Loc { line: start.line, col: start.col + 1 });
+    let end = err
+        .end
+        .or_else(|| token_end(&pos.file, text, start))
+        .unwrap_or(Loc { line: start.line, col: start.col + 1 });
     json!({
         "range": crate::symbols::range(start, end),
         "severity": 1,

@@ -204,3 +204,9 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `CompUtil.parseEverything_fromFile(..., resolution 2)` (LSP) | `alloy-core/src/sema.rs` `build_with_mode(mods, 2)`; `alloy-lsp/src/server.rs` `load_checked` |
 | `CompModule.populate`, `resolution == 2`, field candidates (`THIS.join(f)` vs plain `f`) | `sema.rs` `field_ref_mode2`, Name arm (no penalty in mode 2) |
 | `ExprChoice` "This name is ambiguous due to multiple matches" | `jtype.rs` `check_ambiguous_names` (reason `field S <: this.f`) |
+
+## LSP (alias clash, G5.4m-3)
+| Java | Rust |
+|---|---|
+| `CompModule.addOpen` "You cannot import two different modules / using the same alias." (pos = `o.merge(c.pos)`) | `alloy-core/src/loader.rs` `load_one` (after parse) + `alloy-core/src/parser.rs` `parse_module` (`integer_clash`, raised before a later syntax error) |
+| `Alloy.cup` `Spec ::= ... OPEN Name AS Name` span | `alloy-core/src/parser.rs` `open` (`Open.end`) -> `AlloyError.end`; `alloy-lsp/src/server.rs` `diagnostic` |

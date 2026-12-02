@@ -40,6 +40,9 @@ pub struct Parser {
     uses_seq: bool,
     seq_paragraph: Option<usize>,
     paragraph_count: usize,
+    /// First `open ... as integer` seen (open keyword start, exclusive end): Java raises the alias clash when the
+    /// `open` is reduced, so it wins over a later syntax error (see `parse_module`).
+    integer_clash: Option<(Loc, Loc)>,
 }
 
 impl Parser {
@@ -59,6 +62,7 @@ impl Parser {
             uses_seq: false,
             seq_paragraph: None,
             paragraph_count: 0,
+            integer_clash: None,
         }
     }
 
@@ -918,17 +922,40 @@ impl Parser {
 /// `run`/`check`/`let` paragraphs are not parsed yet (M1.4b) and return `Unsupported`.
 pub fn parse_module(file: &str, src: &str) -> PResult<Module> {
     let mut p = Parser::new(file, lex(file, src)?);
-    let header = if *p.peek() == Tok::Module {
-        Some(p.module_header()?)
-    } else {
-        None
-    };
-    let mut paragraphs = Vec::new();
-    while *p.peek() != Tok::Eof {
-        paragraphs.push(p.paragraph()?);
-        p.paragraph_count = paragraphs.len();
+    match p.module_body() {
+        Ok(m) => Ok(m),
+        Err(e) => {
+            // Java: `addOpen` throws "You cannot import two different modules" while the `open` is reduced, so an
+            // earlier clash wins over a later syntax error. The implicit `integer` open is absent from util/integer.
+            let is_integer_lib = file.replace('\\', "/").ends_with("util/integer.als");
+            match p.integer_clash {
+                Some((loc, end)) if !is_integer_lib => Err(AlloyError::syntax(
+                    Pos { file: file.to_string(), line: loc.line, col: loc.col },
+                    "You cannot import two different modules
+using the same alias.",
+                )
+                .with_end(end)),
+                _ => Err(e),
+            }
+        }
     }
-    Ok(Module { header, paragraphs, uses_seq: p.uses_seq, seq_paragraph: p.seq_paragraph })
+}
+
+impl Parser {
+    /// The module header and paragraphs (the body of [`parse_module`]).
+    fn module_body(&mut self) -> PResult<Module> {
+        let header = if *self.peek() == Tok::Module {
+            Some(self.module_header()?)
+        } else {
+            None
+        };
+        let mut paragraphs = Vec::new();
+        while *self.peek() != Tok::Eof {
+            paragraphs.push(self.paragraph()?);
+            self.paragraph_count = paragraphs.len();
+        }
+        Ok(Module { header, paragraphs, uses_seq: self.uses_seq, seq_paragraph: self.seq_paragraph })
+    }
 }
 
 /// Result of a Java `TypeNumber` production (`CommandScope` start/end/increment/isExact).
@@ -1351,6 +1378,10 @@ impl Parser {
         } else {
             None
         };
+        let end = self.prev_end();
+        if alias.as_deref() == Some(crate::loader::IMPLICIT_INTEGER_ALIAS) && self.integer_clash.is_none() {
+            self.integer_clash = Some((loc, end));
+        }
         Ok(Open {
             loc,
             is_private,
@@ -1358,6 +1389,7 @@ impl Parser {
             name_span,
             args,
             alias,
+            end,
         })
     }
 

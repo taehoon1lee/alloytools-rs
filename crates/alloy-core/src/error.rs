@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use crate::syntax::Loc;
+
 /// Source position. `line`/`col` are 1-based like Java's `Pos.y` / `Pos.x`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pos {
@@ -27,11 +29,18 @@ pub struct AlloyError {
     pub kind: ErrorKind,
     pub pos: Option<Pos>,
     pub msg: String,
+    /// Exclusive end of the Java `Pos` when the error spans more than its start (Java `Pos.x2`/`y2`).
+    pub end: Option<Loc>,
 }
 
 impl AlloyError {
     pub fn new(kind: ErrorKind, pos: Option<Pos>, msg: impl Into<String>) -> Self {
-        AlloyError { kind, pos, msg: msg.into() }
+        AlloyError { kind, pos, msg: msg.into(), end: None }
+    }
+    /// Sets the exclusive end of the error's span (Java `Pos.merge`).
+    pub fn with_end(mut self, end: Loc) -> Self {
+        self.end = Some(end);
+        self
     }
     pub fn syntax(pos: Pos, msg: impl Into<String>) -> Self {
         Self::new(ErrorKind::Syntax, Some(pos), msg)

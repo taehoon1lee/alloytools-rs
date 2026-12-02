@@ -579,3 +579,15 @@ eference\...\cacheMemory.als`; 105 hover steps).
 
 
 - Viz perf 2026-12-02 (G5.5d reached): perf 833-837/849, rust 976 ms vs java 1127 ms; stages rust/java model 712/745, graph 126/92, layout 109/222, draw 25/65. Remaining ~12-16 perf fails are tiny cases (1-4 ms) where model (xml parse) is ~2x java and graph ~2-3x; run-to-run noise moves the count by +-4.
+
+- (G5.4e-4 probe, 2026-12-02) `models/utilities/types/integer` (diagnostics 96:43-47 in Java, the cause of ~24 hover + ~24
+  definition + ~10 other quick-set steps where only `range.start.line` differs). Java's message is
+  `\nThis name is ambiguous due to multiple matches:\nfun this/prev\nfun integer/prev` at the `prev` of `es.^prev` (line 97 1-based).
+  Rust CLI reports the same text but with NO position (`line -1`) and on the wrong name: `sema.rs` `check_identical_overloads`
+  flags `~next` (line 94, the body of `fun prev`) first, from `shadowed_uses` (no Pos). Java does NOT flag that `~next`:
+  probes with `AlloyOracle` (tmp/int_a.als, tmp/int_b.als): replacing `~next` by `~integer/next` makes Java report 97:44
+  (prev) and changing `fun next` to `none->none` changes nothing. A small model (`module tmpx / fun next: Int->Int {none->none}
+  / fun foo: Int->Int { ~next }`) IS flagged by Java at the `next` (3:22). So the difference is specific to the module
+  `util/integer` (its own name / implicit self-open?), not to unary `~`. Next probe: same small model with the header
+  `module util/integer` (in tmp/ with a non-`util/integer.als` file name) to see whether the root's own name matters.
+  Fix shape once known: give the shadowed-use group a Pos (`shadowed_uses: Vec<(Pos, Vec<FuncId>)>`) and check in Java order.

@@ -561,3 +561,8 @@ Remaining fails are 0.5-2 ms cases dominated by model stage (xml parse) and grap
 `$$Default` listed in both loads (Java `addDefaultCommand`); enums as `Enum`/`EnumMember` in declaration order; receiver funs keep the bare name; a leading `disj` starts a multi-name field span.
 Score: symbols full 161 -> 190/199, workspace 178 -> 199/199 (lsp_best.json updated). LSP gate 0; CLI gate 0; viz 849/849 exit 0; XML 215/215 exit 0; cargo build no warnings, cargo test green.
 Next: GOAL still open. Largest gaps: references 687/794 and rename 691/794 (need +68/+64), hover 4179 and definition 4202 (need +43/+20), execute 168/186 (+9). Start with references (NOTES LSP: `module`/`open` path-word targets, G5.4g-4 done).
+
+## 2026-12-02 G5.4e-4 — integer model ambiguity probe (no commit of code)
+Quick scoreboard unchanged: hover 383/408, definition 383/408, references 73/80, rename 72/80, execute 16/18 (no code changed).
+Cause of the integer hover/definition diffs: Java's ambiguity error sits at `prev` 97:44 and Rust flags `~next` 94 (no position). Java's rule for `~next` in util/integer is not understood yet (NOTES LSP G5.4e-4 probe).
+Next: one Java probe with `module util/integer` header in a tiny model, then give `shadowed_uses` a Pos and match Java's order.

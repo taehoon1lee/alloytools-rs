@@ -228,6 +228,17 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
   - [x] G5.4m-2 (2026-12-02) DONE, no score change: `sema.rs` `this_fun_candidate_mode2` (bare fun/pred with args -> `f[this]` when its first param overlaps `this`; `cur_func` = Java rootfunbody excluded). Unit test `bare_pred_with_this_argument_mode2`. Original spec: fun/pred candidates for mode 2 (Java populate 2389-2395, 2397-2400: `pred this.f` when f.get(0) overlaps
         THIS, excluded for the enclosing root fun body) + integer/sequniv `fun this/prev` vs `fun integer/prev` ambiguity.
   - [x] G5.4m-3 (2026-12-02) DONE: `natural` 21:9 alias clash. The error span is Java's `o.merge(c.pos)` (`Open.end`, `AlloyError.end`, LSP uses it); `parser.rs` `parse_module` raises the clash when it came before a later syntax error (Java throws it while reducing the `open`). natural 82/82 (hover 4251, definition 4274 full).
+  - [ ] G5.4m-4 (NEXT; environment builder analysis 2026-12-02 after m-3) `integer` + `sequniv`: Java's LSP rejects
+        `models/utilities/types/integer.als` at 97:44 (LSP 96:43) "\nThis name is ambiguous due to multiple
+        matches:\nfun this/prev\nfun integer/prev" (sequniv opens it: "fun ui/prev\nfun integer/prev"). Rust still
+        accepts it, so m-2's fun/pred part did not cover this case: find which two `prev` candidates mode 2 keeps
+        (the module's own `fun prev` vs the opened `util/integer` one) and why mode 1 picks one. This matters far beyond
+        these two sessions: references/rename parse EVERY sibling in the folder, so all 12 `models/utilities/types/*`
+        sessions fail their references/rename steps while integer.als (and seqrel/sequence, m-5/m-6) is wrong:
+        that is most of the remaining references (89) and rename (54) failures.
+  - [ ] G5.4m-5 `seqrel` 96:7 "This expression failed to be typechecked line 96, column 7 (96,11), filename=..." (LSP 95:6).
+  - [ ] G5.4m-6 `sequence` 125:18 "Name cannot be resolved; possible incorrect function/predicate call; perhaps you
+        used ( ) when you should have used [ ]..." (LSP 124:17).
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),
       `check_lsp.py` + gate in the driver, `crates/alloy-lsp` skeleton (framing, `initialize`, document sync,
       shutdown/exit, -32601 for unknown methods, Java URI<->path in `uri.rs`).

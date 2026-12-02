@@ -172,3 +172,15 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `AlloyTextDocumentService.rename` edits (`refs.distinct()` + label, grouped per file) | `crates/alloy-lsp/src/rename.rs` `changes`, `label_position`; `server.rs` `rename` |
 | `CompModule.find` on an `open` path word -> `Open.setResolvedFilePath` `ModuleReference` (hover `module \$alloy4$\models\...`, definition `Pos(fileName,1,1,1,1)`) | `alloy-core/src/resolve.rs` `open_target_at`; `alloy-lsp/src/hover.rs` `hover`; `alloy-lsp/src/definition.rs` `jar_file_name`, `definition` |
 | `CompModule.visitExpressionsResilient` visits each `Sig` of `sig A, B extends C {..} {..}` (one per name; parents, fields and the appended fact shared) | `crates/alloy-core/src/resolve.rs` `Walker::paragraph` (Sig arm, repeated per name) -> `all_name_refs` |
+
+## LSP workspace/symbol (G5.4h)
+| Java | Rust |
+|---|---|
+| `AlloyTextDocumentService.symbol` (WorkspaceService) | `alloy-lsp/src/server.rs` `workspace_symbol` |
+| `AlloyTextDocumentService.folderSymbols` + `alloyFilesInDir` | `server.rs` `workspace_symbol` + `references.rs` `als_files_in_dir` |
+| `CompUtil.parseEverything_fromFile` (no cache) | `server.rs` `load_checked` |
+| `moduleSymbols` (folder vs document load) | `alloy-lsp/src/symbols.rs` `module_symbols(.., folder)` |
+| `CompModule.addCommand` anonymous `run$N` / `check$N` | `symbols.rs` (block targets only) |
+| `CompModule.addAssertion` anonymous `assert$N` | `symbols.rs` assertions loop |
+| `CompModule.addDefaultCommand` (`$$Default`) | `symbols.rs` `$$Default` (folder mode) |
+| `Alloy.cup` `LPAREN Expr RPAREN` keeps inner pos | `alloy-core/src/parser.rs` `java_end` |

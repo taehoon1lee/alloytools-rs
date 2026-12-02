@@ -53,8 +53,17 @@ fn unknown_pos_uri() -> String {
     }
 }
 
+/// Java: only a command with a block (`run { .. }`, `check { .. }`) gets the anonymous `run$N`/`check$N`
+/// predicate or assertion; `run name` / `check name` refer to the existing declaration instead.
+fn anonymous(c: &alloy_core::syntax::Command) -> bool {
+    matches!(c.target, alloy_core::syntax::CommandTarget::Block(_))
+}
+
 /// `moduleSymbols(module)` for the root module of `world`; `uri` is the file the module was parsed from.
-pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
+/// `folder`: the module comes from `folderSymbols` (workspace/symbol, parsed in resolution mode 1) instead of the
+/// open document (`getCompModuleForFileUri`, mode 2). Java observed: only the mode-2 load lists the implicit `Univ`,
+/// only the mode-1 load lists the `$$Default` predicate of a module without commands.
+pub fn module_symbols(world: &World, uri: &str, folder: bool) -> Vec<Value> {
     let Some(root) = world.modules.first() else {
         return Vec::new();
     };
@@ -95,6 +104,13 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
             _ => None,
         })
         .collect();
+    // Java: the header parameters (`module m[Addr, Data]`) are sigs, each at its own name (class)
+    let header_params = module.header.as_ref().map(|h| h.params.as_slice()).unwrap_or(&[]);
+    if let Some(h) = &module.header {
+        for (name, sp) in h.params.iter().zip(&h.param_spans) {
+            out.push(symbol(tail_this(name), KIND_CLASS, uri, range(sp.start, sp.end), None));
+        }
+    }
     for s in &sigs {
         let kind = if s.quals.one || s.quals.lone { KIND_OBJECT } else { KIND_CLASS };
         for (i, name) in s.names.iter().enumerate() {
@@ -103,9 +119,9 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
         }
     }
 
-    // Java observed (6.2.0 jar): a module with no sig declarations lists `Univ` as a class at Pos.UNKNOWN
-    // (0:0-0:1, file = the module's directory) between the commands and the fields.
-    if sigs.is_empty() {
+    // Java observed (6.2.0 jar): a module with no sig declarations (and no header parameters) lists `Univ` as a
+    // class at Pos.UNKNOWN (0:0-0:1, file = the module's directory) between the commands and the fields.
+    if sigs.is_empty() && header_params.is_empty() && !folder {
         out.push(symbol("Univ".into(), KIND_CLASS, &unknown_pos_uri(), range(Loc { line: 1, col: 1 }, Loc { line: 1, col: 2 }), None));
     }
 
@@ -128,26 +144,52 @@ pub fn module_symbols(world: &World, uri: &str) -> Vec<Value> {
         }
     }
 
-    // funcs: pred -> Boolean, fun -> Function
+    // funcs in insertion (source) order: pred -> Boolean, fun -> Function; each `run` command also adds the
+    // predicate `run$N` (Java `CompModule.addCommand`: `addFunc(e.span().merge(pos), ...)`, the command's range)
+    let mut command_no = 0;
     for p in paragraphs {
-        let (f, kind) = match p {
-            Paragraph::Pred(f) => (f, KIND_BOOLEAN),
-            Paragraph::Fun(f) => (f, KIND_FUNCTION),
-            _ => continue,
-        };
-        out.push(symbol(tail_this(&f.name), kind, uri, range(f.loc, f.end), None));
+        match p {
+            Paragraph::Pred(f) => out.push(symbol(tail_this(&f.name), KIND_BOOLEAN, uri, range(f.loc, f.end), None)),
+            Paragraph::Fun(f) => out.push(symbol(tail_this(&f.name), KIND_FUNCTION, uri, range(f.loc, f.end), None)),
+            Paragraph::Command(c) => {
+                command_no += 1;
+                if !c.check && anonymous(c) {
+                    out.push(symbol(format!("run${command_no}"), KIND_BOOLEAN, uri, range(c.start, c.end), None));
+                }
+            }
+            _ => {}
+        }
     }
 
-    // assertions
+    // Java `CompModule.addDefaultCommand`: a module without commands also has the predicate `$$Default` (Pos.UNKNOWN)
+    if ci == 0 && folder {
+        out.push(symbol("$$Default".into(), KIND_BOOLEAN, &unknown_pos_uri(), range(Loc { line: 1, col: 1 }, Loc { line: 1, col: 2 }), None));
+    }
+
+    // assertions in insertion (source) order (Java `asserts` map): named asserts, anonymous asserts (`assert$N`)
+    // and each `check` command, whose assertion is `check$N` with the command's range (`addCommand`)
+    let mut assert_count = 0;
+    command_no = 0;
     for p in paragraphs {
-        if let Paragraph::Assert(a) = p {
-            let name = a.name.clone().unwrap_or_default();
-            // the paragraph starts at the label `initOk:` when there is one, else at the `assert` keyword
-            let start = match a.name_span {
-                Some(sp) if (sp.start.line, sp.start.col) < (a.loc.line, a.loc.col) => sp.start,
-                _ => a.loc,
-            };
-            out.push(symbol(tail_this(&name), KIND_PROPERTY, uri, range(start, a.end), None));
+        match p {
+            Paragraph::Command(c) => {
+                command_no += 1;
+                if c.check && anonymous(c) {
+                    assert_count += 1;
+                    out.push(symbol(format!("check${command_no}"), KIND_PROPERTY, uri, range(c.start, c.end), None));
+                }
+            }
+            Paragraph::Assert(a) => {
+                let name = a.name.clone().unwrap_or_else(|| format!("assert${}", assert_count + 1));
+                assert_count += 1;
+                // the paragraph starts at the label `initOk:` when there is one, else at the `assert` keyword
+                let start = match a.name_span {
+                    Some(sp) if (sp.start.line, sp.start.col) < (a.loc.line, a.loc.col) => sp.start,
+                    _ => a.loc,
+                };
+                out.push(symbol(tail_this(&name), KIND_PROPERTY, uri, range(start, a.end), None));
+            }
+            _ => {}
         }
     }
 
@@ -168,7 +210,7 @@ mod tests {
     fn symbols_order_kinds_and_ranges() {
         let text = "one sig A { f, g: lone B }\nsig B {}\npred p {}\nassert n { no none }\nrun p for 3 expect 1\n";
         let world = alloy_core::parse_everything_from_text(std::path::Path::new("m.als"), text).unwrap();
-        let syms = module_symbols(&world, "file:///m.als");
+        let syms = module_symbols(&world, "file:///m.als", false);
         let names: Vec<(&str, u64)> = syms
             .iter()
             .map(|s| (s["name"].as_str().unwrap(), s["kind"].as_u64().unwrap()))
@@ -179,5 +221,28 @@ mod tests {
         assert_eq!(syms[3]["location"]["range"]["start"]["character"], 12);
         assert_eq!(syms[4]["location"]["range"]["start"]["character"], 12);
         assert_eq!(syms[3]["containerName"], "A");
+    }
+
+    #[test]
+    fn anonymous_commands_header_params_and_paren_field_end() {
+        // `run { }` / `check { }` add `run$N` / `check$N` (N = command index); `run r` adds nothing; the paren
+        // group of `f`'s type does not extend its end (Alloy.cup `LPAREN Expr RPAREN` keeps the inner pos)
+        let text = "module m[Addr]
+sig A { f: A -> (A + A) }
+run { some A }
+check { no A }
+run r for 2
+";
+        let world = alloy_core::parse_everything_from_text(std::path::Path::new("m.als"), text).unwrap();
+        let syms = module_symbols(&world, "file:///m.als", false);
+        let find = |name: &str| syms.iter().find(|s| s["name"] == name).cloned();
+        // the command `run$1` (kind 24) and its predicate (kind 17) share the name
+        assert!(syms.iter().any(|s| s["name"] == "run$1" && s["kind"] == json!(KIND_BOOLEAN)));
+        assert!(syms.iter().any(|s| s["name"] == "check$2" && s["kind"] == json!(KIND_PROPERTY)));
+        assert!(find("run$3").is_none());
+        assert_eq!(find("Addr").map(|s| s["kind"].clone()), Some(json!(KIND_CLASS)));
+        assert!(find("Univ").is_none());
+        let f = find("f").expect("field f");
+        assert_eq!(f["location"]["range"]["end"], json!({"line": 1, "character": 22}));
     }
 }

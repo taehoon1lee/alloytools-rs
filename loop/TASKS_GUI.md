@@ -275,7 +275,7 @@ definition 1345/4444 (only the steps where Java answers null), references 143/79
 - [~] (TAIL DEFERRED by the environment builder 2026-12-02: do G5.4h workspace and G5.4i execute first, they are ~190 steps each; come back to this tail afterwards) G5.4g references + rename: `findAllReferencesGlobally` over `alloyFilesInDir(directory)` (`.als` + Alloy `.md`),
       sibling files parsed through `getCompModuleForFileUri` (with its cache and diagnostics side effects),
       `window/showMessage` warnings; rename's `WorkspaceEdit` (distinct refs + the declaration's label position).
-- [ ] G5.4h workspace/symbol: `folderSymbols(directory)` + the lower-case `contains` filter.
+- [x] G5.4h (2026-12-02) workspace/symbol: `server.rs` `workspace_symbol` (Java `folderSymbols` = every `.als`/Alloy `.md` of the directory parsed with `load_checked`, open documents by path, unparsable files skipped; lower-case `contains` filter). `symbols.rs` `module_symbols(.., folder)`: header params are sigs, `run {}`/`check {}` add `run$N` predicates and `check$N` assertions (block targets only), anonymous `assert$N`, `$$Default` (folder mode only) and `Univ` (document mode only); `Decl.end` skips the `)` of a paren group (`parser.rs` `java_end`). workspace quick 1 -> 20/20, full 5 -> 178/199; symbols full 161/199.
 - [ ] G5.4i execute: `ExecuteAlloyCommand` -> background run (`doRun`) streaming `alloy/showExecutionOutput`
       exactly like `solverCallbackMsgToAlloyMsg` turns SimpleReporter callbacks into messages ("Starting the
       solver...", `Executing "<cmd>"`, the `Solver=.. Bitwidth=.. MaxSeq=.. SkolemDepth=.. Symmetry=.. Mode=batch`

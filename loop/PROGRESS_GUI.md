@@ -535,3 +535,8 @@ Next: G5.4h workspace/symbol (5/199 full), or the sibling-file open words (NOTES
 Each sig fact is `all this: Sig | body`; a let bound such as `room.currentKey` starts from `this`, so its type is now bound before typing (hotel3 hover).
 Score: hover full 4172 -> 4179/4444 (lsp_best.json updated; the 112-step first-diff bucket was mostly the sibling-file quirk, not this). LSP gate exit 0; CLI gate exit 0; viz 0; XML 0; cargo test green.
 Next: sibling-file open-word hover (`module <root>\...`, checkCache#8, 105 steps) needs the G5.4e-3c rule (NOTES LSP G5.4f-11, reverted this iteration); or G5.4h workspace/symbol.
+
+## 2026-12-02 G5.4h — workspace/symbol (alloy-lsp server.rs workspace_symbol, symbols.rs, alloy-core parser.rs java_end)
+Java `folderSymbols`: each directory `.als`/Alloy `.md` file through the checked loader; open documents by path; name filter lower-case contains. moduleSymbols gained the anonymous `run$N`/`check$N`, header-param sigs, `assert$N`; `$$Default` only in the folder (mode-1) load and `Univ` only in the document (mode-2) load; decl end excludes a paren group's `)`.
+Score: workspace quick 1 -> 20/20, full 5 -> 178/199; symbols quick 17 -> 19/20, full 161/199; definition full 4187 -> 4202 (lsp_best.json updated). LSP gate exit 0; CLI gate 0; viz 0; XML 0; cargo test green, no warnings.
+Next: G5.4i execute (0/186, every session times out waiting for RunCompleted), then symbols/workspace leftovers (opened modules, `keySet` qualified names in file_system#63).

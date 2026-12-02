@@ -90,6 +90,36 @@ impl Parser {
         }
     }
 
+    /// Java `pos` end of the expression parsed from token `from` to the cursor. Alloy.cup
+    /// `BaseExpr ::= LPAREN Expr RPAREN {: RESULT = x; :}` keeps the inner expression's pos, so a `)` that closes
+    /// a `(` inside the expression is not part of its end (`addr: Name -> (Name + Addr)` ends after `Addr`).
+    fn java_end(&self, from: usize) -> Loc {
+        let to = self.pos.min(self.toks.len());
+        let mut open = Vec::new();
+        let mut excluded = vec![false; to.saturating_sub(from)];
+        for i in from..to {
+            match self.toks[i].tok {
+                Tok::LParen => open.push(i),
+                Tok::RParen => {
+                    if open.pop().is_some() {
+                        excluded[i - from] = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        for i in (from..to).rev() {
+            if !excluded[i - from] {
+                let t = &self.toks[i];
+                return Loc {
+                    line: t.end_line,
+                    col: t.end_col,
+                };
+            }
+        }
+        self.prev_end()
+    }
+
     /// Parses a name and returns it with its source span (Java `Pos` of the name token(s)).
     fn name_span(&mut self) -> PResult<(String, Span)> {
         let start = self.loc();
@@ -846,9 +876,10 @@ impl Parser {
             if var {
                 return self.err_at(loc, "Syntax error: defined fields cannot be 'var'.");
             }
+            let from = self.pos;
             let e = self.expr()?;
             let expr = un(loc, UnOp::ExactlyOf, e);
-            let end = self.prev_end();
+            let end = self.java_end(from);
             return Ok(Decl {
                 loc,
                 name_spans,
@@ -862,8 +893,9 @@ impl Parser {
         }
         self.expect(&Tok::Colon)?;
         disjoint |= self.eat(&Tok::Disj);
+        let from = self.pos;
         let expr = self.expr()?;
-        let end = self.prev_end();
+        let end = self.java_end(from);
         Ok(Decl {
             loc,
             name_spans,

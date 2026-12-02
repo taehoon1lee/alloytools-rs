@@ -93,8 +93,7 @@ impl Server {
             "textDocument/definition" => Ok(self.definition(params)),
             "textDocument/references" => Ok(self.references(params)),
             "textDocument/rename" => self.rename(params),
-            // TODO(G5.4e) folderSymbols(directory) filtered by the query
-            "workspace/symbol" => Ok(if self.directory.is_some() { json!([]) } else { Value::Null }),
+            "workspace/symbol" => Ok(self.workspace_symbol(params)),
             // TODO(G5.4f) doRun on a background thread -> alloy/showExecutionOutput
             "ExecuteAlloyCommand" => Ok(Value::Null),
             "StopExecution" | "OpenModel" => Ok(Value::Null),
@@ -162,13 +161,7 @@ impl Server {
         };
         // Java: `CompUtil.parseEverything_fromFile` ends with `CompModule.resolveAll`, which type-checks the
         // declarations, facts and assertions, so unresolved names fail the load here (not only at execute time).
-        let loaded = alloy_core::parse_everything_from_text(std::path::Path::new(&path), &text).and_then(|world| {
-            match alloy_core::sema::build(&world.modules) {
-                Err(e) if e.kind == alloy_core::ErrorKind::Type => Err(e),
-                _ => Ok(world),
-            }
-        });
-        match loaded {
+        match load_checked(Path::new(&path), &text) {
             Ok(world) => {
                 if self.syntax_error_uris.remove(uri) {
                     // Java: publish an empty list once the syntax error is fixed
@@ -323,13 +316,48 @@ impl Server {
         self.out.notify("window/showMessage", json!({"type": 2, "message": text}));
     }
 
+    /// Java: `AlloyTextDocumentService.symbol` (workspace/symbol): `folderSymbols(directory)` filtered by
+    /// `name.toLowerCase().contains(query.toLowerCase())`. No directory = null. `folderSymbols` parses each file
+    /// with `parseEverything_fromFile` (no cache, no diagnostics); a file that fails to parse is skipped (Java's catch).
+    fn workspace_symbol(&mut self, params: &Value) -> Value {
+        let Some(dir) = self.directory.clone() else {
+            return Value::Null;
+        };
+        let query = params.get("query").and_then(Value::as_str).unwrap_or("").to_lowercase();
+        // Java `fileContentsPathBased()`: the open documents by file path
+        let open: HashMap<String, String> = self
+            .file_contents
+            .iter()
+            .filter_map(|(uri, text)| uri_to_path(uri).map(|p| (module_key(&p), text.clone())))
+            .collect();
+        let mut out = Vec::new();
+        for path in als_files_in_dir(&dir) {
+            let text = match open.get(&module_key(&path)) {
+                Some(t) => t.clone(),
+                None => match std::fs::read_to_string(&path) {
+                    Ok(t) => t,
+                    Err(_) => continue,
+                },
+            };
+            let Ok(world) = load_checked(Path::new(&path), &text) else {
+                continue;
+            };
+            out.extend(
+                crate::symbols::module_symbols(&world, &path_to_uri(&path), true)
+                    .into_iter()
+                    .filter(|s| s["name"].as_str().unwrap_or("").to_lowercase().contains(&query)),
+            );
+        }
+        Value::Array(out)
+    }
+
     /// Java: `AlloyTextDocumentService.documentSymbol`.
     fn document_symbol(&mut self, params: &Value) -> Value {
         let Some(uri) = params.pointer("/textDocument/uri").and_then(Value::as_str) else {
             return Value::Null;
         };
         match self.comp_module(uri) {
-            Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri)),
+            Some(world) => Value::Array(crate::symbols::module_symbols(&world, uri, false)),
             None => Value::Null,
         }
     }
@@ -445,6 +473,15 @@ mod tests {
         assert!(written.contains("\"renameProvider\":true"));
         assert!(written.contains("Unsupported request method: alloy/nothing"));
     }
+}
+
+/// Java `CompUtil.parseEverything_fromFile` as the LSP calls it: parse, then `CompModule.resolveAll` (the
+/// declarations, facts and assertions are type-checked, so an unresolved name fails the load).
+fn load_checked(path: &Path, text: &str) -> Result<alloy_core::World, AlloyError> {
+    alloy_core::parse_everything_from_text(path, text).and_then(|world| match alloy_core::sema::build(&world.modules) {
+        Err(e) if e.kind == ErrorKind::Type => Err(e),
+        _ => Ok(world),
+    })
 }
 
 /// `AlloyLanguageServerUtil.createRangeFromPos` + `Lsp4jUtil.newDiagnostic` for a parse error (severity 1).

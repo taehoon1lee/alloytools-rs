@@ -537,3 +537,12 @@
   Trying that in hover.rs fixed checkCache but regressed checkFixedSize#10 (line 3 `abstractMemory`: Java null, the same
   unexplained quirk as G5.4e-3c). Reverted (gate forbids any regression). Next: find the rule with a Java probe that varies only
   the open lines of checkFixedSize; the answer is `module ` + `uri::canonical(path)` (normalized to `<root>\...`).
+
+- (G5.4h) workspace/symbol mirrors `folderSymbols`, which loads each file with `parseEverything_fromFile` in resolution mode 1, while the
+  open document goes through `getCompModuleForFileUri` (mode 2). Observed differences in the goldens: mode 2 (documentSymbol) lists the
+  implicit `Univ` for sig-less modules and no `$$Default`; mode 1 (workspace) lists `$$Default` (run predicate of a command-less module) and no `Univ`.
+  `run name`/`check name` add no func/assertion (only `run {}`/`check {}` do); anonymous asserts are `assert$N`, N = 1 + asserts so far.
+  Header params `[Addr, Data]` are sigs at their name span (kind Class), so `Univ` is not listed when they exist.
+  Decl end (fields) = end of the bounding expression with trailing `)` of a paren group left out (Alloy.cup BaseExpr LPAREN rule).
+- (G5.4h leftovers, full run) symbols 38 steps and workspace 21 steps still differ: `keySet` vs `MapRef.keySet` (file_system#63, qualified
+  names of a sibling file), `addressBook2#3` length (opened-module sigs), resolution-mode-2 rejected models (integer, basic-auth).

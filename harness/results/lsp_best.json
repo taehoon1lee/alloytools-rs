@@ -13306,6 +13306,8 @@
 "models/logic/syllogism/syllogism#78",
 "models/models/file-system/file_system#78",
 "models/models/firewire/firewire#78",
+"models/models/java/javatypes#78",
+"models/models/java/javatypes_soundness#78",
 "models/models/logic/philosophers#78",
 "models/models/microsoft-com/com#78",
 "models/models/transport/railway#78",
@@ -13382,7 +13384,13 @@
 "models/software-abstractions-book/chapter6/ringElection2#78",
 "models/utilities/messaging/messaging#78",
 "models/utilities/time/overlapping-ranges#78",
-"models/utilities/trace/trace#78"
+"models/utilities/trace/trace#78",
+"models/utilities/types/boolean#78",
+"models/utilities/types/graph#74",
+"models/utilities/types/ordering#78",
+"models/utilities/types/relation#74",
+"models/utilities/types/ternary#74",
+"models/utilities/types/time#78"
 ],
 "diag_exact": [
 "extra/book/appendixA/addressBook1#45",

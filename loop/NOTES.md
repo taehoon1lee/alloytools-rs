@@ -599,3 +599,8 @@ eference\...\cacheMemory.als`; 105 hover steps).
   - Dropping lines 85-90 (`max:one`/`min:one` = `fun/max`, `fun/min`): flags 88:22 (`~next`).
   So Java's first-reported ambiguity is an ordering effect of the whole module (some table/cache walked in a non-source order), not a local rule.
   Next probe: check whether the first-reported site is the first function in a hashed/keyed container (e.g. the funs of `util/integer` keyed by name) by renaming `max`/`min` in the full file.
+- (G5.4m split, 2026-12-02) Java mode 2 facts from `CompModule.populate` (2355-2460): mode 1 adds `pred this.f`/`fun this.f`
+  as a penalty-1 candidate plus the plain call; mode 2 adds `this.f` (`THIS.join`) only when `f.get(0)` overlaps THIS, and
+  for fields adds `THIS.join(f)` first, then the plain `f` unless `rootsig != null` (then `continue`). `f != rootfunbody`
+  excludes the enclosing fun. Several surviving candidates -> `ExprChoice` -> "This name is ambiguous due to multiple matches:"
+  (ExprChoice.java:239). alloy-core has no resolution-mode switch yet; mode 1 is the CLI behaviour and must stay unchanged.

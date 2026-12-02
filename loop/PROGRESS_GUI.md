@@ -571,3 +571,8 @@ Next: one Java probe with `module util/integer` header in a tiny model, then giv
 Java's reported ambiguity site for `models/utilities/types/integer` depends on unrelated declarations (drop `int2elem/elem2int` -> flags 97:44; drop `max:one/min:one` -> flags 94-ish `~next`); no local rule found, so no code change.
 Score unchanged: quick hover 383/408, definition 383/408, references 73/80, rename 72/80, execute 16/18, diag_exact 88/185 (lsp_best.json untouched).
 Next: G5.4e-4 probe 3 (rename `max`/`min` in the full file to test a container-order hypothesis), or G5.4e-3c open-word quirk.
+
+## 2026-12-02 G5.4m — resolution mode 2 (split only, no code)
+Quick scoreboard unchanged: hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18; lsp_best.json untouched.
+Read Java `CompModule.populate` mode-2 candidate rules; alloy-core has no mode switch, so G5.4m is split into m-0 (probe) .. m-3 in TASKS_GUI.md (facts in NOTES LSP).
+Next: G5.4m-0 (map Rust name resolution in sema.rs/resolve.rs), then m-1 field candidates.

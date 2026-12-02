@@ -198,7 +198,7 @@ hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), exec
 diagnostics are already >= 95%. Work on the category with the largest gap first, taking its largest failure
 bucket (`check_lsp.py --cat <c>` prints them); the open tasks below are the known ones. `diag_exact` (G5.4k) is
 not part of the goal.
-- [ ] G5.4m (FIRST, environment builder analysis 2026-12-02) RESOLUTION MODE 2. The biggest remaining cluster (~400
+- [ ] G5.4m (FIRST, SPLIT into m-0..m-3 below, environment builder analysis 2026-12-02) RESOLUTION MODE 2. The biggest remaining cluster (~400
       steps of hover/definition/references/rename + symbols) is 7 sessions where Java's LSP rejects the model because
       it parses with `CompUtil.parseEverything_fromFile(null, map, path, 2)` (CompModule `resolution = 2`) while
       alloy-core only implements the CLI's mode 1. Java's diagnostics there (golden_lsp, any hover step's notes):
@@ -216,6 +216,17 @@ not part of the goal.
       candidate rules + the ambiguity message, then check that the 7 sessions publish Java's diagnostic on every
       request. Split into smaller steps if needed (e.g. m-1 field candidates, m-2 fun/pred candidates, m-3 alias
       check of `natural`). The CLI gate must stay green (mode 1 unchanged).
+  SPLIT (2026-12-02, after reading CompModule.populate 2355-2460): alloy-core has no resolution-mode concept; its names
+  are resolved in `sema.rs`/`resolve.rs`, not by a CompModule-style candidate list, so m-1 must first map that code.
+  - [ ] G5.4m-0 (probe, no code) list the Rust name-resolution entry points for a use inside a sig (`this`) and find where a
+        field candidate set `{this.f, f}` and an ambiguity error could be produced; write the map into NOTES LSP.
+  - [ ] G5.4m-1 `resolution_mode` option on the alloy-core parse (CLI stays 1, LSP passes 2) + field candidates
+        (Java populate 2430-2445: `THIS.join(f)` then plain `f` unless rootsig != null) + ExprChoice ambiguity text
+        ("
+This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-map 22:6 and basic-auth 11:6.
+  - [ ] G5.4m-2 fun/pred candidates for mode 2 (Java populate 2389-2395, 2397-2400: `pred this.f` when f.get(0) overlaps
+        THIS, excluded for the enclosing root fun body) + integer/sequniv `fun this/prev` vs `fun integer/prev` ambiguity.
+  - [ ] G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different modules using the same alias.").
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),
       `check_lsp.py` + gate in the driver, `crates/alloy-lsp` skeleton (framing, `initialize`, document sync,
       shutdown/exit, -32601 for unknown methods, Java URI<->path in `uri.rs`).

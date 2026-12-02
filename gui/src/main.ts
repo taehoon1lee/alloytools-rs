@@ -603,6 +603,8 @@ async function start() {
   }
   const v = await backend.ready(navigator.userAgent);
   setStatus(`${v} — open an .als file to start`);
+  const first = await backend.startupFile(); // `alloy-gui model.als` / "Open with"
+  if (first !== null) await openPath(first).catch((e) => setStatus(describe(e), true));
 }
 
 void start();

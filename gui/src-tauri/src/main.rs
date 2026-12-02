@@ -124,6 +124,20 @@ async fn lsp_call(
         .map_err(internal)
 }
 
+/// A model named on the command line (`alloy-gui model.als`, e.g. Explorer's "Open with") or in `ALLOY_GUI_OPEN`
+/// (what gui/e2e.ps1 uses: a WebDriver passes its `args` to the WebView, not to the process): the UI opens it at
+/// start. Options (`-x`, `--x`) are skipped; only an existing file counts.
+#[tauri::command]
+fn startup_file() -> Option<String> {
+    if smoke() {
+        return None;
+    }
+    std::env::args()
+        .skip(1)
+        .chain(std::env::var("ALLOY_GUI_OPEN").ok())
+        .find(|a| !a.starts_with('-') && std::path::Path::new(a).is_file())
+}
+
 #[tauri::command]
 fn smoke_model() -> Option<String> {
     if smoke() {
@@ -159,6 +173,7 @@ fn main() {
             set_text_metrics,
             visualize,
             lsp_call,
+            startup_file,
             smoke_model,
             smoke_report
         ])

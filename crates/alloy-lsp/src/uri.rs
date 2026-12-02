@@ -35,6 +35,17 @@ pub fn path_to_uri(path: &str) -> String {
     s
 }
 
+/// Java: `new File(path).toURI().toString()` (the form `getCompModuleForFileUri` and the folder scans get for
+/// sibling files: one slash, `file:/D:/dir/file.als`). It is the uri string the server stores and publishes
+/// diagnostics for, so the clearing publish of `done()` must send it back unchanged.
+pub fn file_to_uri(path: &str) -> String {
+    let uri = path_to_uri(path);
+    match uri.strip_prefix("file:///") {
+        Some(rest) => format!("file:/{rest}"),
+        None => uri,
+    }
+}
+
 fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());

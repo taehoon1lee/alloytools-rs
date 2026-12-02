@@ -8,6 +8,7 @@
 //! and notification. Tasks: loop/TASKS_GUI.md (G5.4*).
 
 pub mod commands;
+pub mod jset;
 pub mod definition;
 pub mod execute;
 pub mod hover;

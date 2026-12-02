@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 
 use crate::rpc::{read_message, Out, METHOD_NOT_FOUND};
 use crate::references::{als_files_in_dir, location, module_key, occurrences, open_occurrences, pos_uri, target_of};
-use crate::uri::{path_to_uri, uri_to_path};
+use crate::uri::{file_to_uri, path_to_uri, uri_to_path};
 
 /// `AlloyTextDocumentService` state.
 pub struct Server {
@@ -34,7 +34,7 @@ pub struct Server {
     /// `latestFileUrisWithSyntaxError`: uris whose last parse failed with a syntax error.
     syntax_error_uris: HashSet<String>,
     /// `fileUrisOfLastPublishedDiagnostics`: uris that got diagnostics; the next run clears them.
-    published_uris: Vec<String>,
+    published_uris: crate::jset::JavaStringSet,
     shutdown: bool,
 }
 
@@ -53,7 +53,7 @@ impl Server {
             cache_uri: None,
             cache: None,
             syntax_error_uris: HashSet::new(),
-            published_uris: Vec::new(),
+            published_uris: crate::jset::JavaStringSet::default(),
             shutdown: false,
         }
     }
@@ -164,7 +164,7 @@ impl Server {
             };
         }
         let path = uri_to_path(uri)?;
-        let text = match self.file_contents.get(uri) {
+        let text = match self.file_contents.get(uri).or_else(|| self.file_contents.get(&path_to_uri(&path))) {
             Some(t) => t.clone(),
             None => std::fs::read_to_string(&path).ok()?,
         };
@@ -186,12 +186,15 @@ impl Server {
             }
             Err(err) => {
                 // Java: fileUrisOfLastPublishedDiagnostics.add(uri), then publishDiagnostics(err)
-                if !self.published_uris.iter().any(|u| u == uri) {
-                    self.published_uris.push(uri.to_string());
-                }
+                self.published_uris.add(uri);
                 // Java: publishDiagnostics(toPublishDiagnosticsParams(err)); syntax errors are remembered
+                // Java: toPublishDiagnosticsParams groups by the error's file (filePathToUri), not by `uri`
+                let diag_uri = match err.pos.as_ref().filter(|p| !p.file.is_empty()) {
+                    Some(p) => path_to_uri(&p.file),
+                    None => uri.to_string(),
+                };
                 let diag = diagnostic(&err, &text);
-                self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": [diag]}));
+                self.out.notify("textDocument/publishDiagnostics", json!({"uri": diag_uri, "diagnostics": [diag]}));
                 if err.kind == ErrorKind::Syntax {
                     self.syntax_error_uris.insert(uri.to_string());
                 }
@@ -324,11 +327,13 @@ impl Server {
         let root_key = world.modules.first().map(|m| module_key(&m.path));
         let mut out = Vec::new();
         for path in als_files_in_dir(&dir) {
+            // Java: `getCompModuleForFileUri(child.toURI().toString())` (File form); the results keep the
+            // `filePathToUri` form of the file.
             let child_uri = path_to_uri(&path);
             let parsed = if root_key.as_deref() == Some(module_key(&path).as_str()) {
                 Some((uri.to_string(), Rc::clone(world)))
             } else {
-                self.comp_module(&child_uri).map(|w| (child_uri, w))
+                self.comp_module(&file_to_uri(&path)).map(|w| (child_uri, w))
             };
             match parsed {
                 Some((file_uri, w)) => out.extend(find(&w).into_iter().map(|s| (file_uri.clone(), s))),
@@ -447,9 +452,10 @@ impl Server {
     /// Java `publishDiagnostics()` of the worker: clear every uri published last, then publish the warnings
     /// (none in this port) and remember the new set.
     fn publish_last_diagnostics(&mut self) {
-        for uri in std::mem::take(&mut self.published_uris) {
+        for uri in self.published_uris.iter_java_order() {
             self.out.notify("textDocument/publishDiagnostics", json!({"uri": uri, "diagnostics": []}));
         }
+        self.published_uris.clear();
     }
 
     /// Java: `getCommands(uri)`; a failed parse gives no commands (Java's catch).

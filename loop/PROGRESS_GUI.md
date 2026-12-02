@@ -546,3 +546,8 @@ Java `doRun` + `SimpleTask1.run` messages: Starting, Executing "<cmd>", translat
 Score: execute quick 0 -> 16/18, full 0 -> 168/186 (lsp_best.json updated). LSP gate 0; CLI gate 0; viz 849/849 ok, no regression; XML 215/215 exit 0; cargo test lsp 21 + translate 45 green.
 Next: G5.4i-2 (stats of trivial translations, 6 steps), then the publish leftovers (boolean#78 uri, p300-hotel#78) or the warnings bundle (lists#78).
 
+## 2026-12-02 G5.4i-2 — stats of constant-folded translations (no commit)
+Analysed `extra/book/appendixA/tree#36`: Java's non-trivial Kodkod CNF prints `N clauses.`; Rust's folded circuit reports 0 clauses. No code change: a placeholder count would be faking the output.
+Score unchanged: execute quick 16/18 (lsp_best.json untouched); no code changed, so no gate rerun needed for this iteration.
+Next: G5.4i publish leftovers (boolean#78 library uri, p300-hotel#78) or the warnings bundle (lists#78); NOTES LSP G5.4i-2.
+

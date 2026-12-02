@@ -533,7 +533,8 @@
   Also seen (not fixed): a fun declared AFTER a sig whose appended fact calls it reports "cannot be resolved ... this/nextKey" in
   `sema::build` (hotel3 declares `fun nextKey` before its sigs, so it is not hit there).
 - (G5.4f-11, NOT shipped) Java answers an `open` path word of a SIBLING file (not models/) with `module <canonical path>`
-  (e.g. checkCache#8 line 2 `chapter6/memory/cacheMemory`: `module <root>eference\...\cacheMemory.als`; 105 hover steps).
+  (e.g. checkCache#8 line 2 `chapter6/memory/cacheMemory`: `module <root>
+eference\...\cacheMemory.als`; 105 hover steps).
   Trying that in hover.rs fixed checkCache but regressed checkFixedSize#10 (line 3 `abstractMemory`: Java null, the same
   unexplained quirk as G5.4e-3c). Reverted (gate forbids any regression). Next: find the rule with a Java probe that varies only
   the open lines of checkFixedSize; the answer is `module ` + `uri::canonical(path)` (normalized to `<root>\...`).
@@ -562,9 +563,16 @@
   ("skolem depth > 0 is not supported"), so `execute.rs` displays 1 and solves 0 (deliberate; instances of skolem-heavy models may differ).
 - The response is sent before the run (`server.rs` handle); notifications follow. After the run Java publishes [] for every uri in
   `fileUrisOfLastPublishedDiagnostics` (added by a failed parse in getCompModuleForFileUri) and clears the set.
-- Left (G5.4i leftovers): (a) a trivial translation reports 0 vars/0 primary vars where Java prints counts + clauses (`extra/book/appendixA/tree#36`,
-  6 steps; the Rust trivial shortcut in alloy-translate does not count variables); (b) `models/utilities/types/boolean#78` Java publishes [] for
+- Left (G5.4i leftovers): (a) a constant-folded translation reports 0 vars/0 primary vars where Java prints counts + clauses (`extra/book/appendixA/tree#36`,
+  6 steps; see G5.4i-2 below); (b) `models/utilities/types/boolean#78` Java publishes [] for
   `file:/.../models/utilities` (a library-file uri stored differently), Rust publishes the sibling file uri; (c) `p300-hotel#78`: Rust publishes a
   cleanup for a uri that Java did not record (the syntax-error uri is recorded differently by Java at that step); (d) warnings bundle (`lists#78`,
   `Warning ...`, "There were errors/warnings!"), not ported; index -1 (all commands) not ported.
+
+- (G5.4i-2 analysis, 2026-12-02, BLOCKED, no code change) Java's `A4Solution` reports `rep.solve(0,0,0,0)` only for Kodkod's
+  `trivial()` translations (`AbstractKodkodSolver.trivial`, no clauses printed). `tree`'s "Run isTree for 4" is NOT trivial in Java:
+  Kodkod emits a CNF (`solvingCNF(0, primary, vars, clauses)`, `AbstractKodkodSolver.solve`), so the golden line is `N vars. N primary vars. N clauses.`.
+  Rust `pardinus/src/translator.rs` `solve_portfolio` returns `clauses: 0` for a circuit folded to TRUE/FALSE, so the text lacks `clauses.`
+  and the mask fails. Matching needs Kodkod's un-folded CNF size (a port of its translation without circuit constant folding), not a
+  placeholder count: a made-up number would be cheating. Next step only if the translation port is wanted; otherwise leave the 6 steps failing.
 

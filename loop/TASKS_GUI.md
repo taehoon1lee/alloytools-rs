@@ -210,6 +210,19 @@ not part of the goal.
       Rust writes the line without that prefix. Check SimpleReporter in the jar for the exact rule.
       (Also: `extra/book/appendixA/tree#36` Java prints `N clauses.` even for a constant-folded translation; Rust
       omits the clause count there.)
+  - [ ] G5.4i-3b (DO THIS FIRST, environment builder 2026-12-02; 4 steps = the goal's missing execute step) temporal
+        progress line, `extra/examples/temporal/{buffer,leader,leader_events,trash}#78`. Java
+        (application/.../alloy4whole/SimpleReporter.java `solve(step, pv, tv, cl)`, lines 423-450):
+            if (startStep < 0) startStep = step;  if (startStep == step) startCount++;  seenStep = max(seenStep, step);
+            primaryVars += pv; totalVars += tv; clauses += cl;
+            sb = "";  if (startCount > 1) sb += startCount + " configs. ";
+            if (seenStep > 0) sb += startStep + ".." + seenStep + " steps. ";
+            if (totalVars >= 0) sb += totalVars + " vars. ";   if (primaryVars >= 0) sb += primaryVars + " primary vars. ";
+            if (clauses > 0) sb += clauses + " clauses. ";      if (sb.isEmpty()) sb = "No translation information available. ";
+            sb += ms + "ms.\n";  cb("solve", sb)       (the LSP prints "   " + it + "   Solving...\n")
+        For a temporal command `step` is the trace length being solved (Java expects "   1..1 steps. N vars. ..."
+        when the instance is found at length 1); for a static command step is 0 (no prefix). Note `clauses > 0`:
+        that is also why tree#36 (3c) differs - Java's count there is not 0.
   - [ ] G5.4i-3c (2026-12-02 split) `extra/book/appendixA/tree#36` (6 steps): Rust's translation is `trivial` (constant-folded, `exact/instance.rs` `solved.translation.trivial`), so it reports 0 vars / 0 primary / no clauses; Java builds a real CNF (1022 vars, 404 primary, 1106 clauses). Output shape must be `N vars. N primary vars. N clauses. Nms.` Needs the real CNF counts for the trivial case (or the same CNF build), NOT invented numbers. NOTES LSP 'G5.4i-3c'.
   - [ ] G5.4i-3d (2026-12-02 split) `extra/book/appendixE/p300-hotel` #78 (2 steps, `$.notes` length 8 vs 9): Java's done() clears no uri although a syntax error at step 64 was published (set should hold it); Rust's set still does. Find where Java's set loses the uri (NOTES LSP 'G5.4i-3d'). Also `extra/book/chapter5/lists` #78 (2 steps): Java emits "There were errors/warnings!" + a warning Err from the solver callback that Rust does not produce.
 - [ ] G5.4m (FIRST, SPLIT into m-0..m-3 below, environment builder analysis 2026-12-02) RESOLUTION MODE 2. The biggest remaining cluster (~400

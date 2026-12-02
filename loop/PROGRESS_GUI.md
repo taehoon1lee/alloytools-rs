@@ -669,3 +669,8 @@ Fallback for an error without a file name: `path_to_uri(parsed file)` instead of
 Scores unchanged: lsp full references 744/794, rename 759/794, execute 180/186 (no step flipped yet: the range/text of the sequence error is still wrong).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4m-6a/6b (wrong-arity candidates, ExprBadCall text), then G5.4g-6b.
+
+## 2026-12-02 G5.4m-6a/6b — split again, no code (no commit of code)
+Scores unchanged: references 744/794 (sequence#55 still fails on the ExprBadCall text), rename 759, execute 180/186.
+Found: alloy-core has no Expr/Type printer; ExprBadCall text rules recorded in NOTES LSP 'G5.4m-6 iteration 3'.
+Next: G5.4m-6p (probe the Java printing rules), then 6q (printer, unit tests), then 6r (wire-up, scores), then G5.4g-6b.

@@ -798,3 +798,14 @@ eference\...\cacheMemory.als`; 105 hover steps).
   The same reasoning applies to `extra/book/chapter5/lists` #78 only if its warnings bundle is also a golden artefact (not checked).
 
 - (G5.4g-6 part 1) The `sequence` error carries no Pos file (Rust `ExprBadCall` has no span), so the publish fell back to the File-form uri. Java's uri is always `filePathToUri(err.pos.filename)`; the fallback now uses the parsed file's Paths form. The range (124:17) and the 'correct call to pred this/add' text are still missing: that is G5.4m-6a/6b.
+
+## LSP G5.4m-6 iteration 3 (2026-12-02, Java read, no code)
+- Golden `models/utilities/types/sequence` step 55 (range 124:17-124:29): the full message = header + one block per
+  bad choice. Per choice (`ExprBadCall.make`, ExprBadCall.java:98-132): `This cannot be a correct call to pred|fun <label>.`
+  then `The parameters are` (or `.\nIt has no parameters,\n` when count()==0), one `  <param label>: <type>` per param,
+  then `so the arguments cannot be` (or `so the arguments cannot be empty.` when no args or no params), then one
+  `  <v.toString(sb,-1)> (type = <v.type>)` per arg (args beyond the param count are skipped). Blocks are separated by
+  a blank line; ExprChoice.complain adds the leading header line.
+- Rust has NO Expr or Type printer (grep: only `jtype.rs` `type_to_string` for types of sigs, nothing for expressions).
+  So G5.4m-6b cannot be ported in one iteration: split into G5.4m-6p (probe rules), 6q (printer), 6r (wire-up). See TASKS_GUI.md.
+- Do not implement a `this/inds[s]`-specific string: the printer must work on the resolved tree.

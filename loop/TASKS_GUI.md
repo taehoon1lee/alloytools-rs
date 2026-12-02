@@ -284,6 +284,16 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
   - [ ] G5.4m-6a/6b (2026-12-02 split, NOTES LSP 'G5.4m-6'; scoped 2026-12-02, see NOTES "G5.4m-6a/6b scoping", 6a alone scores 0): 6a = same-name functions with the wrong arity stay as bad
         candidates in `sema.rs` `func_cands` + ExprChoice typing (EMPTY), error span = merged choice spans; 6b = Java
         ExprBadCall text per bad choice (`ExprBadCall.make`, `ExprChoice.complain`); diagnostics messages are exact.
+        (2026-12-02 iteration 3: no code. Found alloy-core has NO Expr/Type printer at all, so 6b cannot start; split below.)
+    - [ ] G5.4m-6p (probe, no commit of code) Java text of the three printed pieces: `Expr.toString(sb,-1)` for an ExprBinary
+          box join `this/inds[s]` (ExprBinary.java:145-160) and an int literal `Int[1]`, `Type.toString` for `{this/SeqIdx}`
+          (`{Int}`). Write the exact rules (incl. label qualifiers `this/`, brace/bracket forms) into NOTES LSP 'G5.4m-6p'.
+    - [ ] G5.4m-6q expression + type printer in alloy-core (new `print.rs`, `// Java: Expr.toString / Type.toString`) over the
+          resolved model, unit tests on the three forms above. No LSP change, so no score change.
+    - [ ] G5.4m-6r ExprBadCall text (`ExprBadCall.java:98-132`: header `pred|fun <label>.`, `The parameters are` lines, `so the
+          arguments cannot be` lines `  <expr> (type = <type>)`, `cannot be empty` variant) + keep wrong-arity same-name
+          functions as bad candidates in `sema.rs` `func_cands` (typed EMPTY) + merged span in `jtype.rs` `check_calls`.
+          Score target: sequence#55 diagnostics exact; then G5.4g-6b.
   - [ ] G5.4m-6 `sequence` 125:18 "Name cannot be resolved; possible incorrect function/predicate call; perhaps you
         used ( ) when you should have used [ ]..." (LSP 124:17).
 - [x] G5.4a (environment builder, 2026-12-02) Java transcripts (`gen_golden_lsp.py`: 199 sessions, 13.8k steps),

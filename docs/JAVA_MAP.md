@@ -248,3 +248,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 |---|---|---|
 | `CompFilter` (scanners A/B/C + outer) | `parser/CompFilter.java` | `alloy-core/src/compsym.rs` `comp_sym_stream` |
 | CUP tables / `syntax_error` | jar `CompParser` | `alloy-core/src/{cup_tables,lalr}.rs` |
+
+| Java (LSP syntax error text) | Rust |
+|---|---|
+| `CompParser.syntax_error(Symbol)` / `alloy_confirm` | `alloy-core/src/lalr.rs` `expected`; wired by `parser.rs` `cup_refine` |
+| `CompFilter.next_token` | `alloy-core/src/compsym.rs` `comp_sym_stream` |

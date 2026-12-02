@@ -921,10 +921,12 @@ impl Parser {
 /// Java: `Spec` productions of `Alloy.cup` (+ the `CompModule.add*` actions they call).
 /// `run`/`check`/`let` paragraphs are not parsed yet (M1.4b) and return `Unsupported`.
 pub fn parse_module(file: &str, src: &str) -> PResult<Module> {
-    let mut p = Parser::new(file, lex(file, src)?);
+    let toks = lex(file, src)?;
+    let mut p = Parser::new(file, toks.clone());
     match p.module_body() {
         Ok(m) => Ok(m),
         Err(e) => {
+            let e = cup_refine(e, &toks, src);
             // Java: `addOpen` throws "You cannot import two different modules" while the `open` is reduced, so an
             // earlier clash wins over a later syntax error. The implicit `integer` open is absent from util/integer.
             let is_integer_lib = file.replace('\\', "/").ends_with("util/integer.als");
@@ -1691,6 +1693,33 @@ impl Parser {
     }
 }
 
+/// Java `CompParser.syntax_error`: when this parser's syntax error sits on the token where Java's LALR automaton fails
+/// (`lalr::run` over the `CompFilter` stream), the message is CUP's exact token list and the span is that token's.
+fn cup_refine(e: AlloyError, toks: &[Token], src: &str) -> AlloyError {
+    use crate::lalr::{run, Outcome};
+    if e.kind != crate::error::ErrorKind::Syntax {
+        return e;
+    }
+    let Some(pos) = e.pos.as_ref() else { return e };
+    // Java: alloy_here(" ") at the end of the text (yycolumn+1, yyline+1)
+    let line = src.matches(char::from(10u8)).count() as i32 + 1;
+    let col = src.rsplit(char::from(10u8)).next().map_or(0, |l| l.chars().count()) as i32 + 1;
+    let stream = crate::compsym::comp_sym_stream(toks, (line, col));
+    let ids: Vec<i16> = stream.iter().map(|s| s.sym).collect();
+    if let Outcome::Error { at, message, .. } = run(&ids) {
+        if let Some(s) = stream.get(at) {
+            if s.line == pos.line && s.col == pos.col {
+                let mut out = AlloyError::syntax(pos.clone(), message);
+                if s.sym != crate::lalr::EOF {
+                    out = out.with_end(Loc { line: s.end_line, col: s.end_col });
+                }
+                return out;
+            }
+        }
+    }
+    e
+}
+
 // ---- constructors and helpers ---------------------------------------------------------------
 
 /// Java: `Alloy.cup` `report_error` message text: "There are N possible tokens that can appear here:\n"
@@ -2288,5 +2317,16 @@ mod name_at_tests {
         // exclusive end: the `A` at col 26 is the last column of its name, col 27 is past it
         assert_eq!(name(2, 26), Some(ExprKind::Name("A".into())));
         assert_eq!(name(2, 27), None);
+    }
+}
+
+#[cfg(test)]
+mod cup_refine_tests {
+    use super::parse_module;
+
+    #[test]
+    fn sig_without_name_lists_cups_tokens() {
+        let e = parse_module("t.als", "sig {").unwrap_err();
+        assert_eq!(e.msg, "There are 3 possible tokens that can appear here:\nNAME seq this ");
     }
 }

@@ -1347,3 +1347,7 @@ Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. Every category except diag_
 Port of CompFilter (scanners A label rewrite, B NOT/arrow/fun-pred merges, C `- NUMBER`, outer NO2/ALL2/...); corpus test: all reference models Rust parses are accepted by `lalr::run`. No score change: lsp full unchanged (diag_exact 958/1933).
 Gates: LSP 0, CLI 0, viz 0, XML 0. (Flaky unrelated: gui_macros `tuples_of_relation_function_match_its_sig_atoms` failed once in a full `cargo test`, passes alone.)
 Next: G5.4k-2 (on a Rust syntax error run `lalr::run` over the stream; use its message + Java's position rule).
+
+## 2026-12-02 G5.4k-2 — CUP message for syntax errors (alloy-core parser.rs `cup_refine`)
+On a Rust syntax error at the token where `lalr::run` over `comp_sym_stream` fails, the message and span are Java's. Full lsp: diag_exact 958 -> 1921/1933 (other categories unchanged).
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. Next: the 12 remaining diag_exact steps (range line, e.g. java-map#73), then G5.4g-6b.

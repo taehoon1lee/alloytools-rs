@@ -419,7 +419,7 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
         `Outcome::Accepted` (a unit test over reference/models/**/*.als and the extra models is a good oracle: Java
         accepts all but the known syntax-error model). Read `Alloy.lex` (CompLexer) for token-level details
         (e.g. how `seq/Int`, `fun/...`, `$` names, numbers and `@` are lexed).
-  - [ ] G5.4k-2 use it: when the Rust parser reports a syntax error, run `lalr::run` on the stream; when its error
+  - [x] (2026-12-02 DONE: `parser.rs` `cup_refine` in `parse_module`; diag_exact 958 -> 1921/1933; left = 12 steps with a wrong range line, e.g. java-map#73 and sequence#73) G5.4k-2 use it: when the Rust parser reports a syntax error, run `lalr::run` on the stream; when its error
         token is the token Rust stopped at (same position), use its message (Java `syntax_error`: "" when the set is
         empty) and the position rule of `syntax_error(Symbol x)` (x.value Pos / Expr pos / x.pos). Measure with
         `check_lsp.py --cat diag_exact`. Keep the CLI gate green (the CLI harness compares only error kinds).

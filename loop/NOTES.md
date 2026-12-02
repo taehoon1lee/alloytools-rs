@@ -762,3 +762,19 @@ eference\...\cacheMemory.als`; 105 hover steps).
 - The clear-on-done loop iterates a `java.util.HashSet<String>`: `jset.rs` models bucket order `(h ^ h>>>16) & (cap-1)`, capacity 16 doubling at 0.75 load, clear keeps capacity.
 - 'G5.4i-3c' (tree#36): Rust `exact/instance.rs` takes the `trivial` translation path (no CNF), so stats are 0. Java prints real counts (1022 vars, 404 primary, 1106 clauses). Fix = real CNF counts for trivial problems, not invented numbers.
 - 'G5.4i-3d' (p300-hotel#78): Java's step 78 has no clear publish although step 64's syntax error was published (Java's `fileUrisOfLastPublishedDiagnostics` should hold that uri). Unexplained; probe Java with an AlloyOracle-like replay (harness/lsp_common run_session on sessions.json, first 79 steps).
+
+## LSP G5.4m-6a/6b scoping (2026-12-02, no code; read sema.rs func_cands ~1645, error path ~820-880)
+- m-6a alone scores 0: `sequence` 124:17 diagnostics compare the full multi-choice text exactly (lsp_common.py:327), so
+  the position fix without ExprBadCall text still fails that step. 6a and 6b must land in the same iteration (or 6b
+  first with the position hard-wired from the merged span, which is the same work).
+- `func_cands` drops every function whose nparams != nargs; Java keeps the wrong-arity `pred this/add` as an ExprBadCall
+  (CompModule.populate ~2339-2420). Rust's `check_calls` error has pos None (jtype.rs `fail`), so there is no span to merge.
+- Text needed per bad choice (ExprBadCall.make ExprBadCall.java:98-132): "This cannot be a correct call to <pred|fun> <label>.",
+  "The parameters are", one "name: {type}" line per param, then "so the arguments cannot be", one line per arg with its
+  Expr.toString and type (`this/inds[s] (type = {this/SeqIdx})`, `Int[1] (type = {Int})`). Printing of the Type/Expr
+  must match Java exactly; this is the expensive part and needs its own probe (diff against the Java oracle on a
+  reduced model before porting).
+- Suggested order: (1) probe Java's exact text for a 2-choice reduced model under tmp/; (2) add Expr/Type printers in
+  alloy-core with unit tests; (3) keep wrong-arity candidates in func_cands + ExprChoice EMPTY; (4) wire the error pos.
+- G5.4i-3c (tree#36) is a Kodkod-size port (real CNF counts for a constant-folded translation), same blocker class as
+  G5.4i-2. Do not invent counts.

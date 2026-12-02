@@ -647,3 +647,8 @@ Sibling parses (references/rename folder scan) use Java's `File.toURI()` form fo
 Scores full (lsp_best.json updated): execute 168 -> 176/186 (goal needs 177), other categories unchanged (references 744, rename 759, hover 4275, definition 4321, diagnostics 1918).
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4i-3c (tree trivial-translation CNF counts) or G5.4i-3d (p300 set), then the rest of the execute goal (+1 step).
+
+## 2026-12-02 G5.4m-6a/6b — scoped, no code (no commit of code)
+Scores unchanged (no code change). First unchecked task G5.4i-3c is a Kodkod-size port (same blocker as i-2); not started.
+Found: m-6a alone scores 0 because `sequence` diagnostics compare the full ExprBadCall text exactly; 6a+6b must land together.
+Next: probe Java's exact ExprBadCall text on a reduced 2-choice model under tmp/, then port Expr/Type printers + wrong-arity candidates (NOTES LSP 'G5.4m-6a/6b scoping').

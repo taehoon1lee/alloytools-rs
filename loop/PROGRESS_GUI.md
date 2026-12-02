@@ -636,3 +636,8 @@ Scores full (lsp_best.json updated): references 709 -> 744/794, definition 4298 
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green (new unit test `enum_values_resolve_to_their_atom_declaration`).
 Next: references left = `boolean`/`sequniv` diagnostics side effects (24+4 steps) and `fixedSizeMemory` order (6); then rename `tube`/`trash` library uri keys; execute 168/186 (stats, G5.4i-2 blocked).
 
+
+## 2026-12-02 G5.4m-6 — `sequence` 124:17 traced; split into 6a/6b (no code) (no commit of code)
+Scores unchanged: quick hover 407/408, definition 407/408, references 80/80, rename 78/80, diagnostics 182/185, diag_exact 89/185.
+Found: Java keeps both `pred this/add` and `fun integer/add` as bad calls (CompModule.populate); Rust's `func_cands` drops the wrong-arity one and check_calls has no position. Diagnostics messages are compared exactly, so both the span and the full text are needed.
+Next: G5.4m-6a (wrong-arity candidates + error span), then m-6b (ExprBadCall text), NOTES LSP 'G5.4m-6'.

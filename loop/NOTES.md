@@ -734,3 +734,23 @@ eference\...\cacheMemory.als`; 105 hover steps).
 - Enum values (`Compute`) are resolved as Sig decls with the value span; `definition` answers them, but rename of an enum
   value is Java's NPE (-32603 `Internal error.`, einstein-wikipedia#61).
 
+## LSP G5.4m-6 (2026-12-02, lead: `sequence` 124:17 = Java ExprChoice of two BAD calls; no code)
+- Model `models/utilities/types/sequence`, line 125 `#s.inds.add[1]` inside `pred add [s, e, added]` (rootfunbody = add).
+  Java diagnostic: range 124:17-124:29 (0-based), message "Name cannot be resolved; possible incorrect function/predicate
+  call; perhaps you used ( ) when you should have used [ ]" + per-choice ExprBadCall texts, one for `pred this/add` (3 params)
+  and one for `fun integer/add` (2 params, implicit `open util/integer`), each "This cannot be a correct call to ...".
+- Java path: `populate` (CompModule.java:2339-2420) gives `add` BOTH candidates as ExprBadCall with 0 args (resolution 2:
+  the `this.f` variant is skipped by `f != rootfunbody`, the bare variant is always added). The box join `s.inds.add[1]`
+  calls `process` (CompModule.java:~445) which appends args [s.inds, 1]; both stay bad (`applicable` fails: pred needs 3
+  args, fun's `n1` has no common arity with SeqIdx) -> `ExprChoice.make` (type EMPTY, since every choice is EMPTY) ->
+  `ExprChoice.complain` (ExprChoice.java:91): pos = choice pos merged with every choice span; message adds each BadCall's
+  error (`ExprBadCall.make`, ExprBadCall.java:98-132: "This cannot be a correct call to pred this/add.\nThe parameters are\n
+  s: {this/Seq}\n ...\nso the arguments cannot be\n  this/inds[s] (type = {this/SeqIdx})\n  Int[1] (type = {Int})\n").
+- Rust today (Rust CLI gives only the `integer/add` line; no position: jtype.rs `check_calls` `fail` uses ErrorKind::Type
+  with pos None): `sema.rs` `func_cands` (~1645) drops functions whose arity != nargs, so `this/add` (arity 3) is never a
+  candidate, and `this_fun_candidate_mode2` returns None for it.
+- diagnostics messages are compared EXACTLY (only CUP token lists are masked, lsp_common.py:327), so both the position
+  and the full multi-choice text must match.
+- Split: m-6a = keep wrong-arity same-name functions as bad candidates in `func_cands` / `Choice` (typer: EMPTY), error
+  position = merged span of the choices; m-6b = Java ExprBadCall text per bad choice (param list, `Expr.toString` of the
+  args such as `this/inds[s]` and `Int[1]`, `Type` printing `{this/SeqIdx}`), joined like `complain`.

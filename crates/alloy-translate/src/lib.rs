@@ -237,7 +237,7 @@ mod type_check_tests {
         // same message and position as Java 6.2.0
         let e = check("fun", "sig Node { next: lone Node }\n\nrun { some next } for 3\n").unwrap_err();
         assert_eq!(e.kind, ErrorKind::Type);
-        assert_eq!(e.msg, "This name is ambiguous due to multiple matches:\nfun integer/next\nfield this/Node <: next");
+        assert_eq!(e.msg, "\nThis name is ambiguous due to multiple matches:\nfun integer/next\nfield this/Node <: next");
         let pos = e.pos.expect("position");
         assert_eq!((pos.line, pos.col), (3, 12));
         for (i, f) in ["#f > 0", "no f", "some (f)", "lone f", "one f"].iter().enumerate() {

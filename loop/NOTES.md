@@ -623,3 +623,13 @@ eference\...\cacheMemory.als`; 105 hover steps).
   for fields adds `THIS.join(f)` first, then the plain `f` unless `rootsig != null` (then `continue`). `f != rootfunbody`
   excludes the enclosing fun. Several surviving candidates -> `ExprChoice` -> "This name is ambiguous due to multiple matches:"
   (ExprChoice.java:239). alloy-core has no resolution-mode switch yet; mode 1 is the CLI behaviour and must stay unchanged.
+
+## LSP resolution mode 2 (G5.4m-1, done for sig facts)
+- Mode 2 lives in `sema::build_with_mode(mods, resolution)` (CLI `build` = 1; LSP `load_checked(.., 2)`, hover = 2;
+  workspace/symbol `load_checked(.., 1)` because Java's `folderSymbols` parses in mode 1). Only name resolution differs.
+- In a sig body (`this_sigs` non-empty, not a field decl) mode 2: field owner overlapping `this`'s sig (ancestor or
+  descendant) -> `this.f` only; any other field -> plain `f` with NO penalty (mode 1 wraps it as a penalty-1 Choice).
+  Ambiguity then comes from `jtype::check_ambiguous_names` with all candidates surviving. Reasons: `field S <: this.f`.
+- Java message from ExprChoice starts with "\n" (both ambiguous and "cannot be resolved" texts). Unit test expectation updated.
+- Java pred/fun with a receiver (`pred Map.isEmpty { no entries }`, java-map 22:6) has THIS but rootsig == null, so the
+  `continue` does not fire: BOTH `this.entries` and `entries` are candidates. Not done (G5.4m-1b).

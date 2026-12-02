@@ -267,6 +267,9 @@ struct Builder<'a> {
     this_sigs: Vec<SigId>,
     /// Resolving a field declaration: only fields of the sig itself and its ancestors are visible, no functions.
     in_field_decl: bool,
+    /// Java `CompModule.resolution`: 1 = CLI (penalized unrelated fields), 2 = LSP (every field is a candidate;
+    /// a field whose owner overlaps `this` is `this.f` only).
+    resolution: u8,
 }
 
 /// Builds the resolved model for the loaded modules (index 0 = root).
@@ -346,7 +349,14 @@ fn java_paths(mods: &[LoadedModule]) -> Vec<String> {
 }
 
 pub fn build(mods: &[LoadedModule]) -> Result<Model, AlloyError> {
+    build_with_mode(mods, 1)
+}
+
+/// Like [`build`] with Java's name-resolution mode: the CLI uses 1, the language server 2 (`CompModule.resolution`).
+// Java: CompUtil.parseEverything_fromFile(..., 2) (LSP) vs (..., 1) (CLI)
+pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, AlloyError> {
     let mut b = Builder {
+        resolution,
         mods,
         module_paths: java_paths(mods),
         model: Model::default(),
@@ -1778,12 +1788,15 @@ impl<'a> Builder<'a> {
                         Sym::Field(id) => {
                             let r = if skip_locals {
                                 RExpr::Field(*id)
+                            } else if self.resolution == 2 {
+                                self.field_ref_mode2(*id)
                             } else {
                                 self.field_ref(*id)
                             };
                             // Java `populate`: inside a sig fact a field of an unrelated sig has penalty 1
-                            // (a one-element `Choice` marks a penalized candidate).
-                            if matches!(r, RExpr::Field(_))
+                            // (a one-element `Choice` marks a penalized candidate). Mode 2 has no penalty.
+                            if self.resolution == 1
+                                && matches!(r, RExpr::Field(_))
                                 && !self.this_sigs.is_empty()
                                 && !self.in_field_decl
                             {
@@ -1859,6 +1872,33 @@ impl<'a> Builder<'a> {
         } else {
             Some(kept)
         }
+    }
+
+    /// Java `CompModule.populate` (resolution 2): inside a sig body a field whose owner overlaps `this`'s sig type
+    /// (ancestor or descendant of it) is `this.f`; any other field is the plain `f` candidate.
+    // Java: CompModule.populate (resolution == 2, `f.type().firstColumnOverlaps(THIS.type())`)
+    fn field_ref_mode2(&self, id: FieldId) -> RExpr {
+        if let (Some(&ts), Some((_, this_l))) = (
+            self.this_sigs.last(),
+            self.locals.iter().rev().find(|(name, _)| name == "this"),
+        ) {
+            let owner = self.model.fields[id as usize].owner;
+            let mut up = Some(ts);
+            while let Some(x) = up {
+                if x == owner {
+                    return RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id)));
+                }
+                up = self.model.sigs[x as usize].parent;
+            }
+            let mut down = Some(owner);
+            while let Some(x) = down {
+                if x == ts {
+                    return RExpr::Bin(BinOp::Join, Box::new(RExpr::Local(*this_l)), Box::new(RExpr::Field(id)));
+                }
+                down = self.model.sigs[x as usize].parent;
+            }
+        }
+        RExpr::Field(id)
     }
 
     /// A field named inside a sig body (own or inherited field) means `this.field`.

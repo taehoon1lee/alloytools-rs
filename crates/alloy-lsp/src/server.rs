@@ -170,7 +170,7 @@ impl Server {
         };
         // Java: `CompUtil.parseEverything_fromFile` ends with `CompModule.resolveAll`, which type-checks the
         // declarations, facts and assertions, so unresolved names fail the load here (not only at execute time).
-        match load_checked(Path::new(&path), &text) {
+        match load_checked(Path::new(&path), &text, 2) {
             Ok(world) => {
                 if self.syntax_error_uris.remove(uri) {
                     // Java: publish an empty list once the syntax error is fixed
@@ -358,7 +358,7 @@ impl Server {
                     Err(_) => continue,
                 },
             };
-            let Ok(world) = load_checked(Path::new(&path), &text) else {
+            let Ok(world) = load_checked(Path::new(&path), &text, 1) else {
                 continue;
             };
             out.extend(
@@ -550,8 +550,9 @@ mod tests {
 
 /// Java `CompUtil.parseEverything_fromFile` as the LSP calls it: parse, then `CompModule.resolveAll` (the
 /// declarations, facts and assertions are type-checked, so an unresolved name fails the load).
-fn load_checked(path: &Path, text: &str) -> Result<alloy_core::World, AlloyError> {
-    alloy_core::parse_everything_from_text(path, text).and_then(|world| match alloy_core::sema::build(&world.modules) {
+/// `resolution`: Java's `CompModule.resolution` of the parse (2 for the editor's module, 1 for `folderSymbols`).
+fn load_checked(path: &Path, text: &str, resolution: u8) -> Result<alloy_core::World, AlloyError> {
+    alloy_core::parse_everything_from_text(path, text).and_then(|world| match alloy_core::sema::build_with_mode(&world.modules, resolution) {
         Err(e) if e.kind == ErrorKind::Type => Err(e),
         _ => Ok(world),
     })

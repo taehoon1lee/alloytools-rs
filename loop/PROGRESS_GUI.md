@@ -581,3 +581,8 @@ Next: G5.4m-0 (map Rust name resolution in sema.rs/resolve.rs), then m-1 field c
 Mapped the two resolvers: `resolve.rs` (surface finder, single candidate) and `sema.rs` `lookup_any`/`field_ref` (typed, has `Choice` penalty + `set_operand_names` ambiguity path). Written to NOTES LSP G5.4m-0.
 Score unchanged (no code): lsp_best.json untouched; quick hover 383/408, definition 383/408, references 73/80, rename 74/80, execute 16/18.
 Next: G5.4m-1 — `resolution_mode` option in `loader.rs` (LSP passes 2) + field candidates in `sema.rs` `lookup_any`/`field_ref`.
+
+## 2026-12-02 G5.4m-1 — resolution mode 2 for sig facts (alloy-core sema.rs/jtype.rs, alloy-lsp)
+`sema::build_with_mode(mods, 2)` in the LSP (server + hover; workspace/symbol stays 1 like Java folderSymbols). Mode-2 fields: owner overlaps `this` -> `this.f`, else plain, no penalty; ambiguity text gets Java's leading newline and `field S <: this.f` reasons.
+Score: full hover 4179 -> 4203, definition 4202 -> 4226, symbols 190 -> 191 (lsp_best.json updated); basic-auth fully passes. Gates: LSP 0, CLI 0, viz 849/849 exit 0, XML 215/215 exit 0, cargo test green.
+Next: G5.4m-1b (java-map pred receiver: plain + join candidates, NOTES LSP).

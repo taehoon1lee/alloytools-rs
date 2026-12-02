@@ -220,10 +220,11 @@ not part of the goal.
   are resolved in `sema.rs`/`resolve.rs`, not by a CompModule-style candidate list, so m-1 must first map that code.
   - [x] G5.4m-0 (2026-12-02, probe, no code) map written to NOTES LSP G5.4m-0: list the Rust name-resolution entry points for a use inside a sig (`this`) and find where a
         field candidate set `{this.f, f}` and an ambiguity error could be produced; write the map into NOTES LSP.
-  - [ ] G5.4m-1 `resolution_mode` option on the alloy-core parse (CLI stays 1, LSP passes 2) + field candidates
+  - [x] G5.4m-1 (2026-12-02) DONE for sig facts: `sema::build_with_mode(mods, resolution)` (CLI `build` = 1, LSP = 2; the mode lives in sema, not the parse, because only name resolution depends on it), mode-2 field candidates `field_ref_mode2` (overlapping owner -> `this.f`, else plain, no penalty), ambiguity reason `field S <: this.f` and the leading newline of Java's ExprChoice message. basic-auth 14 -> 82/82 ok. Left: java-map pred-receiver case (next line). Original spec: `resolution_mode` option on the alloy-core parse (CLI stays 1, LSP passes 2) + field candidates
         (Java populate 2430-2445: `THIS.join(f)` then plain `f` unless rootsig != null) + ExprChoice ambiguity text
         ("
 This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-map 22:6 and basic-auth 11:6.
+  - [ ] G5.4m-1b `pred Map.isEmpty { no entries }` (java-map 22:6): Java's receiver body has `THIS` but rootsig == null, so BOTH `this.entries` and plain `entries` are candidates (the `continue` only applies inside a sig). Needs the receiver sig in the Builder (`funcs[fid].owner` at sema.rs ~1022) so the Name arm can push two candidates for an overlapping field.
   - [ ] G5.4m-2 fun/pred candidates for mode 2 (Java populate 2389-2395, 2397-2400: `pred this.f` when f.get(0) overlaps
         THIS, excluded for the enclosing root fun body) + integer/sequniv `fun this/prev` vs `fun integer/prev` ambiguity.
   - [ ] G5.4m-3 alias check for `natural` 21:9 ("You cannot import two different modules using the same alias.").

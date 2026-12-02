@@ -195,3 +195,10 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `AlloyTextDocumentService.solverCallbackMsgToAlloyMsg` (sat/unsat/translate/solve texts) | `execute.rs` `run_command` (texts written directly) |
 | `A4Solution` bitwidth/maxseq in `translate` | `alloy-translate/src/exact/instance.rs` `ExactOutcome.bitwidth/maxseq` -> `Solution.bitwidth/maxseq` |
 
+
+## LSP name resolution mode 2 (G5.4m-1)
+| Java | Rust |
+|---|---|
+| `CompUtil.parseEverything_fromFile(..., resolution 2)` (LSP) | `alloy-core/src/sema.rs` `build_with_mode(mods, 2)`; `alloy-lsp/src/server.rs` `load_checked` |
+| `CompModule.populate`, `resolution == 2`, field candidates (`THIS.join(f)` vs plain `f`) | `sema.rs` `field_ref_mode2`, Name arm (no penalty in mode 2) |
+| `ExprChoice` "This name is ambiguous due to multiple matches" | `jtype.rs` `check_ambiguous_names` (reason `field S <: this.f`) |

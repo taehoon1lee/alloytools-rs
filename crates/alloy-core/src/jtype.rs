@@ -562,9 +562,14 @@ pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(
     for (pos, cands) in &model.set_operand_names {
         // (penalized, is a field, Java's reason line)
         let mut matches: Vec<(bool, bool, String)> = Vec::new();
-        let field_match = |t: &mut Typer, f: FieldId| {
+        let field_match = |t: &mut Typer, f: FieldId, join: bool| {
             let field = &model.fields[f as usize];
-            let reason = format!("field {} <: {}", model.sigs[field.owner as usize].label, field.name);
+            let owner = &model.sigs[field.owner as usize].label;
+            // Java `Field` candidate reason: `field S <: f`, or `field S <: this.f` for the implicit join
+            let reason = match join {
+                true => format!("field {owner} <: this.{}", field.name),
+                false => format!("field {owner} <: {}", field.name),
+            };
             (true, t.field(f), reason)
         };
         for c in cands {
@@ -590,10 +595,10 @@ pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(
                     };
                     (false, t.ret(*f), format!("fun {path}/{}", func.name))
                 }
-                RExpr::Field(f) => field_match(&mut t, *f),
+                RExpr::Field(f) => field_match(&mut t, *f, false),
                 // `this.f` inside a sig fact
                 RExpr::Bin(BinOp::Join, a, b) => match (&**a, &**b) {
-                    (RExpr::Local(_), RExpr::Field(f)) => field_match(&mut t, *f),
+                    (RExpr::Local(_), RExpr::Field(f)) => field_match(&mut t, *f, true),
                     _ => continue,
                 },
                 _ => continue,
@@ -612,7 +617,8 @@ pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(
             let reasons: Vec<String> = matches.into_iter().map(|m| m.2).collect();
             return Err(AlloyError::type_err(
                 pos.clone(),
-                format!("This name is ambiguous due to multiple matches:\n{}", reasons.join("\n")),
+                // Java `ExprChoice`: the message starts with a newline
+                format!("\nThis name is ambiguous due to multiple matches:\n{}", reasons.join("\n")),
             ));
         }
     }

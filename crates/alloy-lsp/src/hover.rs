@@ -66,7 +66,7 @@ fn sig_hover_in_module(world: &World, module: usize, name_span: Span) -> Value {
     let Some(name) = sig.names.get(i) else {
         return Value::Null;
     };
-    let Ok(model) = sema::build(&world.modules) else {
+    let Ok(model) = sema::build_with_mode(&world.modules, 2) else {
         return Value::Null;
     };
     let Some(sid) = model.sigs.iter().position(|x| x.module == module && x.name == *name) else {
@@ -88,7 +88,7 @@ fn func_hover(world: &World, module: usize, name_span: Span) -> Value {
     let Some(f) = func_decl_of_name(&lm.module, name_span) else {
         return Value::Null;
     };
-    let Ok(model) = sema::build(&world.modules) else {
+    let Ok(model) = sema::build_with_mode(&world.modules, 2) else {
         return Value::Null;
     };
     let Some(fid) = model.funcs.iter().position(|x| x.module == module && x.owner.is_none() && x.name == f.name) else {
@@ -112,7 +112,7 @@ fn field_hover(world: &World, name_span: Span) -> Value {
     let Some(fname) = d.names.get(i) else {
         return Value::Null;
     };
-    let Ok(model) = sema::build(&world.modules) else {
+    let Ok(model) = sema::build_with_mode(&world.modules, 2) else {
         return Value::Null;
     };
     let fid = model.fields.iter().position(|f| {
@@ -129,7 +129,7 @@ fn field_hover(world: &World, name_span: Span) -> Value {
 
 /// Java: `ExprVar.explain()` of a root-module quantifier/comprehension/parameter variable (`local_explain_text`).
 fn local_hover(world: &World, name_span: Span) -> Value {
-    let Ok(model) = sema::build(&world.modules) else {
+    let Ok(model) = sema::build_with_mode(&world.modules, 2) else {
         return Value::Null;
     };
     match jtype::local_explain_text(&model, name_span) {
@@ -199,7 +199,7 @@ pub fn hover(world: &World, line0: i64, char0: i64) -> Value {
     let model = if sig.fields.is_empty() {
         None
     } else {
-        match sema::build(&world.modules) {
+        match sema::build_with_mode(&world.modules, 2) {
             Ok(m) => Some(m),
             Err(_) => return Value::Null,
         }

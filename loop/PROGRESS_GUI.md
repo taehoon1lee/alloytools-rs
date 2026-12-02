@@ -1342,3 +1342,8 @@ GOAL REACHED
 ## 2026-12-02 G5.4m-5c — seqrel/integer errors in Java's order (alloy-core sema.rs/jtype.rs)
 Full lsp: init 199/199 | symbols 197/199 | commands 597/597 | diagnostics 1921/1933 | hover 4347/4444 | definition 4393/4444 | references 772/794 | rename 771/794 | workspace 199/199 | execute 180/186.
 Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. Every category except diag_exact >= 95%.
+
+## 2026-12-02 G5.4k-1 — CompSym token stream (alloy-core compsym.rs, enabling step)
+Port of CompFilter (scanners A label rewrite, B NOT/arrow/fun-pred merges, C `- NUMBER`, outer NO2/ALL2/...); corpus test: all reference models Rust parses are accepted by `lalr::run`. No score change: lsp full unchanged (diag_exact 958/1933).
+Gates: LSP 0, CLI 0, viz 0, XML 0. (Flaky unrelated: gui_macros `tuples_of_relation_function_match_its_sig_atoms` failed once in a full `cargo test`, passes alone.)
+Next: G5.4k-2 (on a Rust syntax error run `lalr::run` over the stream; use its message + Java's position rule).

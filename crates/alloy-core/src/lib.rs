@@ -8,6 +8,7 @@
 //!   * [`World::commands`]             ~ `CompModule.getAllCommands`
 
 #[rustfmt::skip]
+pub mod compsym;
 pub mod cup_tables;
 pub mod error;
 pub mod lalr;

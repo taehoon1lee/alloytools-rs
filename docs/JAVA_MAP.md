@@ -243,3 +243,8 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 | `ExprChoice.resolveHelper` ambiguity of identical-signature calls (two instances of one module) | `alloy-core/src/jtype.rs` `Typer::walk` (`fail_ambig`), message in `check_calls` `fail` |
 | `ExprLet.make` (erroneous bound -> let var type EMPTY -> "failed to be typechecked <pos>") | `alloy-core/src/jtype.rs` `fail_let` / `fail` and `sema.rs` `ShadowedUse.let_var` |
 | `CompModule.resolveAll` module order (root first, first error wins) | `alloy-core/src/sema.rs` `check_identical_overloads` key + `build` (root call error beats a sibling ambiguity) |
+
+| LSP/syntax errors | Java | Rust |
+|---|---|---|
+| `CompFilter` (scanners A/B/C + outer) | `parser/CompFilter.java` | `alloy-core/src/compsym.rs` `comp_sym_stream` |
+| CUP tables / `syntax_error` | jar `CompParser` | `alloy-core/src/{cup_tables,lalr}.rs` |

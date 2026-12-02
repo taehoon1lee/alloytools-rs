@@ -410,7 +410,7 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
       `get_action`/`get_reduce`/parse loop + `syntax_error`/`alloy_confirm`; `lalr::run(&[i16]) -> Outcome::Error{at,
       message}` gives Java's exact message, e.g. `[SIG, LBRACE, EOF]` -> "There are 3 possible tokens that can appear
       here:\nNAME seq this "). What is left is the INPUT: the exact terminal stream Java's parser reads.
-  - [ ] G5.4k-1 `CompSym` token stream: a function in alloy-core that turns a file's text into `Vec<(i16, Pos)>` =
+  - [x] (2026-12-02 DONE: `alloy-core/src/compsym.rs` `comp_sym_stream(&[Token], eof) -> Vec<Sym>` = scanners A,B,C + outer filter, unit test: every corpus model Rust parses is `Outcome::Accepted`; no score change yet, k-2 wires it) G5.4k-1 `CompSym` token stream: a function in alloy-core that turns a file's text into `Vec<(i16, Pos)>` =
         what `CompFilter.next_token()` hands to CUP: map every Rust lexer token to its `CompSym` id (keywords, operators,
         `ID`, `NUMBER`, `STR`, `EOF`), then port `CompFilter` (reference/.../parser/CompFilter.java, ~460 lines):
         the run/check label rewrite ("ID : RUN ID" -> ..., done by the inner Scanner A), NOT+op merges (NOTEQUALS, NOTIN,

@@ -1620,3 +1620,8 @@ Next: G5.4m-6q (print.rs + unit tests on: ExprCall with args, ExprBinary JOIN, C
 - Two instances of one module (explicit sibling `util/integer` + embedded implicit) make `add[..]` an `ExprChoice` of identical-signature calls: after dropping inapplicable overloads (this/add of seqrel), >1 left -> "This name is ambiguous" (`jtype.rs` `fail_ambig`).
 - An error inside a `let` BOUND expression is reported as the let variable's own error: `ExprVar` gets type EMPTY -> "This expression failed to be typechecked line L, column C (L,C2), filename=<Windows path>" at the var name (outermost let wins). Same for bare-name ShadowedUse (`let_var`).
 - Ambiguity diagnostics' range ends at the name's end (`ShadowedUse.end`). Left: second instance label should print `open$2/add` (we print `integer/add`).
+
+### LSP G5.4k-1 (2026-12-02)
+- `compsym::comp_sym_stream` maps the Rust lexer tokens to Java's CompSym stream. Quirks ported: `pred/<not totalOrder>` and `fun/<not add..>` DROP the SLASH (Java `CompFilter` B); scanner A rewrites `ID : RUN/CHECK ID|{` to `RUN/CHECK ID ID|{` and the token after is re-examined; `ONE/LONE/SOME/SET ARROW` falls back to the *_ARROW_ANY form without consuming the third token. Stages are materialised vectors (equivalent: each only looks ahead).
+- Rust's lexer returns no EOF token; `comp_sym_stream` appends one at the `eof` position the caller gives (Java: `alloy_here(" ")` at yycolumn+1, yyline+1 after the last char).
+- Flaky test seen once: alloy-translate `gui_macros::tuples_of_relation_function_match_its_sig_atoms` (needs 2 atoms from a SAT instance that may pick 1).

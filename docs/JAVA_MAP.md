@@ -240,3 +240,6 @@ The 6.2.0 jar differs from this source only in `StaticGraphMaker.produceGraph` (
 
 | ExprBadCall.span / ExprChoice.complain (LSP error range) | `alloy-core/src/sema.rs` `CallSpan`, `call_span`, `ast_span`; `jtype.rs` `check_calls` |
 | `ExprBadCall.make` / `ExprChoice.complain` text | `alloy-core/src/jtype.rs` `Typer::bad_call_text` (candidates from `sema.rs` `CallSpan.1`; printers `print.rs`) |
+| `ExprChoice.resolveHelper` ambiguity of identical-signature calls (two instances of one module) | `alloy-core/src/jtype.rs` `Typer::walk` (`fail_ambig`), message in `check_calls` `fail` |
+| `ExprLet.make` (erroneous bound -> let var type EMPTY -> "failed to be typechecked <pos>") | `alloy-core/src/jtype.rs` `fail_let` / `fail` and `sema.rs` `ShadowedUse.let_var` |
+| `CompModule.resolveAll` module order (root first, first error wins) | `alloy-core/src/sema.rs` `check_identical_overloads` key + `build` (root call error beats a sibling ambiguity) |

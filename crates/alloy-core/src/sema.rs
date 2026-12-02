@@ -212,6 +212,11 @@ pub struct ShadowedUse {
     pub pos: Pos,
     /// The function whose body holds the use (`cur_func`); `None` for facts, assertions and commands.
     pub owner: Option<FuncId>,
+    /// Name span of the outermost `let` variable whose bound expression holds the use (Java: the erroneous bound
+    /// makes the `ExprVar` type EMPTY, whose "failed to be typechecked" error comes first).
+    pub let_var: Option<Span>,
+    /// Exclusive end of the name (Java `ExprChoice` pos `x2`), when known.
+    pub end: Option<Loc>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -298,6 +303,8 @@ struct Builder<'a> {
     resolution: u8,
     /// Java `Context.rootfunbody`: the function whose body is being resolved (excluded from `this.f` candidates).
     cur_func: Option<FuncId>,
+    /// Name span of the outermost enclosing `let` variable while its bound expression is resolved.
+    let_var: Option<Span>,
 }
 
 /// The sig of a parameter bound such as `Int` or `set Int` (multiplicity wrappers peeled); `None` for other bounds.
@@ -405,6 +412,7 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
         in_field_decl: false,
         recv_sig: None,
         cur_func: None,
+        let_var: None,
     };
     b.builtins();
     for _ in mods {
@@ -421,7 +429,19 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
     for i in 0..mods.len() {
         b.resolve(i)?;
     }
-    b.check_identical_overloads()?;
+    if let Err(e1) = b.check_identical_overloads() {
+        // Java checks the modules in `allModules` order (root first) and reports the first error: a call error
+        // of the root module (found by the typing pass below) precedes an ambiguity of an opened module.
+        let root = b.mods[0].path.clone();
+        if e1.pos.as_ref().map_or(true, |p| p.file != root) {
+            if let Err(e2) = crate::jtype::check_calls(&mut b.model.clone()) {
+                if e2.pos.as_ref().map_or(false, |p| p.file == root) {
+                    return Err(e2);
+                }
+            }
+        }
+        return Err(e1);
+    }
     // Commands last: their formulas inline predicates, whose bodies are resolved above.
     // Only the root module's commands are run (Java `World::commands`).
     if let Some(root) = mods.first() {
@@ -804,10 +824,12 @@ impl<'a> Builder<'a> {
         }
         // Java `resolveFuncBody` walks the bodies grouped by function name (LinkedHashMap, first occurrence of
         // the name), so the first ambiguous use in that order is the reported error (NOTES LSP G5.4m-4).
-        let mut name_rank: HashMap<&str, usize> = HashMap::new();
+        // Java `resolveAll` visits the modules in `allModules` order (root first) and `errors.pick()` takes the
+        // first error, so the module index leads the key (NOTES LSP G5.4m-5c).
+        let mut name_rank: HashMap<(usize, &str), usize> = HashMap::new();
         for f in &self.model.funcs {
             let rank = name_rank.len();
-            name_rank.entry(f.name.as_str()).or_insert(rank);
+            name_rank.entry((f.module, f.name.as_str())).or_insert(rank);
         }
         let mut best: Option<((usize, usize, usize), &ShadowedUse)> = None;
         for (seq, u) in self.model.shadowed_uses.iter().enumerate() {
@@ -815,13 +837,19 @@ impl<'a> Builder<'a> {
             let same = first.ret.is_some()
                 && u.group.iter().all(|f| {
                     let g = &self.model.funcs[*f as usize];
-                    g.ret == first.ret && g.is_pred == first.is_pred
+                    g.ret == first.ret
+                        && g.is_pred == first.is_pred
+                        && g.params.len() == first.params.len()
+                        && g.params.iter().zip(&first.params).all(|(x, y)| x.1 == y.1)
                 });
             if !same {
                 continue;
             }
             let key = match u.owner {
-                Some(f) => (name_rank[self.model.funcs[f as usize].name.as_str()], f as usize, seq),
+                Some(f) => {
+                    let g = &self.model.funcs[f as usize];
+                    (g.module * 1_000_000 + name_rank[&(g.module, g.name.as_str())], f as usize, seq)
+                }
                 None => (usize::MAX, 0, seq),
             };
             if best.as_ref().map_or(true, |(k, _)| key < *k) {
@@ -830,9 +858,30 @@ impl<'a> Builder<'a> {
         }
         let mut found: Option<Vec<FuncId>> = None;
         let mut found_pos: Option<Pos> = None;
+        let mut found_end: Option<Loc> = None;
         if let Some((_, u)) = best {
+            // Java `ExprLet.make`: an erroneous bound makes the let variable's type EMPTY, and the variable's
+            // own "failed to be typechecked" error leads the list.
+            if let Some(sp) = u.let_var {
+                let pos = Pos { file: u.pos.file.clone(), line: sp.start.line, col: sp.start.col };
+                let shown = if cfg!(windows) { u.pos.file.replace('/', "\\") } else { u.pos.file.clone() };
+                return Err(AlloyError::new(
+                    ErrorKind::Type,
+                    Some(pos),
+                    format!(
+                        "This expression failed to be typechecked line {}, column {} ({},{}), filename={}",
+                        sp.start.line,
+                        sp.start.col,
+                        sp.end.line,
+                        sp.end.col - 1,
+                        shown
+                    ),
+                )
+                .with_end(sp.end));
+            }
             found = Some(u.group.clone());
             found_pos = Some(u.pos.clone());
+            found_end = u.end;
         }
         for f in self.model.funcs.iter() {
             walk(&f.body, &mut found, &self.model.funcs);
@@ -855,7 +904,7 @@ impl<'a> Builder<'a> {
                     )
                 })
                 .collect();
-            return Err(AlloyError::new(
+            let mut err = AlloyError::new(
                 ErrorKind::Type,
                 found_pos,
                 format!(
@@ -868,7 +917,11 @@ This name is ambiguous due to multiple matches:
 "
                     )
                 ),
-            ));
+            );
+            if let Some(end) = found_end {
+                err = err.with_end(end);
+            }
+            return Err(err);
         }
         Ok(())
     }
@@ -1632,11 +1685,17 @@ This name is ambiguous due to multiple matches:
                 let mark = self.locals.len();
                 let mut bs = Vec::new();
                 for b in binds {
-                    let v = self.expr(i, &b.expr)?;
-                    let lid = self.new_local(&b.name);
-                    // Java: the let variable is an `ExprVar` whose type is the bound expression's type (hover)
                     let len = b.name.chars().count() as i32;
                     let sp = Span { start: b.loc, end: Loc { line: b.loc.line, col: b.loc.col + len } };
+                    let saved_let = self.let_var;
+                    if saved_let.is_none() {
+                        self.let_var = Some(sp);
+                    }
+                    let v = self.expr(i, &b.expr);
+                    self.let_var = saved_let;
+                    let v = v?;
+                    let lid = self.new_local(&b.name);
+                    // Java: the let variable is an `ExprVar` whose type is the bound expression's type (hover)
                     self.note_local_decl(i, lid, Some(sp), &v);
                     self.locals.push((b.name.clone(), lid));
                     bs.push((lid, v));
@@ -1864,6 +1923,8 @@ This name is ambiguous due to multiple matches:
                                         col: e.loc.col,
                                     },
                                     owner: self.cur_func,
+                                    let_var: self.let_var,
+                    end: Some(e.span.end).filter(|l| l.line == e.loc.line && l.col > e.loc.col),
                                 });
                             }
                         }
@@ -1961,6 +2022,8 @@ This name is ambiguous due to multiple matches:
                             col: e.loc.col,
                         },
                         owner: self.cur_func,
+                        let_var: self.let_var,
+                    end: Some(e.span.end).filter(|l| l.line == e.loc.line && l.col > e.loc.col),
                     });
                 }
                 if cands.len() == 1 {

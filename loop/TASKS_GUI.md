@@ -198,7 +198,7 @@ hover 4179/4444 (+43), definition 4202/4444 (+20), workspace 178/199 (+12), exec
 diagnostics are already >= 95%. Work on the category with the largest gap first, taking its largest failure
 bucket (`check_lsp.py --cat <c>` prints them); the open tasks below are the known ones. `diag_exact` (G5.4k) is
 not part of the goal.
-- [ ] G5.4g-6 (2026-12-02 PART (1) DONE: sibling publish uses the Paths form `path_to_uri(parsed file)` when the error has no
+- [x] (2026-12-02 goal met via G5.4m-5c) G5.4g-6 (2026-12-02 PART (1) DONE: sibling publish uses the Paths form `path_to_uri(parsed file)` when the error has no
       file name (`server.rs` comp_module); the stored set keeps the File form. No score change yet: every step still fails on (2).
       Left = G5.4g-6b below. Original spec (DO THIS FIRST, environment builder analysis 2026-12-02; the goal now only needs references +11:
       744 -> 755/794; every other category is >= 95%). Largest bucket, 16+12 steps in `models/utilities/types/*`
@@ -423,3 +423,4 @@ This name is ambiguous due to multiple matches:" ExprChoice.java:239) for java-m
       building, theme loading for `.thm` cases. With `--repeat 200` the model stage is close to Java on small cases,
       so look at the big ones first.
 - [x] G5.5d perf >= 807/849 (95%) on a full `check_viz.py --perf` run. (2026-12-02: 837/849 and 833/849 in two full runs; rust 976 ms vs java 1127 ms.)
+- [x] G5.4m-5c (2026-12-02) DONE: root-first error order, call ambiguity across module instances, let-var error, ambiguity range end (`sema.rs`, `jtype.rs`). Full: references 772/794, rename 771, hover 4347, definition 4393, symbols 197, commands 597, execute 180: every category >= 95% = GOAL.

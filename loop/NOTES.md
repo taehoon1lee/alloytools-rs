@@ -1614,3 +1614,9 @@ Next: G5.4m-6q (print.rs + unit tests on: ExprCall with args, ExprBinary JOIN, C
 - Instead of keeping bad candidates in `func_cands` (affects the CLI overload logic), `CallSpan.1` lists every `Sym::Func` of the called name in lookup order; `Typer::bad_call_text` (jtype.rs) builds Java's `ExprChoice.complain` body from it when a call fails. Funcs of any arity print (Java populate adds an ExprBadCall per func); only the first `count()` args are listed; param types via `decl_type`, arg types via `rel`.
 - A number literal arg prints `Int[n]` (Java `resolve_as_set` -> `cast2sigint` for `is_small_int`); other small-int exprs are not handled (falls to plain text).
 - If an arg has no ported printer (`expr_text` None) the old one-line text is used.
+
+## LSP G5.4m-5c (2026-12-02, RESOLVED)
+- Java `resolveAll` checks `allModules` in order (root first) and `errors.pick()` = FIRST error. Rust now keys `check_identical_overloads` by (module, name rank) and, when its error is in a sibling file, runs `check_calls` on a clone: a root-file error wins.
+- Two instances of one module (explicit sibling `util/integer` + embedded implicit) make `add[..]` an `ExprChoice` of identical-signature calls: after dropping inapplicable overloads (this/add of seqrel), >1 left -> "This name is ambiguous" (`jtype.rs` `fail_ambig`).
+- An error inside a `let` BOUND expression is reported as the let variable's own error: `ExprVar` gets type EMPTY -> "This expression failed to be typechecked line L, column C (L,C2), filename=<Windows path>" at the var name (outermost let wins). Same for bare-name ShadowedUse (`let_var`).
+- Ambiguity diagnostics' range ends at the name's end (`ShadowedUse.end`). Left: second instance label should print `open$2/add` (we print `integer/add`).

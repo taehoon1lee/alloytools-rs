@@ -246,6 +246,10 @@ struct Typer<'a> {
     fail_span: CallSpan,
     /// Java `ExprBadCall.make` text of every candidate of the failing call (set with `fail_span`).
     fail_text: Option<String>,
+    /// Several applicable candidates of identical signature (Java `ExprChoice` "ambiguous"): the group and the call.
+    fail_ambig: Option<(Vec<FuncId>, CallSpan)>,
+    /// Outermost `let` variable whose bound expression holds the failure (Java `ExprLet.make`).
+    fail_let: Option<LocalId>,
 }
 
 fn strip_mult(e: &RExpr) -> &RExpr {
@@ -561,6 +565,33 @@ The parameters are
                             other => other,
                         };
                     } else {
+                        let calls: Vec<(FuncId, &CallSpan)> = keep
+                            .iter()
+                            .filter_map(|c| match c {
+                                RExpr::Call(f, _, sp) => Some((*f, sp)),
+                                RExpr::Choice(v) if v.len() == 1 => match &v[0] {
+                                    RExpr::Call(f, _, sp) => Some((*f, sp)),
+                                    _ => None,
+                                },
+                                _ => None,
+                            })
+                            .collect();
+                        if calls.len() == keep.len() {
+                            let first = &self.h.model.funcs[calls[0].0 as usize];
+                            let same = first.ret.is_some()
+                                && calls.iter().all(|(f, _)| {
+                                    let g = &self.h.model.funcs[*f as usize];
+                                    g.ret == first.ret
+                                        && g.is_pred == first.is_pred
+                                        && g.params.len() == first.params.len()
+                                        && g.params.iter().zip(&first.params).all(|(x, y)| x.1 == y.1)
+                                });
+                            if same {
+                                let group = calls.iter().map(|(f, _)| *f).collect();
+                                self.fail_ambig = Some((group, calls[0].1.clone()));
+                                return Err(String::new());
+                            }
+                        }
                         *cands = keep;
                     }
                 }
@@ -579,7 +610,10 @@ The parameters are
             RExpr::Let(binds, body) => {
                 let old = self.env.len();
                 for (l, x) in binds.iter_mut() {
-                    self.walk(x, false)?;
+                    if let Err(n) = self.walk(x, false) {
+                        self.fail_let = Some(*l);
+                        return Err(n);
+                    }
                     let t = self.rel(x);
                     self.env.push((*l, t));
                 }
@@ -615,12 +649,12 @@ The parameters are
 /// Return type of every function, typed like `returnDecl.type()` (`None` for predicates and untypable returns).
 /// Java: `Func.call().type()`, which `A4SolutionWriter.writeInstance` tests with `hasTuple()`.
 pub fn func_return_types(model: &Model) -> Vec<Option<JType>> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     (0..model.funcs.len()).map(|f| t.ret(f as FuncId)).collect()
 }
 
 pub fn check_ambiguous_names(model: &Model, module_paths: &[String]) -> Result<(), AlloyError> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     for (pos, cands) in &model.set_operand_names {
         // (penalized, is a field, Java's reason line)
         let mut matches: Vec<(bool, bool, String)> = Vec::new();
@@ -700,8 +734,42 @@ pub fn check_calls(model: &mut Model) -> Result<(), AlloyError> {
     let mut decls = field_decls.clone();
     let result = {
         let m: &Model = model;
-        let mut t = Typer { h: Hier { model: m }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
-        let fail = |name: String, sp: CallSpan, text: Option<String>| {
+        let mut t = Typer { h: Hier { model: m }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
+        let fail = |name: String, sp: CallSpan, text: Option<String>, ambig: Option<(Vec<FuncId>, CallSpan)>, let_var: Option<LocalId>| {
+            if let Some(d) = let_var.and_then(|l| m.local_decls.iter().find(|d| d.local == l)) {
+                // Java `ExprLet.make`: the erroneous bound makes the variable's type EMPTY; its own error leads.
+                let which = ambig.as_ref().map(|(_, s)| s).unwrap_or(&sp);
+                let file = which.0.as_ref().map(|x| x.0.file.clone()).unwrap_or_default();
+                let sp2 = d.name_span;
+                let shown = if cfg!(windows) { file.replace('/', "\\") } else { file.clone() };
+                return AlloyError::new(
+                    ErrorKind::Type,
+                    Some(crate::error::Pos { file, line: sp2.start.line, col: sp2.start.col }),
+                    format!(
+                        "This expression failed to be typechecked line {}, column {} ({},{}), filename={}",
+                        sp2.start.line, sp2.start.col, sp2.end.line, sp2.end.col - 1, shown
+                    ),
+                )
+                .with_end(sp2.end);
+            }
+            if let Some((group, sp)) = ambig {
+                let names: Vec<String> = group
+                    .iter()
+                    .map(|f| format!("{} {}", if m.funcs[*f as usize].is_pred { "pred" } else { "fun" }, m.funcs[*f as usize].label))
+                    .collect();
+                let mut err = AlloyError::new(
+                    ErrorKind::Type,
+                    sp.0.as_ref().map(|s| s.0.clone()),
+                    format!("
+This name is ambiguous due to multiple matches:
+{}", names.join("
+")),
+                );
+                if let Some(s) = &sp.0 {
+                    err = err.with_end(s.1);
+                }
+                return err;
+            }
             let mut err = AlloyError::new(
                 ErrorKind::Type,
                 sp.0.as_ref().map(|s| s.0.clone()),
@@ -724,16 +792,16 @@ pub fn check_calls(model: &mut Model) -> Result<(), AlloyError> {
                     let ty = t.decl_type(b);
                     t.env.push((*l, ty));
                 }
-                t.walk(body, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
+                t.walk(body, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take(), t.fail_ambig.take(), t.fail_let.take()))?;
             }
             t.env.clear();
             for e in facts.iter_mut().chain(asserts.iter_mut()).chain(sfacts.iter_mut()).chain(cmds.iter_mut()) {
-                t.walk(e, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
+                t.walk(e, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take(), t.fail_ambig.take(), t.fail_let.take()))?;
             }
             for (fi, d) in decls.iter_mut().enumerate() {
                 t.env.clear();
                 t.env.push((m.fields[fi].this_local, Some(t.h.sig_type(m.fields[fi].owner))));
-                t.walk(d, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take()))?;
+                t.walk(d, false).map_err(|n| fail(n, std::mem::take(&mut t.fail_span), t.fail_text.take(), t.fail_ambig.take(), t.fail_let.take()))?;
             }
             Ok(())
         })()
@@ -865,7 +933,7 @@ impl Hier<'_> {
 /// sig's own type. `None` when the model does not know the field.
 // Java: Sig.explain (realFields loop)
 pub fn field_join_text(model: &Model, sig: SigId, field: FieldId) -> Option<String> {
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     let ft = t.field(field)?;
     let h = Hier { model };
     let joined = h.join(&h.make(sig), &ft);
@@ -882,7 +950,7 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
         return None;
     }
     let h = Hier { model };
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     let mut out = String::from(if func.is_pred { "pred " } else { "fun " });
     out.push_str(func.label.strip_prefix("this/").unwrap_or(&func.label));
     if !func.params.is_empty() {
@@ -912,7 +980,7 @@ pub fn func_explain_text(model: &Model, fid: FuncId) -> Option<String> {
 // Java: Field.explain
 pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
     let fd = model.fields.get(fid as usize)?;
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     let ft = t.field(fid)?;
     let h = Hier { model };
     let mut out = String::new();
@@ -932,7 +1000,7 @@ pub fn field_explain_text(model: &Model, fid: FieldId) -> Option<String> {
 pub fn local_explain_text(model: &Model, name_span: Span) -> Option<String> {
     let pos = model.local_decls.iter().position(|d| d.name_span == name_span)?;
     let d = &model.local_decls[pos];
-    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None };
+    let mut t = Typer { h: Hier { model }, env: Vec::new(), fields: HashMap::new(), rets: HashMap::new(), busy: Vec::new(), fail_span: CallSpan::default(), fail_text: None, fail_ambig: None, fail_let: None };
     // Java: an appended sig fact is `all this: Sig | ...`, so a let bound inside it (`let ck = room.currentKey`)
     // may start from `this`; bind each appended fact's `this` to its sig before typing the bounds.
     for (sid, body) in &model.sig_facts {

@@ -1337,3 +1337,8 @@ Next: G5.4m-6r2 (keep wrong-arity `pred this/add` as a bad candidate in `func_ca
 sequence#55 text exact: sequence session hover/definition 24/24, references 4/4, rename 4/4.
 Scores (full): references 748/794, rename 763/794, hover 4299/4444, definition 4345/4444, execute 180/186, workspace 199/199. Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green.
 Next: G5.4g-6b (sibling error publish + sequence diagnostics #73 range), then remaining buckets (hover `module <root>` 82, execute 6).
+
+GOAL REACHED
+## 2026-12-02 G5.4m-5c — seqrel/integer errors in Java's order (alloy-core sema.rs/jtype.rs)
+Full lsp: init 199/199 | symbols 197/199 | commands 597/597 | diagnostics 1921/1933 | hover 4347/4444 | definition 4393/4444 | references 772/794 | rename 771/794 | workspace 199/199 | execute 180/186.
+Gates: LSP 0, CLI 0, viz 0, XML 0; cargo test green. Every category except diag_exact >= 95%.

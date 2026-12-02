@@ -57,6 +57,8 @@ never `cd` to or modify any other checkout. Read `CLAUDE.md` first (rules + comm
    - Durable learnings (Java quirks, design decisions) → `loop/NOTES.md`, section "LSP".
    - Update `docs/JAVA_MAP.md` (add an "LSP" table: Java class/method -> Rust file/function).
    - `git add -A && git commit -m "<task id>: <summary> (lsp <category> a/b)"`
+   - When the G5.4 GOAL in `loop/TASKS_GUI.md` is met on a FULL `check_lsp.py` run, the first line of your
+     PROGRESS_GUI entry is `GOAL REACHED` (the driver then stops the loop).
 
 7. **Stop.** End your turn with a 3-line summary. Do not start a second task.
    (After you stop, the driver re-runs all gates. On a regression or a broken build it reverts your commits.)

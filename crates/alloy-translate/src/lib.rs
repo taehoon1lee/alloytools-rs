@@ -119,6 +119,35 @@ pub struct Solution {
     instance: Option<Instance>,
     xml_data: Option<XmlData>,
     primary_model: Option<Vec<bool>>,
+    temporal_iter: Option<pardinus::temporal::TemporalIter>,
+    has_configs: bool,
+}
+
+/// Where a temporal command's answers continue from (Java: the Pardinus iterator behind every `A4Solution` of the
+/// command). The caller keeps it between [`next_temporal_solution`] calls, like [`Solution::primary_model`]s for
+/// static commands.
+#[derive(Debug, Clone)]
+pub struct TemporalEnumeration(pardinus::temporal::TemporalIter);
+
+impl TemporalEnumeration {
+    /// Java VizGUI disables "New Trace" after a fork or "New Init" (`seg_iteration`; Pardinus refuses `nextP` then).
+    pub fn trace_allowed(&self) -> bool {
+        self.0.path_allowed()
+    }
+}
+
+/// Java VizGUI's buttons for a temporal instance (`A4Solution.fork(code)`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TemporalNext {
+    /// "New Config" (`fork(-1)`): other values of the static sigs and fields
+    Config,
+    /// "New Trace" (`fork(-2)`; also `next()`): another trace of the same configuration
+    Trace,
+    /// "New Init" (`fork(0)`): another initial state
+    Init,
+    /// "New Fork" (`fork(state)`, VizGUI passes the shown state + 1): the same states before `state`, another one at
+    /// `state`
+    Fork(u32),
 }
 
 impl Solution {
@@ -135,6 +164,14 @@ impl Solution {
         self.xml_data.as_ref().map(xml::write_solution_xml)
     }
     /// Static SAT answers: the primary-variable assignment Java's `next()` blocks (pass it to [`next_solution`]).
+    /// Temporal SAT first answers: the iteration [`next_temporal_solution`] continues.
+    pub fn temporal_enumeration(&self) -> Option<TemporalEnumeration> {
+        self.temporal_iter.clone().map(TemporalEnumeration)
+    }
+    /// Java `A4Solution.hasConfigs()`: some user sig or some field is static (VizGUI enables "New Config" only then).
+    pub fn has_configs(&self) -> bool {
+        self.has_configs
+    }
     pub fn primary_model(&self) -> Option<&Vec<bool>> {
         self.primary_model.as_ref()
     }
@@ -194,7 +231,7 @@ fn execute_command_inner(
 
 /// Java `A4Solution.next()` for the GUI's Next button: the command solved again, blocking every answer shown so far.
 /// `blocked` = their [`Solution::primary_model`]s (the first one from `execute_command*`); `Ok` with `sat == false`
-/// means "There are no more satisfying instances." Static commands only (temporal: `Unsupported` for now).
+/// means "There are no more satisfying instances." Static commands only (temporal: [`next_temporal_solution`]).
 pub fn next_solution(
     world: &World,
     index: usize,
@@ -207,6 +244,38 @@ pub fn next_solution(
     };
     let r = solve_and_finish(world, index, opt, |model, eopt| {
         exact::solve_next(world, model, index, eopt, blocked, stop.clone())
+    });
+    match r {
+        Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
+        other => other,
+    }
+}
+
+/// Java `A4Solution.fork(code)` for a temporal command (VizGUI's New Config / New Trace / New Init / New Fork): the
+/// next answer of `en` (from the first answer's [`Solution::temporal_enumeration`]), which is updated in place.
+/// `Ok` with `sat == false` means "There are no more satisfying instances." Port of Pardinus
+/// `TemporalPardinusSolver.SolutionIterator` (`nextC` / `nextP` / `nextS` with `instanceToSat`); judged by
+/// `python harness/check_next.py`.
+pub fn next_temporal_solution(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    en: &mut TemporalEnumeration,
+    op: TemporalNext,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<Solution, AlloyError> {
+    use pardinus::temporal::TemporalOp;
+    let stopped = |s: &Option<std::sync::Arc<std::sync::atomic::AtomicBool>>| {
+        s.as_ref().map_or(false, |f| f.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    let pop = match op {
+        TemporalNext::Config => TemporalOp::Config,
+        TemporalNext::Trace => TemporalOp::Path,
+        TemporalNext::Init => TemporalOp::Segment(0),
+        TemporalNext::Fork(state) => TemporalOp::Segment(state),
+    };
+    let r = solve_and_finish(world, index, opt, |model, eopt| {
+        exact::solve_next_temporal(world, model, index, eopt, &mut en.0, pop, stop.clone())
     });
     match r {
         Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
@@ -234,6 +303,10 @@ fn solve_and_finish(
     };
     let out = solve(&model, effective_opt)?;
     let primary_model = out.primary_model;
+    let temporal_iter = out.temporal_iter;
+    // Java A4Solution.hasConfigs: a static non-builtin sig, or a static field
+    let has_configs = model.sigs.iter().any(|s| s.kind == sema::SigKind::User && !s.is_var)
+        || model.fields.iter().any(|f| !f.is_var);
     let instance = out.instance.map(|states| Instance {
         trace_length: states.len() as i32,
         loop_state: out.loop_state,
@@ -287,6 +360,8 @@ fn solve_and_finish(
         instance,
         xml_data,
         primary_model,
+        temporal_iter,
+        has_configs,
     })
 }
 
@@ -467,14 +542,77 @@ mod next_tests {
     }
 
     #[test]
-    fn next_on_a_temporal_command_is_not_ported_yet() {
+    fn next_solution_on_a_temporal_command_points_to_next_temporal_solution() {
         let w = world("temporal", "var sig P {}\nrun { eventually some P } for 2");
         let first = execute_command(&w, 0, &Options::default()).unwrap();
         let blocked = vec![first.primary_model().cloned().unwrap_or_default()];
         let Err(e) = next_solution(&w, 0, &Options::default(), &blocked, None) else {
-            panic!("Next on a temporal command must be Unsupported for now")
+            panic!("next_solution is for static commands")
         };
         assert_eq!(e.kind, ErrorKind::Unsupported);
+        // Java A4Solution.hasConfigs: no static user sig and no static field
+        assert!(!first.has_configs());
+    }
+
+    /// The answers of repeating `op` from the first answer of command `idx` (the first one included), up to `cap`.
+    fn temporal_answers(w: &World, idx: usize, symmetry: i32, op: TemporalNext, cap: usize) -> Vec<Solution> {
+        let opt = Options { symmetry, want_instance: true, ..Options::default() };
+        let first = execute_command(w, idx, &opt).unwrap();
+        assert!(first.sat && first.temporal);
+        let mut en = first.temporal_enumeration().expect("a temporal SAT answer has an enumeration");
+        let mut out = vec![first];
+        while out.len() < cap {
+            let s = next_temporal_solution(w, idx, &opt, &mut en, op, None).unwrap();
+            if !s.sat {
+                break;
+            }
+            assert!(s.instance().is_some());
+            out.push(s);
+        }
+        out
+    }
+
+    #[test]
+    fn temporal_next_counts_equal_javas() {
+        // Java's counts (A4Solution.fork repeated, harness/java-oracle NextOracle), symmetry 0 and 20 alike.
+        // One configuration (a single Node): every operation's count is independent of the first answer.
+        let one = world("tnext_one", "sig Node {}\nvar sig On in Node {}\nrun { one Node } for 1 but 2 steps");
+        // configurations: no Node, or one Node with or without succ
+        let conf = world(
+            "tnext_conf",
+            "sig Node { succ: lone Node }\nvar sig On in Node {}\nfact { always On' in On + On.succ }\nrun {} for 1 but 1..2 steps",
+        );
+        for sym in [0, 20] {
+            let n = |w: &World, op| temporal_answers(w, 0, sym, op, 60).len();
+            assert_eq!(n(&one, TemporalNext::Config), 1, "C, symmetry {sym}");
+            assert_eq!(n(&one, TemporalNext::Trace), 6, "P, symmetry {sym}");
+            assert_eq!(n(&one, TemporalNext::Init), 2, "I, symmetry {sym}");
+            assert_eq!(n(&one, TemporalNext::Fork(1)), 2, "F1, symmetry {sym}");
+            assert_eq!(n(&one, TemporalNext::Fork(2)), 1, "F2, symmetry {sym}");
+            assert_eq!(n(&conf, TemporalNext::Config), 3, "C, symmetry {sym}");
+        }
+    }
+
+    #[test]
+    fn temporal_fork_keeps_the_prefix_and_rules_out_new_trace_like_java() {
+        let w = world("tnext_fork", "sig Node {}\nvar sig On in Node {}\nrun { one Node } for 1 but 2 steps");
+        let opt = Options { want_instance: true, ..Options::default() };
+        let first = execute_command(&w, 0, &opt).unwrap();
+        assert!(first.has_configs());
+        let s0 = first.instance().unwrap().states[0].clone();
+        let mut en = first.temporal_enumeration().unwrap();
+        assert!(en.trace_allowed());
+        // New Fork while state 0 is shown: the same state 0, another state 1
+        let f = next_temporal_solution(&w, 0, &opt, &mut en, TemporalNext::Fork(1), None).unwrap();
+        assert!(f.sat);
+        assert_eq!(f.instance().unwrap().states[0], s0);
+        // VizGUI disables New Trace after a fork; Pardinus refuses nextP
+        assert!(!en.trace_allowed());
+        assert!(next_temporal_solution(&w, 0, &opt, &mut en, TemporalNext::Trace, None).is_err());
+        // New Config starts over: New Trace again
+        let c = next_temporal_solution(&w, 0, &opt, &mut en, TemporalNext::Config, None).unwrap();
+        assert!(!c.sat, "a single configuration");
+        assert!(en.trace_allowed());
     }
 }
 

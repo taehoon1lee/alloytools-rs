@@ -329,6 +329,23 @@ fn solve_buffer_with(
     }
 }
 
+/// A model found without Java's symmetry-breaking predicate (another portfolio configuration): its symmetric twin that
+/// the predicate keeps ([`Breaker::sbp_twin`]), so the answer is one Java's solver could give. What comes next
+/// depends on it: `A4Solution.next()` blocks answers inside the predicate's models (else the twin would come back as
+/// one more answer than Java has), and a temporal iteration that fixes the configuration of an answer the predicate
+/// rules out finds nothing.
+fn java_sbp_twin(ast: &Ast, circ: &Circuit, model: Vec<bool>) -> Vec<bool> {
+    if circ.options.symmetry <= 0 || model.is_empty() {
+        return model;
+    }
+    let c = circ;
+    match c.breaker.sbp_twin(ast, &c.sbp_bounds, &c.leaf, &c.factory, &c.options, SbpOrder::JavaOrder, &model, 100_000) {
+        // a twin of a model is a model (the swaps are symmetries of the bounds): checked, not assumed
+        Ok(Some(t)) if t != model && c.factory.eval_bv(c.circuit, &|v| t.get(v as usize).copied().unwrap_or(false)) == Ok(true) => t,
+        _ => model,
+    }
+}
+
 fn build_root_for_order(ast: &Ast, circ: &mut Circuit, order: SbpOrder) -> Result<BV, String> {
     if order == SbpOrder::NoSbp {
         return Ok(circ.circuit);
@@ -432,6 +449,7 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
             Some(Duration::from_millis(1_000)),
             None,
         )? {
+            let model = if sat { java_sbp_twin(&p.ast, &circ, model) } else { model };
             return Ok(Solved {
                 sat,
                 translation: circ.into_translation(None),
@@ -548,6 +566,7 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
     let circuit = circ.circuit;
     let ext_stop = p.options.stop.as_deref();
 
+    let mut winner_order = SbpOrder::JavaOrder;
     let winner = std::thread::scope(|scope| {
         // The caller's stop flag (the GUI's Stop) reaches the running SAT solvers through the portfolio's own flag,
         // which every solver polls. Only when there is a caller flag (the CLI has none).
@@ -603,6 +622,7 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
                         if who {
                             eprintln!("portfolio: config {ci} answered after {:?}", t_solve.elapsed());
                         }
+                        winner_order = effective_order(CONFIGS[ci].0);
                         answer = Some(Ok(res));
                         stop.store(true, Ordering::Relaxed);
                     }
@@ -623,6 +643,7 @@ pub fn solve_portfolio(p: &mut Problem) -> Result<Solved, String> {
 
     let solve_ms = t_solve.elapsed().as_secs_f64() * 1000.0;
     let (sat, model, vars, clauses) = winner;
+    let model = if sat && winner_order != SbpOrder::JavaOrder { java_sbp_twin(&p.ast, &circ, model) } else { model };
     Ok(Solved {
         sat,
         translation: circ.into_translation(None),
@@ -705,6 +726,55 @@ pub fn count_projected(p: &mut Problem, limit: u32, only: Option<&[N]>) -> Resul
 /// primary variable of each solution it returns; so does this. UNSAT = there are no more satisfying instances.
 /// Honors `options.stop` (the GUI's Stop): `Err("solver interrupted")`.
 pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved, String> {
+    solve_with_clauses(p, &|pv: &PrimaryVars| {
+        blocked
+            .iter()
+            .map(|m| {
+                (1..=pv.max_primary)
+                    .map(|v| if m.get(v as usize).copied().unwrap_or(false) { -(v as i32) } else { v as i32 })
+                    .collect()
+            })
+            .collect()
+    })
+}
+
+/// The primary variables of a translation, for clauses written over relation tuples ([`solve_with_clauses`]).
+pub struct PrimaryVars<'a> {
+    /// the bounds the primaries were allocated over (`Translation::bounds`)
+    pub bounds: &'a Bounds,
+    /// relation -> (first primary, count), allocation order (`Translation::vars`)
+    pub vars: &'a [(N, i32, i32)],
+    /// the variables `1..=max_primary` exist in the solver
+    pub max_primary: u32,
+}
+
+impl PrimaryVars<'_> {
+    /// Java `translation.primaryVariables(r)` with the tuple each one stands for: (tuple index, variable), in the
+    /// order `Translation::interpret` reads them (upper bound minus lower bound, ascending). Empty when `r` has none.
+    pub fn literals(&self, r: N) -> Vec<(u32, i32)> {
+        let Some(&(_, first, _)) = self.vars.iter().find(|v| v.0 == r) else {
+            return Vec::new();
+        };
+        let (Some(lower), Some(upper)) = (self.bounds.lower.get(&r), self.bounds.upper.get(&r)) else {
+            return Vec::new();
+        };
+        let mut lit = first;
+        let mut out = Vec::new();
+        for &i in &upper.idx {
+            if !lower.contains(i) {
+                out.push((i, lit));
+                lit += 1;
+            }
+        }
+        out
+    }
+}
+
+/// The problem solved with extra clauses over its primary variables (`extra` sees where each relation's variables
+/// are): what Kodkod/Pardinus iterators add to the SAT solver between answers. Java's symmetry-breaking order (none
+/// when `options.symmetry == 0`), one deterministic configuration; an empty extra clause makes the problem UNSAT.
+/// Honors `options.stop`: `Err("solver interrupted")`.
+pub fn solve_with_clauses(p: &mut Problem, extra: &dyn Fn(&PrimaryVars) -> Vec<Vec<i32>>) -> Result<Solved, String> {
     let t_start = Instant::now();
     let mut circ = translate_circuit(p)?;
     let unsat = |circ: Circuit, translate_ms: f64| Solved {
@@ -725,7 +795,10 @@ pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved,
     if root == FALSE {
         return Ok(unsat(circ, translate_ms));
     }
-    if root == TRUE && blocked.is_empty() {
+    // a trivially true root leaves every primary variable free: the answers are the assignments of the primaries
+    let max_primary = if root == TRUE { circ.nvars.max(0) as u32 } else { circ.factory.max_variable().max(0) as u32 };
+    let clauses = extra(&PrimaryVars { bounds: &circ.complete_bounds, vars: &circ.vars, max_primary });
+    if root == TRUE && clauses.is_empty() {
         // the first answer of a trivially true problem: the trivial (all-false) solution, like solve_portfolio
         return Ok(Solved {
             sat: true,
@@ -738,8 +811,6 @@ pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved,
         });
     }
     let t_solve = Instant::now();
-    // a trivially true root leaves every primary variable free: the answers are the assignments of the primaries
-    let max_primary = if root == TRUE { circ.nvars.max(0) as u32 } else { circ.factory.max_variable().max(0) as u32 };
     let mut buf = ClauseBuffer::new();
     if root != TRUE {
         cnf::translate(&circ.factory, root, max_primary as i32, &mut buf);
@@ -754,11 +825,8 @@ pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved,
     if (buf.num_vars.max(0) as u32) < max_primary {
         sat.add_variables(max_primary - buf.num_vars.max(0) as u32);
     }
-    for m in blocked {
-        let clause: Vec<i32> = (1..=max_primary)
-            .map(|v| if m.get(v as usize).copied().unwrap_or(false) { -(v as i32) } else { v as i32 })
-            .collect();
-        if clause.is_empty() || !sat.add_clause(&clause) {
+    for clause in &clauses {
+        if clause.is_empty() || !sat.add_clause(clause) {
             return Ok(unsat(circ, translate_ms));
         }
     }
@@ -910,6 +978,35 @@ mod tests {
         assert!(st.sat);
         assert_eq!(count_all(&mut p_triv, 100).unwrap(), (4, false));
         assert_eq!(count_all(&mut p_triv, 3).unwrap(), (3, true));
+    }
+
+    #[test]
+    fn java_sbp_twin_moves_a_model_into_javas_symmetry_breaking() {
+        // R in {A0, A1, A2}, `some R`: the three atoms are symmetric; Java's lex-leader predicate keeps one model
+        // per size ({A2}, {A1, A2}, {A0, A1, A2}): every other model has a twin among those, of the same size
+        let mut p = sample_problem(true);
+        p.options.symmetry = 20;
+        let mut circ = translate_circuit(&mut p).unwrap();
+        let root = build_root_for_order(&p.ast, &mut circ, SbpOrder::JavaOrder).unwrap();
+        let first = circ.leaf.first_var(N(0)).unwrap() as usize;
+        let max = circ.factory.max_variable() as usize;
+        for bits in 1u32..8 {
+            let mut m = vec![false; max + 1];
+            for a in 0..3 {
+                m[first + a] = bits & (1 << a) != 0;
+            }
+            let kept = circ.factory.eval_bv(root, &|v| m.get(v as usize).copied().unwrap_or(false)).unwrap();
+            let t = java_sbp_twin(&p.ast, &circ, m.clone());
+            assert!(circ.factory.eval_bv(root, &|v| t.get(v as usize).copied().unwrap_or(false)).unwrap(), "{bits:03b}: the twin is kept");
+            assert!(circ.factory.eval_bv(circ.circuit, &|v| t.get(v as usize).copied().unwrap_or(false)).unwrap(), "{bits:03b}: the twin is a model");
+            assert_eq!(t.iter().filter(|b| **b).count(), bits.count_ones() as usize, "{bits:03b}: same size");
+            assert_eq!(kept, t == m, "{bits:03b}: a kept model is its own twin");
+        }
+        // no symmetry breaking: nothing to move
+        p.options.symmetry = 0;
+        let circ0 = translate_circuit(&mut p).unwrap();
+        let m: Vec<bool> = (0..=max).map(|v| v == first).collect();
+        assert_eq!(java_sbp_twin(&p.ast, &circ0, m.clone()), m);
     }
 
     #[test]

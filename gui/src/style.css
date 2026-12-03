@@ -52,6 +52,8 @@ footer#status.error { color: var(--err); }
 
 .tabs { display: flex; gap: 4px; margin: 6px 0 2px; }
 .tabs .next-button { margin-left: auto; }
+.tabs .temporal-buttons { margin-left: auto; display: flex; gap: 4px; }
+.tabs .temporal-buttons .next-button { margin-left: 0; }
 .next-note { margin: 2px 0; color: var(--muted); font-size: 12px; }
 .viz-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
 .viz-controls select { font: inherit; }

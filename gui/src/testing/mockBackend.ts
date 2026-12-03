@@ -196,13 +196,14 @@ function instanceFor(label: string): InstanceDto {
 export function executeText(text: string, index: number): RunDto {
   const a = analyzeText(text);
   const command = a.commands[index] ?? null;
-  const base: RunDto = { run_id: 0, answer: 0, can_next: false, command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
+  const base: RunDto = { run_id: 0, answer: 0, can_next: false, temporal_next: null, command, sat: null, temporal: false, translate_ms: 1, solve_ms: 2, instance: null, error: null };
   if (a.error) return { ...base, error: a.error };
   if (!command) return { ...base, error: { kind: "internal", msg: `no command #${index}`, file: "", line: -1, col: -1 } };
   if (command.label.includes("boom")) return { ...base, error: { kind: "error", msg: "the solver ran out of memory", file: "", line: -1, col: -1 } };
   const sat = command.kind === "run";
   const temporal = command.label.endsWith("trace");
-  return { ...base, run_id: sat ? index + 1 : 0, answer: sat ? 1 : 0, can_next: sat && !temporal, sat, temporal, instance: sat ? instanceFor(command.label) : null };
+  const temporal_next = sat && temporal ? { config: true, trace: true } : null;
+  return { ...base, run_id: sat ? index + 1 : 0, answer: sat ? 1 : 0, can_next: sat && !temporal, temporal_next, sat, temporal, instance: sat ? instanceFor(command.label) : null };
 }
 
 /** A tiny drawing: one box + label per atom of the state, a caption naming theme/projection (for assertions). */
@@ -282,6 +283,22 @@ export function createMockBackend(script: MockScript): Backend {
         states: [{ "this/Book": [["Book$0"]], "this/Book.addr": [["Book$0", `Name$${answer - 1}`, `Addr$${answer - 1}`]] }],
       };
       return { ...first, run_id: newId, answer, instance: inst };
+    },
+    async nextTemporal(runId, op, forkState) {
+      log("nextTemporal", runId, op, forkState);
+      // like nextInstance: the first answer, two more (other ticks), then "no more"; New Trace off after Init / Fork
+      const chain = nextChains.get(runId) ?? { index: runId - 1, answer: 1 };
+      const text = Object.values(state.files)[0] ?? "";
+      const first = executeText(state.lastExecuted ?? text, chain.index);
+      if (chain.answer >= 3) return { ...first, run_id: 0, answer: 0, temporal_next: null, sat: false, instance: null };
+      const answer = chain.answer + 1;
+      const newId = runId * 10 + answer;
+      nextChains.set(newId, { index: chain.index, answer });
+      const inst = first.instance && {
+        ...first.instance,
+        states: first.instance.states.map((st, i) => ({ ...st, "this/Clock.tick": [["Clock$0", `Tick$${(i + answer) % 3}`]] })),
+      };
+      return { ...first, run_id: newId, answer, instance: inst, temporal_next: { config: true, trace: op !== "init" && op !== "fork" } };
     },
     async stopExecution() {
       log("stopExecution");

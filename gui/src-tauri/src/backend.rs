@@ -77,8 +77,34 @@ pub struct RunDto {
     pub run_id: u64,
     /// 1 for the first answer of a run, 2.. for the answers of Next (0 when there is no answer)
     pub answer: u32,
-    /// Next can ask for another instance (static SAT answers; temporal ones: Java's New Config/... not ported)
+    /// Next can ask for another instance (static SAT answers)
     pub can_next: bool,
+    /// temporal SAT answers: which of Java VizGUI's New Config / New Trace / New Init / New Fork are enabled
+    pub temporal_next: Option<TemporalNextDto>,
+}
+
+/// Java VizGUI's buttons for a temporal instance (`updateDisplay`): New Init and New Fork are always enabled.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct TemporalNextDto {
+    /// New Config: `A4Solution.hasConfigs()` (some static user sig or static field)
+    pub config: bool,
+    /// New Trace: not after New Init / New Fork (`seg_iteration`; Pardinus refuses `nextP` then)
+    pub trace: bool,
+}
+
+/// What continues a run: Java's Next blocks the static answers shown so far (their primary assignments); a temporal
+/// run continues its Pardinus iteration (`A4Solution.fork`), with the number of answers shown so far.
+#[derive(Debug, Clone)]
+pub enum Continuation {
+    Static(Vec<Vec<bool>>),
+    Temporal { en: alloy_translate::TemporalEnumeration, answers: u32 },
+}
+
+/// Which answer to compute: the first one, Java's Next of a static run, or one of VizGUI's temporal buttons.
+enum Mode<'a> {
+    First,
+    Static(&'a [Vec<bool>]),
+    Temporal { en: alloy_translate::TemporalEnumeration, answers: u32, op: alloy_translate::TemporalNext },
 }
 
 fn commands(world: &alloy_core::World) -> Vec<CommandDto> {
@@ -110,9 +136,9 @@ pub fn analyze(path: &Path, text: &str) -> Analysis {
 /// Runs command `index` of the editor text of `path` with default options (Java `A4Options` defaults). A SAT result
 /// also returns the instance XML as SimpleGUI writes it (`$name` macro skolems; harness/check_xml.py), which the
 /// graph view feeds to the visualizer.
-/// What `execute` / `next` return: the DTO, the instance XML (for `visualize`) and the answer's primary assignment
-/// (what Next blocks).
-pub type RunResult = (RunDto, Option<String>, Option<Vec<bool>>);
+/// What `execute` / `next` / `next_temporal` return: the DTO, the instance XML (for `visualize`) and what continues
+/// the run (after "no more instances" too: a temporal iteration changes even then, like Java's).
+pub type RunResult = (RunDto, Option<String>, Option<Continuation>);
 
 /// `stop`: raised by the Stop button (Java SimpleGUI's Stop); the run then ends with an error of kind `stopped`.
 pub fn execute(
@@ -121,7 +147,7 @@ pub fn execute(
     index: usize,
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> RunResult {
-    run(path, text, index, &[], stop)
+    run(path, text, index, Mode::First, stop)
 }
 
 /// Java's Next (`A4Solution.next()`): the same command on the same text, blocking the `blocked` answers shown so far.
@@ -133,14 +159,41 @@ pub fn next(
     blocked: &[Vec<bool>],
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> RunResult {
-    run(path, text, index, blocked, stop)
+    run(path, text, index, Mode::Static(blocked), stop)
+}
+
+/// Java VizGUI's New Config / New Trace / New Init / New Fork (`A4Solution.fork`) on a temporal run whose iteration
+/// is `en` (`answers` shown so far). `sat == Some(false)` = "There are no more satisfying instances."
+pub fn next_temporal(
+    path: &Path,
+    text: &str,
+    index: usize,
+    en: alloy_translate::TemporalEnumeration,
+    answers: u32,
+    op: alloy_translate::TemporalNext,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> RunResult {
+    run(path, text, index, Mode::Temporal { en, answers, op }, stop)
+}
+
+/// The IPC name of a temporal button (`gui/src/backend.ts` `TemporalOp`); `state` = the state New Fork changes
+/// (VizGUI: the shown state + 1).
+pub fn temporal_op(op: &str, state: u32) -> Option<alloy_translate::TemporalNext> {
+    use alloy_translate::TemporalNext::*;
+    match op {
+        "config" => Some(Config),
+        "trace" => Some(Trace),
+        "init" => Some(Init),
+        "fork" => Some(Fork(state)),
+        _ => None,
+    }
 }
 
 fn run(
     path: &Path,
     text: &str,
     index: usize,
-    blocked: &[Vec<bool>],
+    mode: Mode<'_>,
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> RunResult {
     let mut out = RunDto {
@@ -154,6 +207,7 @@ fn run(
         run_id: 0,
         answer: 0,
         can_next: false,
+        temporal_next: None,
     };
     let world = match alloy_core::parse_everything_from_text(path, text) {
         Ok(w) => w,
@@ -169,18 +223,49 @@ fn run(
     }
     let opts = alloy_translate::Options { want_xml: true, gui_macros: true, ..alloy_translate::Options::default() };
     let mut xml = None;
-    let mut primary = None;
-    let result = if blocked.is_empty() {
-        alloy_translate::execute_command_with_stop(&world, index, &opts, stop)
-    } else {
-        alloy_translate::next_solution(&world, index, &opts, blocked, stop)
+    let mut cont = None;
+    // the answers shown before this one; VizGUI's seg_iteration (New Init / New Fork)
+    let (shown, seg_iteration) = match &mode {
+        Mode::First => (0, false),
+        Mode::Static(blocked) => (blocked.len() as u32, false),
+        Mode::Temporal { answers, op, .. } => {
+            (*answers, matches!(op, alloy_translate::TemporalNext::Init | alloy_translate::TemporalNext::Fork(_)))
+        }
+    };
+    let result = match mode {
+        Mode::First => alloy_translate::execute_command_with_stop(&world, index, &opts, stop).map(|sol| {
+            let c = if !sol.sat {
+                None
+            } else if let Some(en) = sol.temporal_enumeration() {
+                Some(Continuation::Temporal { en, answers: 1 })
+            } else {
+                sol.primary_model().map(|m| Continuation::Static(vec![m.clone()]))
+            };
+            (sol, c)
+        }),
+        Mode::Static(blocked) => alloy_translate::next_solution(&world, index, &opts, blocked, stop).map(|sol| {
+            let mut b = blocked.to_vec();
+            if sol.sat {
+                b.push(sol.primary_model().cloned().unwrap_or_default());
+            }
+            (sol, Some(Continuation::Static(b)))
+        }),
+        Mode::Temporal { mut en, answers, op } => {
+            alloy_translate::next_temporal_solution(&world, index, &opts, &mut en, op, stop).map(|sol| {
+                let answers = if sol.sat { answers + 1 } else { answers };
+                (sol, Some(Continuation::Temporal { en, answers }))
+            })
+        }
     };
     match result {
-        Ok(sol) => {
+        Ok((sol, c)) => {
             xml = if sol.sat { sol.to_xml() } else { None };
-            primary = sol.primary_model().cloned();
-            out.answer = if sol.sat { blocked.len() as u32 + 1 } else { 0 };
-            out.can_next = sol.sat && !sol.temporal && primary.is_some();
+            out.answer = if sol.sat { shown + 1 } else { 0 };
+            out.can_next = sol.sat && matches!(c, Some(Continuation::Static(_)));
+            if sol.sat && matches!(c, Some(Continuation::Temporal { .. })) {
+                out.temporal_next = Some(TemporalNextDto { config: sol.has_configs(), trace: !seg_iteration });
+            }
+            cont = c;
             out.sat = Some(sol.sat);
             out.temporal = sol.temporal;
             out.translate_ms = sol.translate_ms;
@@ -196,7 +281,7 @@ fn run(
         }
         Err(e) => out.error = Some((&e).into()),
     }
-    (out, xml, primary)
+    (out, xml, cont)
 }
 
 /// Runs `f` on a fresh thread with the analyzer's stack; a panic becomes an `internal` error.
@@ -280,5 +365,54 @@ mod tests {
         assert_eq!(r.error.map(|e| e.kind), Some("internal".to_string()));
         let crashed = on_analyzer_stack(|| -> u8 { panic!("boom") });
         assert!(crashed.unwrap_err().msg.contains("boom"));
+    }
+
+    fn temp_model(name: &str, src: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("alloy_gui_backend_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(&p, src).unwrap();
+        p
+    }
+
+    #[test]
+    fn temporal_answers_continue_with_javas_buttons() {
+        // one configuration (a single Node), traces of up to 2 steps: Java's counts are New Init 2, New Trace 6
+        let src = "sig Node {}\nvar sig On in Node {}\nrun { one Node } for 1 but 2 steps\n";
+        let p = temp_model("t.als", src);
+        let (r, xml, cont) = on_analyzer_stack({
+            let p = p.clone();
+            move || execute(&p, src, 0, None)
+        })
+        .unwrap();
+        assert_eq!((r.sat, r.temporal, r.answer, r.can_next), (Some(true), true, 1, false));
+        assert!(xml.is_some());
+        assert_eq!(r.temporal_next, Some(TemporalNextDto { config: true, trace: true }));
+        let Some(Continuation::Temporal { en, answers: 1 }) = cont else { panic!("a temporal continuation") };
+        // New Init: another initial state; VizGUI then disables New Trace
+        let (r2, _, cont2) = next_temporal(&p, src, 0, en, 1, temporal_op("init", 0).unwrap(), None);
+        assert_eq!((r2.sat, r2.answer), (Some(true), 2));
+        assert_eq!(r2.temporal_next, Some(TemporalNextDto { config: true, trace: false }));
+        let Some(Continuation::Temporal { en, answers: 2 }) = cont2 else { panic!("a temporal continuation") };
+        // no third initial state: "no more instances", the iteration kept for the other buttons
+        let (r3, xml3, cont3) = next_temporal(&p, src, 0, en, 2, temporal_op("init", 0).unwrap(), None);
+        assert_eq!((r3.sat, r3.answer, r3.error.clone()), (Some(false), 0, None));
+        assert!(xml3.is_none() && r3.temporal_next.is_none());
+        assert!(matches!(cont3, Some(Continuation::Temporal { answers: 2, .. })));
+        // New Trace from a fresh first answer: 6 traces in all
+        let Some(Continuation::Temporal { mut en, .. }) = execute(&p, src, 0, None).2 else { panic!() };
+        let mut n = 1;
+        loop {
+            let (r, _, c) = next_temporal(&p, src, 0, en, n, temporal_op("trace", 0).unwrap(), None);
+            if r.sat != Some(true) {
+                break;
+            }
+            n = r.answer;
+            let Some(Continuation::Temporal { en: e, .. }) = c else { panic!() };
+            en = e;
+        }
+        assert_eq!(n, 6);
+        assert_eq!(temporal_op("fork", 3), Some(alloy_translate::TemporalNext::Fork(3)));
+        assert_eq!(temporal_op("again", 0), None);
     }
 }

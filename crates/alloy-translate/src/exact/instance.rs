@@ -34,6 +34,8 @@ pub struct ExactOutcome {
     pub xml_data: Option<XmlData>,
     /// Static SAT answers: the primary-variable assignment (`Solved::model`), which `solve_next` blocks.
     pub primary_model: Option<Vec<bool>>,
+    /// Temporal SAT first answers: the iteration that `solve_next_temporal` continues (Pardinus `SolutionIterator`).
+    pub temporal_iter: Option<pardinus::temporal::TemporalIter>,
 }
 
 /// Java `UniqueNameGenerator`.
@@ -76,51 +78,68 @@ pub fn solve_first(
     p.options.stop = stop.clone();
     if p.options.temporal {
         let ts = pardinus::temporal::solve(&mut p, stop, false).map_err(fatal)?;
-        let mut out = ExactOutcome {
-            sat: ts.sat,
-            temporal: true,
-            min_trace: p.options.min_trace,
-            max_trace: p.options.max_trace,
-            seen_step: ts.steps as i32,
-            translate_ms: prep_ms + ts.translate_ms,
-            solve_ms: ts.solve_ms,
-            instance: None,
-            loop_state: if ts.sat { ts.loop_state as i32 } else { -1 },
-            primary_vars: ts.primary_vars,
-            vars: ts.vars,
-            clauses: ts.clauses,
-            bitwidth: cx.bitwidth,
-            maxseq: cx.maxseq,
-            xml_data: None,
-            primary_model: None,
-        };
-        if !ts.sat || (!opt.want_instance && !opt.want_xml) {
-            return Ok(out);
-        }
-        let skolems: Vec<(N, N)> = ts.skolems.iter().filter(|(s, _)| cx.typed_vars.contains(&s.var)).map(|(s, _)| (s.var, s.relation)).collect();
-        let mut insts = ts.states.clone();
-        for m in &mut insts {
-            for (s, v) in &ts.skolems {
-                m.insert(s.relation, v.clone());
-            }
-        }
-        let n = p.bounds.universe_size();
-        let mut ev = Eval { ast: &mut p.ast, insts: &insts, n, ints: &p.bounds.ints, bitwidth: p.options.bitwidth };
-        let (rendered, xml_data) = cx.render(&mut ev, &skolems, &p.bounds, opt.want_xml.then(|| XmlMeta {
-            min_trace: out.min_trace,
-            max_trace: out.max_trace,
-            loop_state: out.loop_state,
-            world,
-            cmd_idx: idx,
-        }))?;
-        if opt.want_instance {
-            out.instance = Some(rendered);
-        }
-        out.xml_data = xml_data;
+        let iter = pardinus::temporal::TemporalIter::after_first(&p, &ts);
+        let mut out = render_temporal(world, idx, opt, &mut cx, &mut p, ts, prep_ms)?;
+        out.temporal_iter = iter;
         return Ok(out);
     }
     let solved = pardinus::translator::solve_portfolio(&mut p).map_err(fatal)?;
     render_static(world, idx, opt, &mut cx, &mut p, solved, prep_ms)
+}
+
+/// The temporal part of `solve_first` / `solve_next_temporal` after solving: the outcome, the lasso and its XML.
+fn render_temporal(
+    world: &alloy_core::World,
+    idx: usize,
+    opt: &crate::Options,
+    cx: &mut Cx<'_>,
+    p: &mut Problem,
+    ts: pardinus::temporal::TemporalSolution,
+    prep_ms: f64,
+) -> Result<ExactOutcome, AlloyError> {
+    let mut out = ExactOutcome {
+        sat: ts.sat,
+        temporal: true,
+        min_trace: p.options.min_trace,
+        max_trace: p.options.max_trace,
+        seen_step: ts.steps as i32,
+        translate_ms: prep_ms + ts.translate_ms,
+        solve_ms: ts.solve_ms,
+        instance: None,
+        loop_state: if ts.sat { ts.loop_state as i32 } else { -1 },
+        primary_vars: ts.primary_vars,
+        vars: ts.vars,
+        clauses: ts.clauses,
+        bitwidth: cx.bitwidth,
+        maxseq: cx.maxseq,
+        xml_data: None,
+        primary_model: None,
+        temporal_iter: None,
+    };
+    if !ts.sat || (!opt.want_instance && !opt.want_xml) {
+        return Ok(out);
+    }
+    let skolems: Vec<(N, N)> = ts.skolems.iter().filter(|(s, _)| cx.typed_vars.contains(&s.var)).map(|(s, _)| (s.var, s.relation)).collect();
+    let mut insts = ts.states.clone();
+    for m in &mut insts {
+        for (s, v) in &ts.skolems {
+            m.insert(s.relation, v.clone());
+        }
+    }
+    let n = p.bounds.universe_size();
+    let mut ev = Eval { ast: &mut p.ast, insts: &insts, n, ints: &p.bounds.ints, bitwidth: p.options.bitwidth };
+    let (rendered, xml_data) = cx.render(&mut ev, &skolems, &p.bounds, opt.want_xml.then(|| XmlMeta {
+        min_trace: out.min_trace,
+        max_trace: out.max_trace,
+        loop_state: out.loop_state,
+        world,
+        cmd_idx: idx,
+    }))?;
+    if opt.want_instance {
+        out.instance = Some(rendered);
+    }
+    out.xml_data = xml_data;
+    Ok(out)
 }
 
 /// Java `A4Solution.next()` for a static problem: `blocked` = the primary assignments of the answers shown so far
@@ -140,11 +159,34 @@ pub fn solve_next(
     p.options.stop = stop;
     if p.options.temporal {
         return Err(AlloyError::unsupported(
-            "next instance of a temporal command (Java's New Config / New Fork / New Init / New Trace) is not ported yet",
+            "next instance of a temporal command: use New Config / New Trace / New Init / New Fork (solve_next_temporal)",
         ));
     }
     let solved = pardinus::translator::solve_excluding(&mut p, blocked).map_err(fatal)?;
     render_static(world, idx, opt, &mut cx, &mut p, solved, prep_ms)
+}
+
+/// Java `A4Solution.fork(code)` for a temporal problem (VizGUI's New Config / New Trace / New Init / New Fork):
+/// the next answer of the iteration `iter` (from the first answer's [`ExactOutcome::temporal_iter`]), updated in
+/// place; `sat == false` when none is left.
+pub fn solve_next_temporal(
+    world: &alloy_core::World,
+    model: &Model,
+    idx: usize,
+    opt: &crate::Options,
+    iter: &mut pardinus::temporal::TemporalIter,
+    op: pardinus::temporal::TemporalOp,
+    stop: Option<Arc<AtomicBool>>,
+) -> Result<ExactOutcome, AlloyError> {
+    let t0 = Instant::now();
+    let (mut cx, mut p) = prepare(world, model, idx, opt)?;
+    let prep_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    if !p.options.temporal {
+        return Err(AlloyError::new(ErrorKind::Other, None, "not a temporal command"));
+    }
+    p.options.stop = stop;
+    let ts = pardinus::temporal::next_solution(&mut p, iter, op).map_err(fatal)?;
+    render_temporal(world, idx, opt, &mut cx, &mut p, ts, prep_ms)
 }
 
 /// The static part of `solve_first` / `solve_next` after solving: the outcome, the instance and its XML.
@@ -174,6 +216,7 @@ fn render_static(
         maxseq: cx.maxseq,
         xml_data: None,
         primary_model: solved.sat.then(|| solved.model.clone()),
+        temporal_iter: None,
     };
     if !solved.sat || (!opt.want_instance && !opt.want_xml) {
         return Ok(out);

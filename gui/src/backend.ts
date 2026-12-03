@@ -38,6 +38,8 @@ export interface RunDto {
   answer: number;
   /** Next can ask for another instance (static SAT answers) */
   can_next: boolean;
+  /** temporal SAT answers: which of Java VizGUI's New Config / New Trace are enabled (New Init / New Fork always) */
+  temporal_next: { config: boolean; trace: boolean } | null;
   command: CommandDto | null;
   sat: boolean | null;
   temporal: boolean;
@@ -46,6 +48,9 @@ export interface RunDto {
   instance: InstanceDto | null;
   error: ErrorDto | null;
 }
+
+/** Java VizGUI's buttons for a temporal instance (A4Solution.fork): New Config, New Trace, New Init, New Fork. */
+export type TemporalOp = "config" | "trace" | "init" | "fork";
 
 /** Font measurements of the webview (src/metrics.ts) that the Rust layout uses. */
 export interface MetricsDto {
@@ -87,6 +92,8 @@ export interface Backend {
   stopExecution(): Promise<void>;
   /** Java's Next on the latest answer `runId`: another instance, or sat === false when there are no more */
   nextInstance(runId: number): Promise<RunDto>;
+  /** VizGUI's temporal buttons on the latest answer `runId`; forkState: the state New Fork changes (shown + 1) */
+  nextTemporal(runId: number, op: TemporalOp, forkState: number): Promise<RunDto>;
   pickOpen(): Promise<string | null>;
   pickSave(defaultPath?: string): Promise<string | null>;
   confirm(message: string): Promise<boolean>;
@@ -114,6 +121,7 @@ export const tauriBackend: Backend = {
   execute: (path, text, index) => invoke<RunDto>("execute", { path, text, index }),
   stopExecution: () => invoke<void>("stop_execution"),
   nextInstance: (runId) => invoke<RunDto>("next_instance", { runId }),
+  nextTemporal: (runId, op, forkState) => invoke<RunDto>("next_temporal", { runId, op, forkState }),
   pickOpen: async () => {
     const p = await open({ multiple: false, directory: false, filters: alloyFilter });
     return typeof p === "string" ? p : null;

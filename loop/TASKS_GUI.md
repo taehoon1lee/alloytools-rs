@@ -211,7 +211,18 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
       Checks: unit tests (Next with symmetry 0 enumerates exactly `count_solutions` on 3 models; with symmetry 4 classes
       for `sig A {} run {} for 3`; temporal = Unsupported), ignored corpus test `next_matches_count_on_the_corpus`,
       UI tests (26/26), E2E main suite (Next on farmer).
-  - [ ] G5.10b temporal Next (Java 6: New Config / New Fork / New Init / New Trace through Pardinus).
+  - [x] G5.10b temporal Next (environment builder 2026-12-03): port of Pardinus `SolutionIterator.nextC/nextP/nextS`
+        + `instanceToSat` (`pardinus::temporal::{TemporalIter, next_solution}`: iteration steps re-encoded at every
+        trace length, unrolled lassos with equivalent loops, stage/restart rules), `solve_with_clauses`;
+        `alloy_translate::next_temporal_solution(.., &mut TemporalEnumeration, TemporalNext::{Config, Trace, Init,
+        Fork(k)})`, `Solution::{temporal_enumeration, has_configs}`. Solver portfolio: an answer of a member without
+        Java's symmetry-breaking predicate is moved to its symmetric twin the predicate keeps (`java_sbp_twin`), so
+        Next / New Config never count one answer more than Java. App: New Config / New Trace / New Init / New Fork with
+        VizGUI's rules (Config iff `hasConfigs`, no New Trace after Init/Fork, Fork = shown state + 1, buttons kept
+        after "no more"). Judge `python harness/check_next.py` (harness/SCHEMA_NEXT.md, `alloy-rs next-count` vs
+        `NextOracle`): 241/241 cases, 281/281 comparable op counts (P/I/F not comparable when the first answer is
+        not Java's: 96). Unit tests (counts = Java's on 2 models, fork prefix, twin), UI tests 27/27, E2E temporal
+        suite 3/3.
   - [ ] G5.10c keep the solver per chain (Java keeps Kodkod's iterator; today each Next translates again).
 
 ## G5.4 — LSP port (judge: `python harness/check_lsp.py`, protocol: harness/SCHEMA_LSP.md, prompt: loop/PROMPT_LSP.md)

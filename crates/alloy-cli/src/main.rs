@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
+mod next_cmd;
 mod viz_cmd;
 
 const SOLVER_STACK: usize = 1024 * 1024 * 1024; // deep recursion in translators
@@ -203,6 +204,9 @@ fn main() {
     use std::io::Write;
     if std::env::args().nth(1).as_deref() == Some("viz") {
         return viz_cmd::main();
+    }
+    if std::env::args().nth(1).as_deref() == Some("next-count") {
+        return next_cmd::main();
     }
     if std::env::args().nth(1).as_deref() == Some("lsp") {
         // language server on stdin/stdout (harness/SCHEMA_LSP.md); big stack like `exec`

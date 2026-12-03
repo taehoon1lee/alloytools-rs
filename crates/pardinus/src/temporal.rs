@@ -1217,3 +1217,395 @@ pub fn count_solutions(p: &mut Problem, limit: u32) -> Result<(u32, bool), Strin
     p.ast = ast;
     result
 }
+
+// ---------------------------------------------------------------------------------------------- iteration
+
+/// One answer of a temporal iteration (Pardinus `TemporalInstance`): every original relation's value in each state
+/// of the lasso (static universe), and the state the last one loops back to.
+#[derive(Debug, Clone)]
+pub struct Lasso {
+    pub states: Vec<HashMap<N, TupleSet>>,
+    pub loop_state: u32,
+}
+
+impl Lasso {
+    /// Java `TemporalInstance.unrollStep(size, past_depth)`: the states of the trace cut or unrolled to `size`, and
+    /// every loop position that gives the same infinite trace at that length.
+    fn unroll(&self, size: u32) -> (Vec<&HashMap<N, TupleSet>>, Vec<i64>) {
+        let prefix = self.states.len() as i64;
+        let lp = self.loop_state as i64;
+        let extra = size as i64 - prefix;
+        let mut states: Vec<&HashMap<N, TupleSet>> = self.states.iter().take((size as i64).min(prefix).max(0) as usize).collect();
+        let loop_size = (prefix - lp).max(1);
+        for i in 0..extra.max(0) {
+            states.push(&self.states[((i % loop_size) + lp) as usize]);
+        }
+        let mut loops = Vec::new();
+        let mut l = lp + extra;
+        while l >= lp {
+            loops.push(l);
+            l -= loop_size;
+        }
+        if extra < 0 {
+            loops.push(0);
+        }
+        (states, loops)
+    }
+}
+
+/// Java `TemporalPardinusSolver.IterationStep`: an earlier answer and how the next ones must relate to it.
+#[derive(Debug, Clone)]
+struct IterStep {
+    prev: Lasso,
+    start: i32,
+    /// -1 = to the end of the trace, loop included (`infinite`)
+    end: i32,
+    fix: Vec<N>,
+    change: Vec<N>,
+}
+
+impl IterStep {
+    fn infinite(&self) -> bool {
+        self.end == -1
+    }
+}
+
+/// What the next answer of a temporal iteration must change (Java `A4Solution.fork` codes, VizGUI's buttons).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TemporalOp {
+    /// `nextP` (fork -2, "New Trace"; also `next()`): another trace of the same configuration
+    Path,
+    /// `nextC` (fork -1, "New Config"): other values of the static relations
+    Config,
+    /// `nextS(state, 1, variable relations)` (fork `state`: "New Init" = 0, "New Fork" = shown state + 1): same
+    /// configuration and states before `state`, another state `state`
+    Segment(u32),
+}
+
+/// Java `TemporalPardinusSolver.SolutionIterator` between two answers. The SAT solver is rebuilt for every call
+/// from the same clauses (the problem, then `instanceToSat` of every step), so the answers that remain are the same.
+#[derive(Debug, Clone)]
+pub struct TemporalIter {
+    prev: Option<Lasso>,
+    steps: Vec<IterStep>,
+    current_trace: u32,
+    /// 0 = configuration, 1 = path, 2 = segment iteration (`iteration_stage`)
+    stage: u8,
+    last_segment: i32,
+    /// Java `translation == null`: no answer was left up to the maximal trace length
+    exhausted: bool,
+    /// the original relations and their names (the problem is rebuilt between calls; checked)
+    names: Vec<(N, String)>,
+}
+
+impl TemporalIter {
+    /// The iterator after its first answer (Java: `solveAll(..)`, whose `Peeker` takes the first `next()`).
+    pub fn after_first(p: &Problem, first: &TemporalSolution) -> Option<TemporalIter> {
+        if !first.sat {
+            return None;
+        }
+        Some(TemporalIter {
+            prev: Some(Lasso { states: first.states.clone(), loop_state: first.loop_state }),
+            steps: Vec::new(),
+            current_trace: first.steps,
+            stage: 0,
+            last_segment: 0,
+            exhausted: false,
+            names: p.bounds.relations().into_iter().map(|r| (r, p.ast.rel_info(r).name.clone())).collect(),
+        })
+    }
+
+    /// Java `hasNextC()`.
+    fn has_next_c(&self) -> bool {
+        !(self.stage == 0 && self.exhausted)
+    }
+
+    /// Java `hasNextP()` (= `hasNext()`).
+    fn has_next_p(&self) -> bool {
+        !(self.stage == 1 && self.exhausted) && self.has_next_c()
+    }
+
+    /// Whether `nextP` is allowed now (Java throws after a segment iteration; VizGUI disables "New Trace").
+    pub fn path_allowed(&self) -> bool {
+        self.stage != 2
+    }
+}
+
+fn no_answer(steps: u32) -> TemporalSolution {
+    TemporalSolution {
+        sat: false,
+        steps,
+        loop_state: 0,
+        states: Vec::new(),
+        skolems: Vec::new(),
+        primary_vars: 0,
+        vars: 0,
+        clauses: 0,
+        translate_ms: 0.0,
+        solve_ms: 0.0,
+        cnf_log: Vec::new(),
+    }
+}
+
+/// The next answer of a temporal iteration (Java `SolutionIterator.nextP` / `nextC` / `nextS`), `sat == false` when
+/// none is left. `p` is the problem the iteration started from (rebuilt by the caller); `p.options.stop` is honored.
+pub fn next_solution(p: &mut Problem, it: &mut TemporalIter, op: TemporalOp) -> Result<TemporalSolution, String> {
+    let rels = p.bounds.relations();
+    let names: Vec<(N, String)> = rels.iter().map(|&r| (r, p.ast.rel_info(r).name.clone())).collect();
+    if names != it.names {
+        return Err("temporal iteration: the problem changed since the first answer".into());
+    }
+    let statics: Vec<N> = rels.iter().copied().filter(|&r| !p.ast.rel_info(r).var).collect();
+    let vars: Vec<N> = rels.iter().copied().filter(|&r| p.ast.rel_info(r).var).collect();
+    match op {
+        TemporalOp::Path => {
+            if !it.path_allowed() {
+                return Err("Cannot iterate boundless after segment iteration, breaks completeness.".into());
+            }
+            if !it.has_next_p() {
+                return Ok(no_answer(it.current_trace)); // Java: NoSuchElementException
+            }
+            let fix = if it.stage == 0 { statics } else { Vec::new() }; // only fix the configuration once
+            if it.prev.is_some() {
+                it.stage = 1;
+            }
+            iterate(p, it, 0, -1, fix, vars)
+        }
+        TemporalOp::Config => {
+            if it.stage == 0 && !it.has_next_c() {
+                return Ok(no_answer(it.current_trace)); // Java: NoSuchElementException
+            }
+            // coming back from another mode: restart at the minimal length, keeping only the configuration steps
+            if it.stage != 0 {
+                it.steps.retain(|s| s.start < 0);
+                it.current_trace = p.options.min_trace.max(1) as u32;
+                it.exhausted = false;
+            }
+            it.stage = 0;
+            iterate(p, it, -1, 0, Vec::new(), statics)
+        }
+        TemporalOp::Segment(state) => {
+            let state = state as i32;
+            if it.exhausted && !(it.stage == 2 && state < it.last_segment) {
+                return Ok(no_answer(it.current_trace)); // Java: Solution.triviallyUnsatisfiable
+            }
+            let fix = if it.stage == 0 { statics } else { Vec::new() };
+            // a shorter prefix than the last segment: restart from that length, forgetting the later steps
+            if it.stage == 2 && state < it.last_segment {
+                it.steps.retain(|s| s.start <= state);
+                it.current_trace = state.max(1) as u32;
+                it.exhausted = false;
+            }
+            if it.prev.is_some() {
+                it.stage = 2;
+            }
+            it.last_segment = state;
+            iterate(p, it, state, 1, fix, vars)
+        }
+    }
+}
+
+/// Java `nextNonTrivialSolutionSAT(state, steps, fix, change)`: records the last answer as a step, then solves the
+/// trace lengths from the current one up with every step's clauses.
+fn iterate(p: &mut Problem, it: &mut TemporalIter, state: i32, steps: i32, fix: Vec<N>, change: Vec<N>) -> Result<TemporalSolution, String> {
+    if it.prev.is_some() && change.is_empty() {
+        it.exhausted = true;
+        return Ok(no_answer(it.current_trace));
+    }
+    if let Some(prev) = it.prev.clone() {
+        let end = if steps == -1 { -1 } else { state + steps - 1 };
+        it.steps.push(IterStep { prev, start: state, end, fix, change });
+    }
+    let opt = p.options.clone();
+    let max = opt.max_trace.max(1) as u32;
+    let mut ast = std::mem::take(&mut p.ast);
+    let tr = TRels::new(&mut ast);
+    let orig: Vec<(N, bool)> = p.bounds.relations().into_iter().map(|r| (r, ast.rel_info(r).var)).collect();
+    let mut exp: HashMap<N, N> = HashMap::new();
+    for &(r, var) in &orig {
+        if var {
+            let ri = ast.rel_info(r).clone();
+            let e = rel(&mut ast, &ri.name, ri.arity + 1);
+            exp.insert(r, e);
+        }
+    }
+    let result = (|| -> Result<TemporalSolution, String> {
+        let mut translate_ms = 0.0;
+        let mut solve_ms = 0.0;
+        while it.current_trace <= max {
+            if opt.stop.as_ref().map_or(false, |s| s.load(std::sync::atomic::Ordering::Relaxed)) {
+                return Err("solver interrupted".into());
+            }
+            let ct = it.current_trace;
+            let t0 = Instant::now();
+            let mut b = p.bounds.clone();
+            let resolved = crate::translator::resolve(&mut ast, &mut b, opt.bitwidth)?;
+            let tru = ast.tru();
+            let symb = ast.binf(tru, FOp::And, resolved);
+            let f = ast.binf(p.goal, FOp::And, symb);
+            let depth = count_height(&ast, f);
+            let ext = ltl2fol(&mut ast, tr, &exp, f, depth > 1)?;
+            let unrolls = depth.max(1) as u32;
+            let eb = {
+                let a = &ast;
+                expand(&b, ct, unrolls, &tr, &exp, &|r| a.rel_info(r).arity)
+            };
+            let arities: HashMap<N, u32> = orig.iter().map(|&(r, _)| (r, ast.rel_info(r).arity)).collect();
+            let mut ep = Problem { ast: std::mem::take(&mut ast), bounds: eb, options: opt.clone(), goal: ext };
+            let n = ep.bounds.atoms.len() as u32;
+            let nt = ct * unrolls;
+            let enc = Encoding { orig: &orig, exp: &exp, arities: &arities, loop_rel: tr.loop_, ct, n, nt };
+            let steps_now = &it.steps;
+            let clauses = |pv: &crate::translator::PrimaryVars| -> Vec<Vec<i32>> {
+                let mut all = Vec::new();
+                for s in steps_now {
+                    all.extend(instance_to_sat(s, pv, &enc));
+                }
+                all
+            };
+            translate_ms += t0.elapsed().as_secs_f64() * 1000.0;
+            let res = crate::translator::solve_with_clauses(&mut ep, &clauses);
+            ast = std::mem::take(&mut ep.ast);
+            let solved = res?;
+            translate_ms += solved.translate_ms;
+            solve_ms += solved.solve_ms;
+            if solved.sat {
+                let trivial = solved.translation.trivial.is_some();
+                let value = |v: i32| !trivial && v > 0 && *solved.model.get(v as usize).unwrap_or(&false);
+                let sol = decode_temporal_solution(
+                    &p.bounds,
+                    &ast,
+                    &tr,
+                    &exp,
+                    ct,
+                    unrolls,
+                    &ep.bounds,
+                    &solved.translation,
+                    &value,
+                    solved.vars,
+                    solved.clauses,
+                    translate_ms,
+                    solve_ms,
+                    Vec::new(),
+                )?;
+                it.prev = Some(Lasso { states: sol.states.clone(), loop_state: sol.loop_state });
+                return Ok(sol);
+            }
+            it.current_trace += 1;
+        }
+        it.exhausted = true;
+        Ok(no_answer(max))
+    })();
+    p.ast = ast;
+    result
+}
+
+/// Where the relations of one expanded translation are: what `instanceToSat` needs besides the primaries.
+struct Encoding<'a> {
+    /// the original relations (static universe) and whether each is variable
+    orig: &'a [(N, bool)],
+    /// variable relation -> its expansion (one more column: the state)
+    exp: &'a HashMap<N, N>,
+    arities: &'a HashMap<N, u32>,
+    loop_rel: N,
+    /// current trace length, universe size, number of state atoms (they come first)
+    ct: u32,
+    n: u32,
+    nt: u32,
+}
+
+impl Encoding<'_> {
+    /// The atoms of tuple `idx` of arity `ar` over the expanded universe.
+    fn decode(&self, idx: u32, ar: u32) -> Vec<u32> {
+        let mut d = vec![0u32; ar as usize];
+        let mut y = idx;
+        for k in (0..ar as usize).rev() {
+            d[k] = y % self.n;
+            y /= self.n;
+        }
+        d
+    }
+
+    /// The same tuple over the static universe (`None` if it has a state atom).
+    fn encode0(&self, d: &[u32]) -> Option<u32> {
+        let n0 = self.n - self.nt;
+        let mut acc = 0u32;
+        for &a in d {
+            if a < self.nt {
+                return None;
+            }
+            acc = acc * n0 + (a - self.nt);
+        }
+        Some(acc)
+    }
+}
+
+/// Java `SolutionIterator.instanceToSat(IterationStep)` at the current trace length: unit clauses fixing what the
+/// step keeps (the prefix before `start`, the `fix` relations), and one clause asking that something it changes
+/// differs (the `change` relations from `start` to `end`; with `end == -1` also the loop, among every loop position
+/// equivalent to the earlier answer's).
+fn instance_to_sat(step: &IterStep, pv: &crate::translator::PrimaryVars, enc: &Encoding) -> Vec<Vec<i32>> {
+    let ct = enc.ct as i32;
+    // the current prefix length cannot hold the step: UNSAT at this length
+    if (!step.infinite() && step.end + 1 > ct) || step.start > ct {
+        return vec![Vec::new()];
+    }
+    let segment_end = if step.infinite() { ct } else { step.end };
+    let (states, loops) = step.prev.unroll(enc.ct);
+    let mut res: Vec<Vec<i32>> = Vec::new();
+    let mut not_model: Vec<i32> = Vec::new();
+    let has = |state: usize, r: N, t: Option<u32>| -> bool {
+        t.map_or(false, |t| states.get(state).and_then(|m| m.get(&r)).map_or(false, |ts| ts.contains(t)))
+    };
+    for &(o, is_var) in enc.orig {
+        let r = if is_var { enc.exp[&o] } else { o };
+        let mut pos = None;
+        if step.change.contains(&o) {
+            pos = Some(false);
+        }
+        if step.fix.contains(&o) {
+            debug_assert!(pos.is_none(), "cannot fix and change a relation");
+            pos = Some(true);
+        }
+        let ar = enc.arities[&o];
+        for (x, lit) in pv.literals(r) {
+            if is_var {
+                // the expansion's last column is the state (only the first unroll's state atoms)
+                let d = enc.decode(x, ar + 1);
+                let s = d[ar as usize] as i32;
+                let l = if has(s as usize, o, enc.encode0(&d[..ar as usize])) { lit } else { -lit };
+                if pos.is_some() && step.start <= s && s <= segment_end {
+                    if pos == Some(false) {
+                        not_model.push(-l);
+                    } else {
+                        res.push(vec![l]);
+                    }
+                } else if s < step.start {
+                    res.push(vec![l]); // before the changed segment: fixed
+                }
+            } else {
+                let l = if has(0, o, enc.encode0(&enc.decode(x, ar))) { lit } else { -lit };
+                if step.start > 0 || pos == Some(true) {
+                    res.push(vec![l]);
+                }
+                if pos == Some(false) {
+                    not_model.push(-l);
+                }
+            }
+        }
+    }
+    if step.infinite() {
+        // loop variables: the one of position i stands for Time{i} of the last unroll; positions equivalent to the
+        // earlier answer's loop are the "bad" ones, any other loop position counts as a change
+        for (x, lit) in pv.literals(enc.loop_rel) {
+            let position = (x % enc.ct) as i64;
+            if !loops.contains(&position) {
+                not_model.push(lit);
+            }
+        }
+    }
+    if !not_model.is_empty() || step.infinite() {
+        res.push(not_model);
+    }
+    res
+}

@@ -7,7 +7,7 @@ const DRIVER = process.env.TAURI_DRIVER_URL ?? "http://127.0.0.1:4444";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 const [app, model, suite = "main"] = process.argv.slice(2);
 if (!app || !model) {
-  console.error("usage: node tests-e2e/run.mjs <alloy-gui.exe> <model.als> [main|stop]");
+  console.error("usage: node tests-e2e/run.mjs <alloy-gui.exe> <model.als> [main|stop|temporal]");
   process.exit(2);
 }
 
@@ -122,6 +122,44 @@ async function stopSuite() {
   });
 }
 
+const verdict = async () => {
+  const els = await findAll(".verdict");
+  return els.length ? await text(els[0]) : "";
+};
+const temporalButton = async (name) => {
+  for (const b of await findAll(".temporal-next")) if ((await text(b)) === name) return b;
+  throw new Error(`no ${name} button`);
+};
+const disabled = async (el) => wd("GET", s(`/element/${el}/enabled`)).then((on) => !on);
+
+/** suite "temporal": Java VizGUI's New Config / New Trace / New Init / New Fork (tests-e2e/fixtures/temporal-next.als). */
+async function temporalSuite() {
+  await scenario("a temporal answer offers New Config / New Trace / New Init / New Fork", async () => {
+    await waitFor("the command", async () => (await findAll("#commands li button")).length === 1);
+    await click((await findAll("#commands li button"))[0]);
+    await waitFor("the instance", async () => (await verdict()).startsWith("run$1: Instance found."), 60000);
+    const names = await Promise.all((await findAll(".temporal-next")).map(text));
+    if (names.join(",") !== "New Config,New Trace,New Init,New Fork") throw new Error(`buttons ${names}`);
+    for (const b of await findAll(".temporal-next")) if (await disabled(b)) throw new Error(`${await text(b)} disabled`);
+  });
+  await scenario("New Init: another initial state (the real Pardinus iteration), then New Trace is off", async () => {
+    await click(await temporalButton("New Init"));
+    await waitFor("the second answer", async () => (await verdict()).includes("instance 2"), 60000);
+    if (!(await disabled(await temporalButton("New Trace")))) throw new Error("New Trace still enabled after New Init");
+    await waitFor("its graph", async () => (await js("return document.querySelectorAll('.graph-canvas svg text').length")) > 0);
+  });
+  await scenario("no third initial state, a single configuration: there are no more instances (Java's counts)", async () => {
+    for (const name of ["New Init", "New Config"]) {
+      await js("document.querySelectorAll('.next-note').forEach((n) => n.remove())");
+      await click(await temporalButton(name));
+      await waitFor(`no more after ${name}`, async () => (await findAll(".next-note")).length > 0, 60000);
+      const note = await text((await findAll(".next-note"))[0]);
+      if (!note.startsWith("There are no more satisfying instances.")) throw new Error(`note ${note}`);
+      if (!(await verdict()).includes("instance 2")) throw new Error(`the last answer was replaced: ${await verdict()}`);
+    }
+  });
+}
+
 async function main() {
   const caps = { capabilities: { alwaysMatch: { "tauri:options": { application: app, args: [model] } } } };
   sid = (await wd("POST", "/session", caps)).sessionId;
@@ -129,6 +167,10 @@ async function main() {
   try {
     if (suite === "stop") {
       await stopSuite();
+      return;
+    }
+    if (suite === "temporal") {
+      await temporalSuite();
       return;
     }
     await scenario("the model given at start (ALLOY_GUI_OPEN) is opened and analyzed", async () => {

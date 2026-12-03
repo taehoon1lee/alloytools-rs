@@ -154,14 +154,38 @@ test("Next shows other instances until there are no more", async ({ page }) => {
   await expect(page.locator(".verdict")).toHaveText(/— instance 3 \(/); // the last instance stays on screen
 });
 
-test("checks without counterexample and traces have no Next", async ({ page }) => {
+test("checks without counterexample have no Next; traces have Java's temporal buttons instead", async ({ page }) => {
   await openBook(page);
   await executeButton(page, "noDup").click();
   await expect(page.locator(".verdict")).toHaveText(/^noDup: No counterexample found/);
   await expect(page.locator(".next-button")).toHaveCount(0);
   await executeButton(page, "trace").click();
   await expect(page.locator(".states button")).toHaveCount(3);
-  await expect(page.locator(".next-button")).toHaveCount(0);
+  await expect(page.locator(".next-button:not(.temporal-next)")).toHaveCount(0);
+  await expect(page.locator(".temporal-next")).toHaveText(["New Config", "New Trace", "New Init", "New Fork"]);
+});
+
+test("New Fork changes the state after the shown one; New Trace is off after a fork, like Java's VizGUI", async ({ page }) => {
+  await openBook(page);
+  await executeButton(page, "trace").click();
+  await expect(page.locator(".temporal-next")).toHaveCount(4);
+  await expect(page.locator(".temporal-next:disabled")).toHaveCount(0);
+  await page.locator(".states button").nth(1).click(); // state 1 shown: New Fork changes state 2
+  await page.locator(".temporal-next", { hasText: "New Fork" }).click();
+  await expect(page.locator(".verdict")).toHaveText(/— instance 2 \(/);
+  const fork = await calls(page, "nextTemporal");
+  expect(fork.map((c: { args: unknown[] }) => c.args.slice(1))).toEqual([["fork", 2]]);
+  await expect(page.locator(".temporal-next", { hasText: "New Trace" })).toBeDisabled();
+  await expect(page.locator(".temporal-next", { hasText: "New Config" })).toBeEnabled();
+  await page.locator(".temporal-next", { hasText: "New Config" }).click();
+  await expect(page.locator(".verdict")).toHaveText(/— instance 3 \(/);
+  await expect(page.locator(".temporal-next", { hasText: "New Trace" })).toBeEnabled();
+  // no more: the note, the last answer stays, the buttons stay usable (VizGUI keeps its display)
+  await page.locator(".temporal-next", { hasText: "New Init" }).click();
+  await expect(page.locator(".next-note")).toContainText("There are no more satisfying instances.");
+  await expect(page.locator(".verdict")).toHaveText(/— instance 3 \(/);
+  await expect(page.locator(".temporal-next", { hasText: "New Config" })).toBeEnabled();
+  expect((await calls(page, "nextTemporal")).map((c: { args: unknown[] }) => c.args[1])).toEqual(["fork", "config", "init"]);
 });
 
 test("Stop ends a long execution; the button shows only while a command runs", async ({ page }) => {

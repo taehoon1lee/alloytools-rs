@@ -30,9 +30,8 @@ instance XML as SimpleGUI writes it (`--gui-macros`, judged by harness/check_xml
 `alloy_viz::pipeline` (judged by harness/check_viz.py, all four levels) on it with a text metric measured in the
 webview (src/metrics.ts, the font the SVG uses), and src/drawSvg.ts maps the `draw` paint ops 1:1 to SVG. Theme
 (default / Magic Layout / a `.thm` file), projection per type and the trace state are chosen in the view; the
-settings persist across runs like in Java's VizGUI. Not yet: the theme editor, node dragging, zoom beyond Fit. Not yet: the graph visualizer (needs `crates/alloy-viz`,
-TASKS_GUI G1–G3), Next instance (`Solution::next` is not ported), Stop/timeout of a running command, several
-tabs, themes.
+settings persist across runs like in Java's VizGUI. Not yet: the theme editor, node dragging, zoom beyond Fit,
+several tabs.
 
 ## Build and run
 ```powershell
@@ -101,7 +100,8 @@ MSI (WiX 3.14) is not enabled: `light.exe` fails creating the cabinet (`LGHT0001
 `CreateCabFinish`) on this Windows build, whatever TEMP/-cc is used; candle works.
 
 ## Next
-MSI (see above), Next for temporal commands (New Config/Fork/...), a theme
-editor. Done: the Stop button (header, visible while a command runs) stops the real solver
+MSI (see above), a theme editor. Done: the Stop button (header, visible while a command runs) stops the real solver
 (`alloy_translate::execute_command_with_stop`); Next (result tabs, static commands) shows further instances like Java's
-`A4Solution.next()` (`alloy_translate::next_solution`).
+`A4Solution.next()` (`alloy_translate::next_solution`); a temporal answer has VizGUI's New Config / New Trace /
+New Init / New Fork (`alloy_translate::next_temporal_solution`, Java's enable rules; judged by
+`python harness/check_next.py`, E2E suite "temporal").

@@ -11,7 +11,7 @@ Done: M1-M8 (incl. temporal and `--count` 432/432), unified pure-MIT `pardinus` 
 Open / known gaps:
 - [x] `--count` regressions fixed in `cd6bc87` (432/432: enum `util/ordering` pre-binding + RelId-based temporal static pinning)
 - [ ] M9 error parity: `error_line_match` 1/5 (`models/utilities/types/{seqrel,integer,sequniv,sequence}` report `-1` pos and differing error text)
-- [~] Product API & options wiring: `Options.{symmetry,skolem_depth,no_overflow,unrolls,verify,want_xml}` wired into `exact` + `pardinus` + `eval::verify_instance` (`--verify` / `ALLOY_RS_VERIFY=1`) + `xml::write_solution_xml` (`--xml <PATH>`, 215/215 `A4SolutionReader` + `sol.eval()`); `Solution::next()` (`Unsupported`) remains
+- [~] Product API & options wiring: `Options.{symmetry,skolem_depth,no_overflow,unrolls,verify,want_xml}` wired into `exact` + `pardinus` + `eval::verify_instance` (`--verify` / `ALLOY_RS_VERIFY=1`) + `xml::write_solution_xml` (`--xml <PATH>`, 215/215 `A4SolutionReader` + `sol.eval()`); next answers: `next_solution` (static, M7.1) and `next_temporal_solution` (temporal, TASKS_GUI G5.10b)
 - [x] Licensing isolation: `crates/satsolver/src/sat4j.rs` (LGPL-2.1 / EPL-1.0) and `crates/kodkod/` removed — workspace builds are 100% pure MIT (`THIRD_PARTY_LICENSES.md`)
 - [ ] Unseen holdout & Migration Harness Coverage PoCs (JaCoCo Java coverage, differential fuzzing, completion-gap curve)
 

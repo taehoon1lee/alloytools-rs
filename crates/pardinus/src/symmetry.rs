@@ -431,6 +431,20 @@ impl Breaker {
         if order == SbpOrder::NoSbp || self.symmetries.is_empty() || opt.symmetry <= 0 {
             return Ok(TRUE);
         }
+        let mut sbp = Acc::new(Op::And);
+        for g in self.generators(ast, b, leaf, opt, order)? {
+            let l = leq(f, &g.original, &g.permuted);
+            sbp.add(l);
+        }
+        Ok(f.accumulate(&sbp))
+    }
+
+    /// The comparisons `generateSBP` conjoins: one per pair of consecutive atoms of each symmetry class, in order.
+    fn generators(&self, ast: &Ast, b: &Bounds, leaf: &Leaf, opt: &Options, order: SbpOrder) -> Result<Vec<Generator>, String> {
+        let mut out = Vec::new();
+        if order == SbpOrder::NoSbp || self.symmetries.is_empty() || opt.symmetry <= 0 {
+            return Ok(out);
+        }
         let pred_len = opt.symmetry as usize;
         let n = self.n;
         // relParts
@@ -466,7 +480,6 @@ impl Breaker {
             }
             SbpOrder::DeclOrder | SbpOrder::NoSbp => {}
         }
-        let mut sbp = Acc::new(Op::And);
         let mut original: Vec<BV> = Vec::new();
         let mut permuted: Vec<BV> = Vec::new();
         // [HASLab] temporal expansions: the static entries first, then the entries of each time step in turn
@@ -519,15 +532,79 @@ impl Breaker {
                         }
                     }
                 }
-                let l = leq(f, &original, &permuted);
-                sbp.add(l);
-                original.clear();
-                permuted.clear();
+                out.push(Generator { swap: (prev, cur), original: std::mem::take(&mut original), permuted: std::mem::take(&mut permuted) });
                 prev = cur;
             }
         }
-        Ok(f.accumulate(&sbp))
+        Ok(out)
     }
+
+    /// A model of a static problem that the `order` symmetry-breaking predicate keeps, symmetric to `model` (indexed
+    /// `1..=max primary`): `model` itself when the predicate holds, else the model with the atoms of a violated
+    /// comparison swapped, again until none is violated. Not in Java: a first answer of the solver portfolio may come
+    /// from a configuration without Java's predicate, and `A4Solution.next()` (`solve_excluding`) blocks the answers
+    /// shown inside the predicate's models (blocking the twin is the same as blocking the answer there).
+    ///
+    /// Every comparison reads the primaries in one order (relations as sorted, then tuples), so a swap that fixes a
+    /// violated one makes the model lexicographically smaller in that order: the loop ends. `None` if it does not
+    /// within `limit` swaps.
+    pub fn sbp_twin(
+        &self,
+        ast: &Ast,
+        b: &Bounds,
+        leaf: &Leaf,
+        f: &Factory,
+        opt: &Options,
+        order: SbpOrder,
+        model: &[bool],
+        limit: usize,
+    ) -> Result<Option<Vec<bool>>, String> {
+        let gens = self.generators(ast, b, leaf, opt, order)?;
+        let mut m = model.to_vec();
+        for _ in 0..=limit {
+            let value = |m: &[bool], v: BV| -> Result<bool, String> {
+                f.eval_bv(v, &|x| m.get(x as usize).copied().unwrap_or(false))
+            };
+            let mut violated = None;
+            for g in &gens {
+                // leq(original, permuted): at the first difference, original is false and permuted true
+                for (&o, &p) in g.original.iter().zip(&g.permuted) {
+                    let (vo, vp) = (value(&m, o)?, value(&m, p)?);
+                    if vo != vp {
+                        if vo {
+                            violated = Some(g.swap);
+                        }
+                        break;
+                    }
+                }
+                if violated.is_some() {
+                    break;
+                }
+            }
+            let Some((a0, a1)) = violated else {
+                return Ok(Some(m));
+            };
+            let mut next = m.clone();
+            for &(r, _, _) in &leaf.vars {
+                let arity = ast.rel_info(r).arity;
+                let mx = leaf.interpret_rel(r, arity)?;
+                for (&idx, &val) in &mx.cells {
+                    if val != TRUE && val > 0 && (val as usize) < next.len() {
+                        next[val as usize] = value(&m, mx.get(self.permutation(arity, idx, a0, a1)))?;
+                    }
+                }
+            }
+            m = next;
+        }
+        Ok(None)
+    }
+}
+
+/// One comparison of `generateSBP`: `leq(original, permuted)`, `permuted` = `original` with atoms `swap` exchanged.
+struct Generator {
+    swap: (u32, u32),
+    original: Vec<BV>,
+    permuted: Vec<BV>,
 }
 
 /// `String.compareTo` (UTF-16 code unit order)

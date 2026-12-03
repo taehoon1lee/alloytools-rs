@@ -402,7 +402,7 @@ pub fn java_labels(world: &alloy_core::World, model: &Model) -> Vec<String> {
 }
 
 /// Builds the Kodkod problem Java Alloy would hand to `PardinusSolver.solveAll` for command `idx`.
-pub use instance::{solve_first, solve_next, ExactOutcome};
+pub use instance::{solve_first, solve_next, solve_next_temporal, ExactOutcome};
 
 pub fn build(
     world: &alloy_core::World,

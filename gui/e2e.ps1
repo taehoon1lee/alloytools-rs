@@ -3,7 +3,8 @@
   End-to-end test of the real app through WebDriver: builds the app (like smoke.ps1), starts tauri-driver with an
   msedgedriver that matches the installed WebView2 runtime, and runs gui/tests-e2e/run.mjs (open a model from the
   command line, outline from the language server, run + graph, check, hover, F12, a syntax error and its fix), then
-  the "stop" suite (tests-e2e/fixtures/hotel-slow.als: a ~20 s check stopped with the Stop button).
+  the "stop" suite (tests-e2e/fixtures/hotel-slow.als: a ~20 s check stopped with the Stop button) and the
+  "temporal" suite (tests-e2e/fixtures/temporal-next.als: New Config / New Trace / New Init / New Fork).
 
 .EXAMPLE
   pwsh -File gui/e2e.ps1               # debug build
@@ -91,4 +92,5 @@ function Invoke-Suite([string]$suite, [string]$model) {
 }
 $rc1 = Invoke-Suite "main" $modelPath
 $rc2 = Invoke-Suite "stop" (Join-Path $PSScriptRoot "tests-e2e\fixtures\hotel-slow.als")
-exit $(if ($rc1 -eq 0 -and $rc2 -eq 0) { 0 } else { 1 })
+$rc3 = Invoke-Suite "temporal" (Join-Path $PSScriptRoot "tests-e2e\fixtures\temporal-next.als")
+exit $(if ($rc1 -eq 0 -and $rc2 -eq 0 -and $rc3 -eq 0) { 0 } else { 1 })

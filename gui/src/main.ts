@@ -2,7 +2,7 @@
 import { EditorView, basicSetup } from "codemirror";
 import { EditorSelection, type Text } from "@codemirror/state";
 import { alloyLanguage } from "./alloyLanguage";
-import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto, type VizDto } from "./backend";
+import { tauriBackend, type Analysis, type Backend, type CommandDto, type ErrorDto, type RunDto, type TemporalOp, type VizDto } from "./backend";
 import { drawToSvg } from "./drawSvg";
 import {
   applyEdits,
@@ -346,8 +346,31 @@ async function renderResult(r: RunDto): Promise<void> {
     nextButton.textContent = "Next";
     nextButton.title = "Show another instance";
     nextButton.disabled = running;
-    nextButton.addEventListener("click", () => void showNextInstance(r.run_id, r.command?.label ?? "command"));
+    nextButton.addEventListener("click", () => void showNext(r.command?.label ?? "command", () => backend.nextInstance(r.run_id)));
     tabs.append(nextButton);
+  }
+  if (r.temporal_next && r.run_id > 0) {
+    // Java VizGUI's buttons for a temporal instance (A4Solution.fork); New Fork changes the state after the shown one
+    const group = document.createElement("span");
+    group.className = "temporal-buttons";
+    const buttons: [TemporalOp, string, string, boolean][] = [
+      ["config", "New Config", "Show a new configuration", r.temporal_next.config],
+      ["trace", "New Trace", "Show a new trace", r.temporal_next.trace],
+      ["init", "New Init", "Show a new initial state", true],
+      ["fork", "New Fork", "Show a new fork", true],
+    ];
+    for (const [op, name, title, allowed] of buttons) {
+      const b = document.createElement("button");
+      b.className = "next-button temporal-next";
+      b.dataset.op = op;
+      b.dataset.allowed = allowed ? "1" : "0";
+      b.textContent = name;
+      b.title = title;
+      b.disabled = running || !allowed;
+      b.addEventListener("click", () => void showNext(r.command?.label ?? "command", () => backend.nextTemporal(r.run_id, op, state + 1)));
+      group.append(b);
+    }
+    tabs.append(group);
   }
 
   const nav = document.createElement("div");
@@ -476,8 +499,12 @@ async function renderResult(r: RunDto): Promise<void> {
   await show();
 }
 
-/** Java's Next: replaces the result with the next instance, or says that there are no more. */
-async function showNextInstance(runId: number, label: string): Promise<void> {
+/**
+ * Java's Next (static) or one of VizGUI's temporal buttons (`call`): replaces the result with the next instance, or
+ * says that there are no more. After "no more", a static Next stays disabled; the temporal buttons stay as they were
+ * (VizGUI does not update its display then).
+ */
+async function showNext(label: string, call: () => Promise<RunDto>): Promise<void> {
   if (running) return;
   const gen = fileGen;
   running = true;
@@ -488,7 +515,7 @@ async function showNextInstance(runId: number, label: string): Promise<void> {
   setStatus(`Looking for another instance of ${label}…`);
   let keepNext = true;
   try {
-    const r = await backend.nextInstance(runId);
+    const r = await call();
     if (gen !== fileGen) return;
     if (r.error?.kind === "stopped") {
       setStatus("stopped");
@@ -513,7 +540,9 @@ async function showNextInstance(runId: number, label: string): Promise<void> {
     running = false;
     stopButton.hidden = true;
     renderCommands();
-    resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = !keepNext));
+    resultBox
+      .querySelectorAll<HTMLButtonElement>(".next-button")
+      .forEach((b) => (b.disabled = b.dataset.allowed === "0" || !(keepNext || b.classList.contains("temporal-next"))));
   }
 }
 
@@ -559,7 +588,7 @@ async function executeCommand(index: number, label: string): Promise<RunDto | nu
     running = false;
     stopButton.hidden = true;
     renderCommands();
-    resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = false));
+    resultBox.querySelectorAll<HTMLButtonElement>(".next-button").forEach((b) => (b.disabled = b.dataset.allowed === "0"));
     if (text() !== snapshot) scheduleAnalyze(); // edits made while the command ran
   }
 }

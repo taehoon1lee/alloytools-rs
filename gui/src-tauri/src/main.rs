@@ -9,7 +9,7 @@ mod backend;
 mod lsp;
 mod viz;
 
-use backend::{Analysis, ErrorDto, RunDto};
+use backend::{Analysis, Continuation, ErrorDto, RunDto};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -27,13 +27,14 @@ struct AppState {
     chain: Mutex<Option<Chain>>,
 }
 
-/// Java's Next continues the latest run: same file/text/command, every answer shown so far blocked.
+/// Next (and a temporal run's New Config / New Trace / New Init / New Fork) continues the latest answer: same
+/// file/text/command; a static run blocks every answer shown so far, a temporal one continues its iteration.
 struct Chain {
     run_id: u64,
     path: String,
     text: String,
     index: usize,
-    blocked: Vec<Vec<bool>>,
+    cont: Continuation,
 }
 
 fn internal(msg: impl Into<String>) -> ErrorDto {
@@ -91,49 +92,82 @@ async fn analyze(path: String, text: String) -> Result<Analysis, ErrorDto> {
 }
 
 /// Runs `job` with a fresh stop flag (the Stop button), then keeps the answer for `visualize` and for Next.
+/// `next`: the job continues the latest answer (a failed or stopped one leaves that answer the latest).
 async fn run_with_stop(
     state: &AppState,
-    chain_base: (String, String, usize, Vec<Vec<bool>>),
+    chain_base: (String, String, usize),
+    next: bool,
     job: impl FnOnce(Arc<std::sync::atomic::AtomicBool>) -> backend::RunResult + Send + 'static,
 ) -> Result<RunDto, ErrorDto> {
     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
     *state.running.lock().map_err(|_| internal("state lock poisoned"))? = Some(stop.clone());
     let result = analyzer(move || job(stop)).await;
     *state.running.lock().map_err(|_| internal("state lock poisoned"))? = None;
-    let (mut dto, xml, primary) = result?;
+    let (mut dto, xml, cont) = result?;
     if let Some(xml) = xml {
         dto.run_id = state.next_id.fetch_add(1, Ordering::SeqCst) + 1;
         *state.last.lock().map_err(|_| internal("state lock poisoned"))? = Some((dto.run_id, xml));
     }
     let mut chain = state.chain.lock().map_err(|_| internal("state lock poisoned"))?;
-    match primary {
-        Some(model) if dto.can_next => {
-            let (path, text, index, mut blocked) = chain_base;
-            blocked.push(model);
-            *chain = Some(Chain { run_id: dto.run_id, path, text, index, blocked });
+    match cont {
+        Some(cont) if dto.sat == Some(true) && dto.run_id > 0 => {
+            let (path, text, index) = chain_base;
+            *chain = Some(Chain { run_id: dto.run_id, path, text, index, cont });
         }
-        _ if dto.sat == Some(false) && dto.error.is_none() => {} // "no more instances": the chain stays as it was
+        // "no more instances": the answer shown stays the latest; a temporal iteration changed all the same (Java's
+        // Pardinus iterator does)
+        Some(cont) if next && dto.sat == Some(false) && dto.error.is_none() => {
+            if let Some(c) = chain.as_mut() {
+                c.cont = cont;
+            }
+        }
+        _ if next => {}
         _ => *chain = None,
     }
     Ok(dto)
 }
 
+/// The latest answer's run if it is `run_id`.
+fn chain_of(state: &AppState, run_id: u64) -> Result<(String, String, usize, Continuation), ErrorDto> {
+    match &*state.chain.lock().map_err(|_| internal("state lock poisoned"))? {
+        Some(c) if c.run_id == run_id => Ok((c.path.clone(), c.text.clone(), c.index, c.cont.clone())),
+        _ => Err(internal("this instance is no longer the latest; execute the command again")),
+    }
+}
+
 #[tauri::command]
 async fn execute(state: State<'_, AppState>, path: String, text: String, index: usize) -> Result<RunDto, ErrorDto> {
-    let base = (path.clone(), text.clone(), index, Vec::new());
-    run_with_stop(&state, base, move |stop| backend::execute(&PathBuf::from(path), &text, index, Some(stop))).await
+    let base = (path.clone(), text.clone(), index);
+    run_with_stop(&state, base, false, move |stop| backend::execute(&PathBuf::from(path), &text, index, Some(stop))).await
 }
 
 /// Java's Next on the answer `run_id` (the latest one): another instance of the same command, or
 /// `sat == false` when there are no more.
 #[tauri::command]
 async fn next_instance(state: State<'_, AppState>, run_id: u64) -> Result<RunDto, ErrorDto> {
-    let (path, text, index, blocked) = match &*state.chain.lock().map_err(|_| internal("state lock poisoned"))? {
-        Some(c) if c.run_id == run_id => (c.path.clone(), c.text.clone(), c.index, c.blocked.clone()),
-        _ => return Err(internal("this instance is no longer the latest; execute the command again")),
+    let (path, text, index, cont) = chain_of(&state, run_id)?;
+    let Continuation::Static(blocked) = cont else {
+        return Err(internal("a temporal instance continues with New Config / New Trace / New Init / New Fork"));
     };
-    let base = (path.clone(), text.clone(), index, blocked.clone());
-    run_with_stop(&state, base, move |stop| backend::next(&PathBuf::from(path), &text, index, &blocked, Some(stop))).await
+    let base = (path.clone(), text.clone(), index);
+    run_with_stop(&state, base, true, move |stop| backend::next(&PathBuf::from(path), &text, index, &blocked, Some(stop)))
+        .await
+}
+
+/// Java VizGUI's New Config / New Trace / New Init / New Fork (`op`: "config" | "trace" | "init" | "fork") on the
+/// temporal answer `run_id` (the latest one); `fork_state`: the state New Fork changes (VizGUI: shown state + 1).
+#[tauri::command]
+async fn next_temporal(state: State<'_, AppState>, run_id: u64, op: String, fork_state: u32) -> Result<RunDto, ErrorDto> {
+    let top = backend::temporal_op(&op, fork_state).ok_or_else(|| internal(format!("unknown temporal operation {op}")))?;
+    let (path, text, index, cont) = chain_of(&state, run_id)?;
+    let Continuation::Temporal { en, answers } = cont else {
+        return Err(internal("New Config / New Trace / New Init / New Fork are for temporal instances"));
+    };
+    let base = (path.clone(), text.clone(), index);
+    run_with_stop(&state, base, true, move |stop| {
+        backend::next_temporal(&PathBuf::from(path), &text, index, en, answers, top, Some(stop))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -231,6 +265,7 @@ fn main() {
             analyze,
             execute,
             next_instance,
+            next_temporal,
             stop_execution,
             set_text_metrics,
             visualize,

@@ -43,6 +43,7 @@ python harness/check_viz.py --gate         # FULL GUI run; exit 1 on regression 
 python harness/check_viz.py --perf         # visualizer timing vs Java (sequential, not gated; harness/golden_viz_perf.json)
 python harness/check_lsp.py --quick        # LSP harness: replay editor sessions vs the Java LSP (harness/SCHEMA_LSP.md)
 python harness/check_lsp.py --gate         # FULL LSP run; exit 1 on regression vs harness/results/lsp_best.json
+python harness/check_next.py -j 4          # Next / New Config / New Trace / New Init / New Fork counts vs Java (harness/SCHEMA_NEXT.md)
 target/release/alloy-rs exec --json --file reference/models/puzzles/money.als   # run one model
 pwsh -File gui/smoke.ps1                   # build the Tauri app (gui/) and smoke-test WebView2 + IPC
 ```
@@ -78,7 +79,9 @@ If `cargo` is not found: `export PATH="$HOME/.cargo/bin:$PATH"` (bash) / `$env:P
 - `alloy_translate::execute_command(&World, idx, &Options) -> Result<Solution, AlloyError>`
   (≈ `TranslateAlloyToKodkod.execute_command`). `Solution{sat, temporal, translate_ms, solve_ms, stats, ..}`,
   `Solution::instance()`; next answer: `next_solution(&World, idx, &Options, blocked, stop)` with the
-  `Solution::primary_model()`s shown so far (≈ `A4Solution.next()`, static commands); `execute_command_with_stop` (GUI Stop).
+  `Solution::primary_model()`s shown so far (≈ `A4Solution.next()`, static commands); temporal:
+  `next_temporal_solution(&World, idx, &Options, &mut TemporalEnumeration, TemporalNext::{Config,Trace,Init,Fork(k)}, stop)`
+  from `Solution::temporal_enumeration()` (≈ `A4Solution.fork`); `execute_command_with_stop` (GUI Stop).
 - `AlloyError.kind`: `Syntax`/`Type`/`Other` mirror Java `ErrorSyntax`/`ErrorType`/other `Err`;
   `Unsupported` = not ported yet (always a failure, but honest).
 - A Java `ERROR` command (e.g. "higher-order quantification that could not be skolemized") must be an

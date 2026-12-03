@@ -1,10 +1,12 @@
-# alloy-rs
+# alloytools-rs (`alloy-rs`) — Pure-Rust Alloy Analyzer 6.2.0
 
-A pure-Rust command-line port of the [Alloy Analyzer](https://alloytools.org) 6.2.0.
+[![Crates.io](https://img.shields.io/crates/v/alloytools-rs.svg)](https://crates.io/crates/alloytools-rs)
+[![GitHub Release](https://img.shields.io/github/v/release/taehoon1lee/alloytools-rs)](https://github.com/taehoon1lee/alloytools-rs/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-`alloy-rs` parses and type-checks Alloy models, translates each `run`/`check` command through a port of
-Kodkod/Pardinus, and solves it with a built-in SAT solver. The goal is to give **the same answers as Java
-Alloy 6.2.0** on its sample models while being **no slower**. No JVM and no C/C++ toolchain are required.
+English | [한국어](https://github.com/taehoon1lee/alloytools-rs/blob/main/README.ko.md)
+
+`alloytools-rs` (`alloy-rs`) is a **pure-Rust port of the [Alloy Analyzer](https://alloytools.org) 6.2.0** formal specification and relational model-finding tool. It parses and type-checks Alloy (`.als`) models, translates each `run` and `check` command through a port of the Kodkod/Pardinus relational engine (including Alloy 6 temporal logic with `var`, LTL, and past operators), and solves them with a built-in BatSat SAT solver. Together with its Language Server (`alloy-rs lsp`), graph visualizer (`alloy-viz`), and desktop GUI (`gui/`), the goal is to give **identical answers to Java Alloy 6.2.0** while running **~14× faster** with **no JVM and no C/C++ toolchain required**.
 
 ## Features
 
@@ -14,6 +16,8 @@ Alloy 6.2.0** on its sample models while being **no slower**. No JVM and no C/C+
 - Exports instances as Alloy 6.2.0 XML
 - Counts solutions
 - Optionally re-checks SAT instances with an independent AST evaluator
+- **Language Server (`alloy-rs lsp`)**: Alloy LSP server over stdio supporting diagnostics, hover, go-to-definition, references, and rename
+- **Visualizer & Desktop GUI**: Ported Alloy graph visualizer (`crates/alloy-viz`) and an experimental Tauri 2 desktop application ([`gui/`](https://github.com/taehoon1lee/alloytools-rs/blob/main/gui/README.md)) with static/temporal solution navigation
 - Written entirely in Rust under the MIT license
 
 ## Installation
@@ -121,6 +125,14 @@ alloy-rs exec --file model.als --command 0 --xml instance.xml
 Exit code `3` means that a command timed out. The full JSON format is described in
 [harness/SCHEMA.md](harness/SCHEMA.md).
 
+### Language Server (LSP)
+
+Start the Alloy Language Server over standard input/output for editor integration:
+
+```sh
+alloy-rs lsp
+```
+
 ## Compatibility and performance
 
 Measured against Java Alloy 6.2.0 on 199 model files from the
@@ -147,7 +159,10 @@ for the detailed status and the excluded commands.
 | `crates/pardinus` | Relational engine (port of Kodkod/Pardinus), including temporal solving |
 | `crates/satsolver` | SAT solver trait and backend |
 | `crates/batsat` | Vendored, modified copy of the BatSat solver |
+| `crates/alloy-viz` | Graph visualizer pipeline (instance XML → model → graph → layout) |
+| `crates/alloy-lsp` | Alloy Language Server (`alloy-rs lsp`) |
 | `crates/alloy-cli` | The `alloy-rs` binary |
+| `gui/` | Experimental Tauri 2 desktop app (separate Cargo workspace; see [`gui/README.md`](https://github.com/taehoon1lee/alloytools-rs/blob/main/gui/README.md)) |
 | `harness/` | Comparison harness against Java Alloy |
 | `reference/` | Pinned Java sources and sample models (git submodules) |
 | `docs/` | Project documentation |
@@ -177,8 +192,10 @@ Guidelines for changes:
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Repository layout, test harness, current status, debugging |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Solving pipeline, temporal logic, solution counting |
 | [docs/EXACT_PORT.md](docs/EXACT_PORT.md) | Translation pipeline and how its exactness is verified |
+| [docs/GUI_PORT.md](docs/GUI_PORT.md) | Visualizer & GUI port design |
 | [docs/JAVA_MAP.md](docs/JAVA_MAP.md) | Java file ↔ Rust module map |
 | [docs/LOOP.md](docs/LOOP.md) | The agent loop used to port the code |
+| [gui/README.md](https://github.com/taehoon1lee/alloytools-rs/blob/main/gui/README.md) | Desktop app build & tests |
 | [harness/SCHEMA.md](harness/SCHEMA.md) | JSON output format |
 
 ## License

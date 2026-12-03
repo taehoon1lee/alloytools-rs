@@ -1042,8 +1042,17 @@ pub fn solve(p: &mut Problem, stop: Option<Arc<AtomicBool>>, record: bool) -> Re
     result
 }
 
-/// Minimal-prefix / minimal-period canonical lasso formula (avoids counting unrolled duplicates across trace lengths).
-fn canonical_lasso(ast: &mut Ast, k: usize, var_exps: &[N], t0: &[N], tlast: &[N], loop_rel: N) -> N {
+/// Which lassos of length `k` Pardinus' `nextP` iteration (Java `A4Solution.next()` on a temporal command) answers
+/// once each, starting at length `min`. An answer blocks itself and, at every later length, its unrollings
+/// (`TemporalInstance.unrollStep`: the loop moved by the added states, then back by whole periods while it stays at
+/// or after its own loop), and every lasso of a length is answered or blocked before the next length. So at
+/// `k == min` every lasso is an answer, even several of one infinite trace; at `k > min` a lasso (loop `l`, period
+/// `q`) is blocked iff an unrolling of a lasso of length `min..k` reaches it: iff its prefix is not minimal, or its
+/// loop repeats with a proper period `q2` (`q2 | q`) of length `l + q2 >= min`.
+fn canonical_lasso(ast: &mut Ast, k: usize, var_exps: &[N], t0: &[N], tlast: &[N], loop_rel: N, min: usize) -> N {
+    if k <= min {
+        return ast.tru();
+    }
     let eq_state = |ast: &mut Ast, i: usize, j: usize| -> N {
         let mut parts = Vec::with_capacity(var_exps.len());
         for &e in var_exps {
@@ -1052,6 +1061,14 @@ fn canonical_lasso(ast: &mut Ast, k: usize, var_exps: &[N], t0: &[N], tlast: &[N
             parts.push(ast.eq(ei, ej));
         }
         ast.and_all(&parts)
+    };
+    // the loop part from `l` repeats with period `q2`
+    let periodic = |ast: &mut Ast, l: usize, q2: usize| -> N {
+        let mut rep = Vec::with_capacity(k - q2 - l);
+        for j in l..k - q2 {
+            rep.push(eq_state(ast, j, j + q2));
+        }
+        ast.and_all(&rep)
     };
     let mut cases = Vec::with_capacity(k);
     for l in 0..k {
@@ -1063,12 +1080,8 @@ fn canonical_lasso(ast: &mut Ast, k: usize, var_exps: &[N], t0: &[N], tlast: &[N
         }
         let q = k - l;
         for q2 in 1..q {
-            if q % q2 == 0 {
-                let mut rep = Vec::with_capacity(k - q2 - l);
-                for j in l..k - q2 {
-                    rep.push(eq_state(ast, j, j + q2));
-                }
-                let rep_and = ast.and_all(&rep);
+            if q % q2 == 0 && l + q2 >= min {
+                let rep_and = periodic(ast, l, q2);
                 conds.push(ast.not(rep_and));
             }
         }
@@ -1193,7 +1206,7 @@ pub fn count_solutions(p: &mut Problem, limit: u32) -> Result<(u32, bool), Strin
                     tlast.push(rl);
                 }
             }
-            let canon = canonical_lasso(&mut ast, k, &var_exps, &t0, &tlast, tr.loop_);
+            let canon = canonical_lasso(&mut ast, k, &var_exps, &t0, &tlast, tr.loop_, min as usize);
             let goal_k = ast.binf(ext0, FOp::And, canon);
             let mut proj = var_exps.clone();
             proj.push(tr.loop_);

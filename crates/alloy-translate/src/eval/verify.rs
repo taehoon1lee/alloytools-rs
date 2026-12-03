@@ -37,7 +37,7 @@ fn verify_scopes_and_meta(
     env: &TraceEnv,
 ) -> Result<(), VerificationError> {
     let cmd = &model.commands[cmd_idx];
-    if model.temporal {
+    if cmd.temporal {
         let (smin, smax) = cmd.steps.map_or((None, -1), |(a, b)| (a, b));
         if smax == i32::MAX {
             return Err(VerificationError::new(

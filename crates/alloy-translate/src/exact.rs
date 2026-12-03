@@ -453,7 +453,7 @@ pub(crate) fn prepare<'a>(
     let goal = cx.ast.and_all(&fs);
     // A4Solution: symmetry 0 when the command expects 1 (an instance must exist)
     // A4Solution: temporal problems solve trace lengths min..max (default 1..10) with Pardinus
-    let (temporal, min_trace, max_trace) = if model.temporal {
+    let (temporal, min_trace, max_trace) = if cmd.temporal {
         let (smin, smax) = cmd.steps.map_or((None, -1), |(a, b)| (a, b));
         if smax == i32::MAX {
             return Err(AlloyError::new(ErrorKind::Other, None, "Bounded engines do not support complete model checking.".to_string()));

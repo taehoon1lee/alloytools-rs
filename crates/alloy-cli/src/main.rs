@@ -340,11 +340,10 @@ fn main() {
             match rx.recv_timeout(Duration::from_millis(a.timeout_ms)) {
                 Ok(Ok((m, xml_opt))) => {
                     // A type error may belong to the whole file. Only a failed command pays for this check.
-                    let type_error = m
-                        .get("error")
-                        .and_then(|e| e.get("kind"))
-                        .and_then(|k| k.as_str())
-                        == Some("type_error");
+                    let type_error = matches!(
+                        m.get("error").and_then(|e| e.get("kind")).and_then(|k| k.as_str()),
+                        Some("type_error" | "syntax_error")
+                    );
                     if let Some(e) = type_error.then(|| load_type_error(&world)).flatten() {
                         if emit_json {
                             doc.remove("command_count");

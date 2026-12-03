@@ -10,8 +10,12 @@ impl<'a> Cx<'a> {
     ) -> Result<Cx<'a>, AlloyError> {
         let lay = compute_scopes(model, cmd)?;
         let bitwidth = cmd.bitwidth.unwrap_or(4);
-        if !(0..=30).contains(&bitwidth) {
-            return Err(unsupported("bitwidth out of range"));
+        // Java ScopeComputer.setBitwidth
+        if bitwidth < 0 {
+            return Err(AlloyError::new(ErrorKind::Syntax, None, "Cannot specify a bitwidth less than 0".to_string()));
+        }
+        if bitwidth > 30 {
+            return Err(AlloyError::new(ErrorKind::Syntax, None, "Cannot specify a bitwidth greater than 30".to_string()));
         }
         let (min, max) = if bitwidth < 1 {
             (0, -1)
@@ -35,6 +39,18 @@ impl<'a> Cx<'a> {
         }
         if maxseq < 0 {
             maxseq = 0;
+        }
+        // Java ScopeComputer: [electrum] do not allow trace scopes for static models
+        if !cmd.temporal {
+            if let Some((smin, smax)) = cmd.steps {
+                if smax > 0 || smin.map_or(false, |m| m > 0) {
+                    return Err(AlloyError::new(
+                        ErrorKind::Syntax,
+                        None,
+                        "You cannot set a scope on \"steps\" in static models.".to_string(),
+                    ));
+                }
+            }
         }
         let (s0, s1) = lay.string_range;
         // sig atoms named Java's way: UniqueNameGenerator over the label without `this/`
@@ -764,7 +780,8 @@ impl<'a> Cx<'a> {
             return Ok(());
         }
         let owner = self.model.fields[f as usize].owner;
-        let one = self.is_one(owner);
+        // Java `A4Solution.addSymbolicBound(Field)`: `isOne && !isVar ? UNIV.join(f.type()) : f.type()`
+        let one = self.is_one(owner) && !self.is_var_sig(owner);
         let ft = self.field_type(f)?;
         let h = self.hier();
         let t = if one {

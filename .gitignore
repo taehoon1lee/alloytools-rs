@@ -16,3 +16,4 @@ __pycache__/
 /tools/xml_check/classes
 /tools/xml_check/out
 /tools/cup_tables/classes
+/tools/fuzz/out

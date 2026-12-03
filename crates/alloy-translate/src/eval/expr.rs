@@ -115,6 +115,9 @@ struct EvalCtx<'a> {
     call_stack: Vec<FuncId>,
     temp_memo: HashMap<(usize, usize, u64), BoolRes>,
     zero_arg_cache: HashMap<(FuncId, usize), EvalVal>,
+    /// Temporal calls inlined with their argument expressions (Java's substitution), per call site; never removed,
+    /// so the memo keyed by node address never sees a freed tree again.
+    inlined: HashMap<(FuncId, usize), Vec<(Vec<RExpr>, std::rc::Rc<RExpr>)>>,
     ty_memo: Vec<Option<RTs>>,
 }
 
@@ -177,6 +180,7 @@ impl<'a> EvalCtx<'a> {
             call_stack: Vec::new(),
             temp_memo: HashMap::new(),
             zero_arg_cache: HashMap::new(),
+            inlined: HashMap::new(),
             ty_memo: vec![None; model.fields.len()],
         }
     }
@@ -402,9 +406,12 @@ impl<'a> EvalCtx<'a> {
                 let old_lazy = self.lazy.len();
                 let old_lt = self.ltypes.len();
                 let mut of = false;
+                // Java `let` substitutes its expression: under a temporal operator of the body (`l'`, `after l`, ..)
+                // the variable denotes the expression at that other state, so it is evaluated where it is used
+                let subst = self.horizon.is_temporal && super::temporal::expr_is_temporal(self.model, b);
                 for (l, ex) in bs {
                     let lt = self.rty(ex).unwrap_or_else(Self::empty_ty);
-                    if self.model.macro_locals.contains(l) {
+                    if subst || self.model.macro_locals.contains(l) {
                         self.lazy.push((*l, ex.clone()));
                     } else {
                         let ev = self.eval_val(ex, t, false)?;
@@ -544,9 +551,12 @@ impl<'a> EvalCtx<'a> {
                 let old_lazy = self.lazy.len();
                 let old_lt = self.ltypes.len();
                 let mut of = false;
+                // Java `let` substitutes its expression: under a temporal operator of the body (`l'`, `after l`, ..)
+                // the variable denotes the expression at that other state, so it is evaluated where it is used
+                let subst = self.horizon.is_temporal && super::temporal::expr_is_temporal(self.model, b);
                 for (l, ex) in bs {
                     let lt = self.rty(ex).unwrap_or_else(Self::empty_ty);
-                    if self.model.macro_locals.contains(l) {
+                    if subst || self.model.macro_locals.contains(l) {
                         self.lazy.push((*l, ex.clone()));
                     } else {
                         let ev = self.eval_val(ex, t, false)?;
@@ -738,6 +748,10 @@ impl<'a> EvalCtx<'a> {
                 Ok(EvalVal { val: Value::Bool(false), of: any_of })
             }
             UnOp::Before => {
+                // Pardinus `FOL2BoolTranslator` on a static problem ignores the temporal operator
+                if !self.horizon.is_temporal {
+                    return self.eval_val(x, t, false);
+                }
                 if t == 0 {
                     return Ok(EvalVal { val: Value::Bool(false), of: false });
                 }
@@ -865,6 +879,15 @@ impl<'a> EvalCtx<'a> {
                 Ok(EvalVal { val: Value::Bool(false), of: any_of })
             }
             BinOp::Releases => {
+                // Pardinus `FOL2BoolTranslator` on a static problem ignores the temporal operator (`left or right`)
+                if !self.horizon.is_temporal {
+                    let ra = self.eval_bool_pol(a, t, false)?;
+                    if ra.val {
+                        return Ok(EvalVal { val: Value::Bool(true), of: ra.of });
+                    }
+                    let rb = self.eval_bool_pol(b, t, false)?;
+                    return Ok(EvalVal { val: Value::Bool(rb.val), of: ra.of || rb.of });
+                }
                 let seq = self.horizon.future_seq(t);
                 let mut any_of = false;
                 for &u in &seq {
@@ -882,6 +905,10 @@ impl<'a> EvalCtx<'a> {
                 Ok(EvalVal { val: Value::Bool(true), of: any_of })
             }
             BinOp::Since => {
+                // Pardinus `FOL2BoolTranslator` on a static problem ignores the temporal operator (`left`)
+                if !self.horizon.is_temporal {
+                    return self.eval_val(a, t, false);
+                }
                 let mut any_of = false;
                 for j in (0..=t).rev() {
                     let rb = self.eval_bool_pol(b, j, false)?;
@@ -898,6 +925,10 @@ impl<'a> EvalCtx<'a> {
                 Ok(EvalVal { val: Value::Bool(false), of: any_of })
             }
             BinOp::Triggered => {
+                // Pardinus `FOL2BoolTranslator` on a static problem ignores the temporal operator (`left`)
+                if !self.horizon.is_temporal {
+                    return self.eval_val(a, t, false);
+                }
                 let mut any_of = false;
                 for j in (0..=t).rev() {
                     let rb = self.eval_bool_pol(b, j, false)?;
@@ -1070,6 +1101,40 @@ impl<'a> EvalCtx<'a> {
             return Err(EvalError::new("call arity mismatch"));
         }
         let params = func.params.clone();
+        // Java inlines a call with its argument expressions: under a temporal operator of the body a parameter
+        // denotes its argument at that other state, so the body is evaluated with the arguments substituted
+        if n > 0 && self.horizon.is_temporal && expr_is_temporal(self.model, &func.body) {
+            let mut resolved = Vec::with_capacity(n);
+            let mut ptys = Vec::with_capacity(n);
+            for (i, (pl, pb)) in params.iter().enumerate() {
+                let arg = if is_choice(&args[i]) {
+                    let exp = self.rty_with(pb, &ptys).map_or(Exp::Any, Exp::Same);
+                    self.resolve(&args[i], &exp)?
+                } else {
+                    args[i].clone()
+                };
+                ptys.push((*pl, self.rty(&arg).unwrap_or_else(Self::empty_ty)));
+                resolved.push(arg);
+            }
+            let key = (fid, args.as_ptr() as usize);
+            let found = self
+                .inlined
+                .get(&key)
+                .and_then(|v| v.iter().find(|(a, _)| *a == resolved).map(|(_, b)| b.clone()));
+            let body = match found {
+                Some(b) => b,
+                None => {
+                    let map: Vec<(LocalId, RExpr)> = params.iter().map(|(l, _)| *l).zip(resolved.iter().cloned()).collect();
+                    let b = std::rc::Rc::new(subst_locals(&self.model.funcs[fid as usize].body, &map));
+                    self.inlined.entry(key).or_default().push((resolved, b.clone()));
+                    b
+                }
+            };
+            self.call_stack.push(fid);
+            let res = self.eval_val(&body, t, false);
+            self.call_stack.pop();
+            return res;
+        }
         let mut new_locals = Vec::with_capacity(n);
         let mut new_ltypes = Vec::with_capacity(n);
         let mut arg_of = false;
@@ -1939,5 +2004,26 @@ fn java_small_int(e: &RExpr, small: &mut Vec<LocalId>) -> bool {
             r
         }
         _ => false,
+    }
+}
+
+/// `e` with every `Local(l)` of `map` replaced by its expression, simultaneously (Java's call inlining).
+fn subst_locals(e: &RExpr, map: &[(LocalId, RExpr)]) -> RExpr {
+    let r = |x: &RExpr| subst_locals(x, map);
+    let rd = |d: &RDecl| RDecl { vars: d.vars.clone(), disjoint: d.disjoint, bound: r(&d.bound) };
+    match e {
+        RExpr::Local(x) => map.iter().find(|(l, _)| l == x).map_or_else(|| e.clone(), |(_, by)| by.clone()),
+        RExpr::Un(op, x) => RExpr::Un(*op, Box::new(r(x))),
+        RExpr::Bin(op, a, b) => RExpr::Bin(*op, Box::new(r(a)), Box::new(r(b))),
+        RExpr::Quant(q, ds, b) => RExpr::Quant(*q, ds.iter().map(rd).collect(), Box::new(r(b))),
+        RExpr::Compr(ds, b) => RExpr::Compr(ds.iter().map(rd).collect(), Box::new(r(b))),
+        RExpr::Ite(c, a, b) => RExpr::Ite(Box::new(r(c)), Box::new(r(a)), Box::new(r(b))),
+        RExpr::Let(bs, b) => RExpr::Let(bs.iter().map(|(x, v)| (*x, r(v))).collect(), Box::new(r(b))),
+        RExpr::Call(f, args, sp) => RExpr::Call(*f, args.iter().map(r).collect(), sp.clone()),
+        RExpr::Block(xs) => RExpr::Block(xs.iter().map(r).collect()),
+        RExpr::Disj(xs) => RExpr::Disj(xs.iter().map(r).collect()),
+        RExpr::TotalOrder(xs) => RExpr::TotalOrder(xs.iter().map(r).collect()),
+        RExpr::Choice(xs) => RExpr::Choice(xs.iter().map(r).collect()),
+        other => other.clone(),
     }
 }

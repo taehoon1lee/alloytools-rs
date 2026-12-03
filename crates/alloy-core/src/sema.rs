@@ -192,6 +192,9 @@ pub struct RCommand {
     pub scopes: Vec<RScope>,
     /// `N steps` / `min..max steps`: (min, max), max == i32::MAX for `N..` (unbounded).
     pub steps: Option<(Option<i32>, i32)>,
+    /// Java `CompUtil.isTemporalModel(sigs, cmd)`: a `var` sig or field, or a temporal operator in the facts or in
+    /// the command's own formula (calls are not followed). Decides whether the command is solved over traces.
+    pub temporal: bool,
 }
 
 /// A root-module variable declared with a bound (quantifier, comprehension or parameter decl): its name span in
@@ -444,11 +447,19 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
     }
     // Commands last: their formulas inline predicates, whose bodies are resolved above.
     // Only the root module's commands are run (Java `World::commands`).
+    // Java `CompModule.resolveAll` throws the type errors of bodies and facts before `resolveCommands` runs, so a
+    // command's error waits for the typing pass below.
+    let mut command_error = None;
     if let Some(root) = mods.first() {
         for p in &root.module.paragraphs {
             if let Paragraph::Command(c) = p {
-                let cmd = b.resolve_command(0, c)?;
-                b.model.commands.push(cmd);
+                match b.resolve_command(0, c) {
+                    Ok(cmd) => b.model.commands.push(cmd),
+                    Err(e) => {
+                        command_error = Some(e);
+                        break;
+                    }
+                }
             }
         }
     }
@@ -469,13 +480,17 @@ pub fn build_with_mode(mods: &[LoadedModule], resolution: u8) -> Result<Model, A
                 maxseq: None,
                 scopes: Vec::new(),
                 steps: None,
+                temporal: b.temporal_with(false),
             });
         }
     }
     // Java typecheck of calls: inapplicable overloads are dropped, a call with no legal candidate is a type error
     crate::jtype::check_calls(&mut b.model)?;
     crate::jtype::check_ambiguous_names(&b.model, &b.module_paths)?;
-    Ok(b.model)
+    match command_error {
+        Some(e) => Err(e),
+        None => Ok(b.model),
+    }
 }
 
 fn err<T>(
@@ -1172,6 +1187,14 @@ This name is ambiguous due to multiple matches:
         Ok(())
     }
 
+    /// Java `CompUtil.isTemporalModel(sigs, cmd)` for a command whose own formula has a temporal operator iff `own`.
+    fn temporal_with(&self, own: bool) -> bool {
+        self.model.sigs.iter().any(|s| s.is_var && s.kind == SigKind::User)
+            || self.model.fields.iter().any(|f| f.is_var)
+            || own
+            || self.model.facts.iter().any(|f| has_temporal(&f.body))
+    }
+
     fn resolve_command(
         &mut self,
         i: usize,
@@ -1181,11 +1204,25 @@ This name is ambiguous due to multiple matches:
             CommandTarget::Name(n) => n.clone(),
             CommandTarget::Block(_) => String::new(),
         };
+        // Java `cmd.formula` = facts AND `e`, where `e` is the block, or the named assertion's / predicate's body (with
+        // its parameter and return declarations): `hasTemporal` looks there, not into called bodies
+        let own_temporal: bool;
         let formula = match &c.target {
-            CommandTarget::Block(items) => self.conj(i, items)?,
+            CommandTarget::Block(items) => {
+                let f = self.conj(i, items)?;
+                own_temporal = has_temporal(&f);
+                f
+            }
             CommandTarget::Name(n) => match self.lookup(i, n).and_then(|v| v.into_iter().next()) {
-                Some(Sym::Assert(idx)) if c.check => self.model.asserts[idx].body.clone(),
+                Some(Sym::Assert(idx)) if c.check => {
+                    own_temporal = has_temporal(&self.model.asserts[idx].body);
+                    self.model.asserts[idx].body.clone()
+                }
                 Some(Sym::Func(fid)) if !c.check => {
+                    let func = &self.model.funcs[fid as usize];
+                    own_temporal = has_temporal(&func.body)
+                        || func.params.iter().any(|(_, b)| has_temporal(b))
+                        || (!func.is_pred && func.ret.as_ref().map_or(false, has_temporal));
                     let params = self.model.funcs[fid as usize].params.clone();
                     let args: Vec<RExpr> = params.iter().map(|(l, _)| RExpr::Local(*l)).collect();
                     let mut call = RExpr::Call(fid, args, CallSpan::default());
@@ -1227,22 +1264,36 @@ This name is ambiguous due to multiple matches:
         };
         let label = c.label.clone().unwrap_or_else(|| name.clone());
         let mut scopes = Vec::new();
+        // Java `CompModule.resolveCommand`: the scoped sigs (ErrorSyntax)
+        let syntax = |line: i32, col: i32, msg: String| {
+            Err(AlloyError::new(
+                ErrorKind::Syntax,
+                Some(Pos { file: self.mods[i].path.clone(), line, col }),
+                msg,
+            ))
+        };
         for t in &c.scopes.typescopes {
             let sig = match t.sig.as_str() {
                 "String" => SIG_STRING,
                 n => match self.lookup(i, n).and_then(|v| v.into_iter().next()) {
                     Some(Sym::Sig(id)) => id,
-                    _ => {
-                        return err(
-                            i,
-                            self.mods,
-                            t.loc.line,
-                            t.loc.col,
-                            format!("The name \"{n}\" cannot be found."),
-                        )
-                    }
+                    _ => return syntax(t.loc.line, t.loc.col, format!("The sig \"{n}\" cannot be found.")),
                 },
             };
+            let s = &self.model.sigs[sig as usize];
+            if s.is_var {
+                let top_level = s.kind == SigKind::User && s.parent.is_none() && s.subset_of.is_empty();
+                if !top_level {
+                    return syntax(
+                        c.start.line,
+                        c.start.col,
+                        format!("Mutable sig {} is not top-level thus cannot have scopes assigned.", t.sig),
+                    );
+                }
+                if t.exactly {
+                    return syntax(c.start.line, c.start.col, format!("Sig {} is variable thus scope cannot be exact.", t.sig));
+                }
+            }
             scopes.push(RScope {
                 sig,
                 start: t.start,
@@ -1260,6 +1311,7 @@ This name is ambiguous due to multiple matches:
             maxseq: c.scopes.maxseq,
             scopes,
             steps: c.scopes.steps.map(|s| (s.min, s.max)),
+            temporal: self.temporal_with(own_temporal),
         })
     }
 
@@ -2337,5 +2389,29 @@ fn ast_span(e: &Expr) -> Span {
         ExprKind::Binary(_, l, r) => merge(ast_span(l), ast_span(r)),
         ExprKind::BoxJoin(f, args) => args.iter().fold(ast_span(f), |acc, a| merge(acc, ast_span(a))),
         _ => e.span,
+    }
+}
+
+/// Java `Expr.hasTemporal()` (its `VisitQuery`): a temporal operator in `e`; a call's arguments are visited, not the
+/// called body.
+pub fn has_temporal(e: &RExpr) -> bool {
+    match e {
+        RExpr::Sig(_) | RExpr::Field(_) | RExpr::Local(_) | RExpr::Const(_) | RExpr::Num(_) | RExpr::Str(_) => false,
+        RExpr::Un(op, x) => {
+            matches!(
+                op,
+                UnOp::Always | UnOp::Eventually | UnOp::Historically | UnOp::Once | UnOp::Before | UnOp::After | UnOp::Prime
+            ) || has_temporal(x)
+        }
+        RExpr::Bin(op, l, r) => {
+            matches!(op, BinOp::Until | BinOp::Releases | BinOp::Since | BinOp::Triggered)
+                || has_temporal(l)
+                || has_temporal(r)
+        }
+        RExpr::Quant(_, ds, b) | RExpr::Compr(ds, b) => ds.iter().any(|d| has_temporal(&d.bound)) || has_temporal(b),
+        RExpr::Ite(c, a, b) => has_temporal(c) || has_temporal(a) || has_temporal(b),
+        RExpr::Let(bs, b) => bs.iter().any(|(_, x)| has_temporal(x)) || has_temporal(b),
+        RExpr::Call(_, args, _) => args.iter().any(has_temporal),
+        RExpr::Block(xs) | RExpr::Disj(xs) | RExpr::TotalOrder(xs) | RExpr::Choice(xs) => xs.iter().any(has_temporal),
     }
 }

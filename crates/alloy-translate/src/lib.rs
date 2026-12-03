@@ -186,7 +186,8 @@ impl Solution {
 /// finds (other failures, e.g. not-yet-supported features, are not file-level errors).
 pub fn check_types(world: &World) -> Result<(), AlloyError> {
     match sema::build(&world.modules) {
-        Err(e) if e.kind == ErrorKind::Type => Err(e),
+        // also Java's ErrorSyntax of `CompModule.resolveCommand` (a scope on an unknown or mutable sub sig)
+        Err(e) if matches!(e.kind, ErrorKind::Type | ErrorKind::Syntax) => Err(e),
         _ => Ok(()),
     }
 }
@@ -900,5 +901,118 @@ run {} for exactly 2 A, exactly 2 B, 2 steps
         let mut opt_unroll = Options::default();
         opt_unroll.unrolls = 2;
         assert!(run_opt(src_rec, 0, &opt_unroll).unwrap().sat);
+    }
+}
+
+/// Differences from Java found by `tools/fuzz/fuzz.py` (expected values: Java Alloy 6.2.0 on the same text).
+#[cfg(test)]
+mod fuzz_regressions {
+    use super::*;
+
+    fn world(name: &str, src: &str) -> World {
+        let dir = std::env::temp_dir().join(format!("alloy_rs_fuzz_{}_{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("f.als");
+        std::fs::write(&f, src).unwrap();
+        alloy_core::parse_everything_from_file(&f).unwrap()
+    }
+
+    fn error_of(w: &World, idx: usize) -> String {
+        match execute_command(w, idx, &Options::default()) {
+            Err(e) => {
+                assert_eq!(e.kind, ErrorKind::Syntax, "{}", e.msg);
+                e.msg
+            }
+            Ok(s) => panic!("command {idx}: expected Java's error, got sat={}", s.sat),
+        }
+    }
+
+    #[test]
+    fn scope_checks_of_javas_scope_computer() {
+        let w = world(
+            "scopes",
+            "sig A {}\nsig B in A {}\nlone sig D {}\nsome sig E {}\none sig F {}\nvar one sig G {}\n\
+             run {} for 2 but 2 B\nrun {} for 2 but 3 D\nrun {} for 2 but 0 E\nrun {} for 2 but 2 F\n\
+             run {} for 2 but 2 A, 3 A\nrun {} for 2 but 3 String\nrun {} for 2 but 2 G\nrun {} for 2 but 31 int\n",
+        );
+        assert_eq!(error_of(&w, 0), "Cannot specify a scope for a subset signature \"this/B\"");
+        assert_eq!(error_of(&w, 1), "Sig \"this/D\" has the multiplicity of \"lone\", so its scope must 0 or 1, and cannot be 3");
+        assert_eq!(error_of(&w, 2), "Sig \"this/E\" has the multiplicity of \"some\", so its scope must 1 or above, and cannot be 0");
+        assert_eq!(error_of(&w, 3), "Sig \"this/F\" has the multiplicity of \"one\", so its scope must be 1, and cannot be 2");
+        assert_eq!(error_of(&w, 4), "Sig \"this/A\" already has a scope of 2, so we cannot set it to be 3");
+        assert_eq!(error_of(&w, 5), "Sig \"String\" must have an exact scope.");
+        // a `var one` sig is not forced to one atom
+        assert!(execute_command(&w, 6, &Options::default()).unwrap().sat);
+        assert_eq!(error_of(&w, 7), "Cannot specify a bitwidth greater than 30");
+    }
+
+    #[test]
+    fn a_command_is_temporal_like_javas_is_temporal_model() {
+        // the temporal operator is in a predicate no command formula reaches (Java does not follow calls)
+        let w = world(
+            "temporal",
+            "sig A {}\npred p { always some A }\npred b { before some A }\nfact { some A }\n\
+             run {} for 2\nrun p for 2\nrun { b } for 2\nrun {} for 2 but 3 steps\n",
+        );
+        let opt = Options::default();
+        let s0 = execute_command(&w, 0, &opt).unwrap();
+        assert!(s0.sat && !s0.temporal);
+        assert_eq!(count_solutions(&w, 0, &opt, 20).unwrap(), (3, false));
+        assert!(execute_command(&w, 1, &opt).unwrap().temporal);
+        // a static problem ignores the temporal operator (Pardinus FOL2BoolTranslator): `before some A` = `some A`
+        let mut vopt = Options::default();
+        vopt.verify = true;
+        let s2 = execute_command(&w, 2, &vopt).unwrap();
+        assert!(s2.sat && !s2.temporal);
+        assert_eq!(count_solutions(&w, 2, &opt, 20).unwrap(), (3, false));
+        assert_eq!(error_of(&w, 3), "You cannot set a scope on \"steps\" in static models.");
+    }
+
+    #[test]
+    fn temporal_count_from_a_minimum_trace_length_like_pardinus_next_p() {
+        // Java `A4Solution.next()` = Pardinus `nextP`: from `min` steps, an answer blocks only itself at its own
+        // length and its unrollings at the later ones
+        let w = world(
+            "tcount",
+            "sig A { var f: lone A }
+var sig B in A {}
+             run {} for 1 but 2..2 steps
+run {} for 1 but 3..3 steps
+run {} for 1 but 2..4 steps
+             run {} for 1 but 3..6 steps
+run { some f } for 1 but 2..2 steps
+             run { some A and no f and always (f' = A->A - f) } for 1 but 2..5 steps
+run {} for 1 but 2 steps
+",
+        );
+        let opt = Options::default();
+        let counts: Vec<u32> = (0..7).map(|i| count_solutions(&w, i, &opt, 60).unwrap().0).collect();
+        assert_eq!(counts, vec![2, 3, 3, 5, 16, 56, 1]); // Java Alloy 6.2.0 --count 60 --symmetry 0
+    }
+
+    #[test]
+    fn a_sig_scope_is_raised_to_its_children_atoms() {
+        // Java ScopeComputer.computeLowerBound: `sig2scope.put(sig, lower)` (the bounds see the raised scope)
+        let w = world(
+            "raise",
+            "sig A {}
+sig B extends A {}
+abstract sig C extends A {}
+run {} for 3 but exactly 3 C, 1 A
+",
+        );
+        assert!(execute_command(&w, 0, &Options::default()).unwrap().sat);
+    }
+
+    #[test]
+    fn body_type_errors_precede_command_scope_errors() {
+        // Java CompModule.resolveAll throws the errors of bodies and facts before resolveCommands runs
+        let calls = "sig A {}\nsig B {}\nfun f[x: A]: A { x }\nfun f[x: A, y: A]: A { x }\nfact { some f[B] }\n";
+        let w = world("order1", &format!("{calls}run {{}} for 3 but 2 C\n"));
+        let e = check_types(&w).unwrap_err();
+        assert_eq!((e.kind, e.pos.map(|p| (p.line, p.col))), (ErrorKind::Type, Some((5, 13))));
+        let w = world("order2", "sig A {}\nrun {} for 3 but 2 C\n");
+        let e = check_types(&w).unwrap_err();
+        assert_eq!((e.kind, e.msg.as_str()), (ErrorKind::Syntax, "The sig \"C\" cannot be found."));
     }
 }

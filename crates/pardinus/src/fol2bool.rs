@@ -643,8 +643,37 @@ impl<'a> Fol2Bool<'a> {
                 }
                 self.cache(n, Val::L(ms))
             }
-            Node::UTempF(..) | Node::BTempF(..) | Node::TempE(..) => {
-                return Err("temporal formula reached the static translation".into())
+            // Java visit(UnaryTempFormula / BinaryTempFormula / TempExpression): [HASLab] a static problem ignores the
+            // temporal operator ("sound for static relations"): `until` -> right, `releases` -> left or right, the
+            // other binary ones -> left
+            Node::UTempF(_, x) => {
+                if let Some(v) = self.lookup(n) {
+                    return Ok(v);
+                }
+                let v = self.bx(x)?;
+                self.cache(n, Val::B(v))
+            }
+            Node::BTempF(op, l, r) => {
+                if let Some(v) = self.lookup(n) {
+                    return Ok(v);
+                }
+                let ret = match op {
+                    TOp::Until => self.bx(r)?,
+                    TOp::Releases => {
+                        let a = self.bx(l)?;
+                        let b = self.bx(r)?;
+                        self.f.or(a, b)
+                    }
+                    _ => self.bx(l)?,
+                };
+                self.cache(n, Val::B(ret))
+            }
+            Node::TempE(_, x) => {
+                if let Some(v) = self.lookup(n) {
+                    return Ok(v);
+                }
+                let m = self.mx(x)?;
+                self.cache(n, Val::M(m))
             }
         })
     }

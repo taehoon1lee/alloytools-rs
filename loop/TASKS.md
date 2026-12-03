@@ -11,9 +11,16 @@ Done: M1-M8 (incl. temporal and `--count` 432/432), unified pure-MIT `pardinus` 
 Open / known gaps:
 - [x] `--count` regressions fixed in `cd6bc87` (432/432: enum `util/ordering` pre-binding + RelId-based temporal static pinning)
 - [ ] M9 error parity: `error_line_match` 1/5 (`models/utilities/types/{seqrel,integer,sequniv,sequence}` report `-1` pos and differing error text)
+  - [ ] M9.1 Java's bottom-up type checker (found by `tools/fuzz`): `ExprBinary`/`ExprUnary`/`ExprQt`/`ExprITE`
+        constructor errors (`Type.join == EMPTY` -> `ExprBadJoin` "This cannot be a legal relational join", arity of
+        `+ - & ++ in =`, `<:`/`:>` unary sides, ...) as load-time `type_error`s; today `alloy_core::jtype` only checks
+        calls and ambiguity, so e.g. `run { some A[B] }` (A, B unary) loads and only its command fails.
 - [~] Product API & options wiring: `Options.{symmetry,skolem_depth,no_overflow,unrolls,verify,want_xml}` wired into `exact` + `pardinus` + `eval::verify_instance` (`--verify` / `ALLOY_RS_VERIFY=1`) + `xml::write_solution_xml` (`--xml <PATH>`, 215/215 `A4SolutionReader` + `sol.eval()`); next answers: `next_solution` (static, M7.1) and `next_temporal_solution` (temporal, TASKS_GUI G5.10b)
 - [x] Licensing isolation: `crates/satsolver/src/sat4j.rs` (LGPL-2.1 / EPL-1.0) and `crates/kodkod/` removed — workspace builds are 100% pure MIT (`THIRD_PARTY_LICENSES.md`)
-- [ ] Unseen holdout & Migration Harness Coverage PoCs (JaCoCo Java coverage, differential fuzzing, completion-gap curve)
+- [~] Unseen holdout & Migration Harness Coverage PoCs (JaCoCo Java coverage, differential fuzzing, completion-gap curve)
+  - [x] differential fuzzing (environment builder 2026-12-03): `python tools/fuzz/fuzz.py` (tools/fuzz/README.md):
+        generated models vs Java on status, headers, verdicts (`--verify`), counts, Next counts. 700 seeds: all equal
+        except load-time type errors (M9.1) and temporal counts that depend on Java's first configuration (soft).
 
 ## M0 — Environment (done by the environment builder)
 - [x] Java oracle, golden outputs, corpus (199 models, 465 Java-decided commands), harness, loop driver

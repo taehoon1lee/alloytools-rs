@@ -6,7 +6,7 @@
 //! (`one`, `exactly`) create their own atoms too; plain subsigs share the parent's atoms.
 
 use alloy_core::error::{AlloyError, ErrorKind, Pos};
-use alloy_core::sema::{Model, RCommand, SigId, SigKind, SIG_STRING};
+use alloy_core::sema::{Model, RCommand, SigId, SigKind, SIG_INT, SIG_NONE, SIG_SEQINT, SIG_STRING, SIG_UNIV};
 use alloy_core::syntax::Mult;
 
 /// Atom layout of one command.
@@ -107,44 +107,96 @@ pub fn compute_scopes(model: &Model, cmd: &RCommand) -> Result<Layout, AlloyErro
     let mut exact = vec![false; n];
     let is_user = |i: usize| model.sigs[i].kind == SigKind::User;
 
-    // 1. explicit scopes of the command (`for N but ...`)
+    // 1. explicit scopes of the command (Java `ScopeComputer(..)`: `for (CommandScope entry : cmd.scope)`)
     for rs in &cmd.scopes {
-        if rs.sig == SIG_STRING {
-            maxstring = Some(rs.start);
-            continue;
-        }
         let i = rs.sig as usize;
-        if !is_user(i) {
-            return err(
-                model,
-                cmd,
-                format!("You cannot set a scope on \"{}\".", model.sigs[i].label),
-            );
+        let s = &model.sigs[i];
+        let (sc, label) = (rs.start, &s.label);
+        match rs.sig {
+            SIG_UNIV => return err(model, cmd, "You cannot set a scope on \"univ\".".into()),
+            SIG_INT => {
+                return err(
+                    model,
+                    cmd,
+                    "You can no longer set a scope on \"Int\". The number of atoms in Int is always exactly equal to \
+                     2^(integer bitwidth).\n"
+                        .into(),
+                )
+            }
+            SIG_SEQINT => {
+                return err(
+                    model,
+                    cmd,
+                    "You cannot set a scope on \"seq/Int\". To set the maximum allowed sequence length, use the seq \
+                     keyword.\n"
+                        .into(),
+                )
+            }
+            SIG_STRING => {
+                if let Some(m) = maxstring {
+                    return err(model, cmd, format!("Sig \"String\" already has a scope of {m}, so we cannot set it to be {sc}"));
+                }
+                if !rs.exact {
+                    return err(model, cmd, "Sig \"String\" must have an exact scope.".into());
+                }
+                maxstring = Some(sc);
+                continue;
+            }
+            SIG_NONE => return err(model, cmd, "You cannot set a scope on \"none\".".into()),
+            _ => {}
         }
-        scope[i] = Some(rs.start);
-        exact[i] = rs.exact;
+        if s.is_enum {
+            return err(model, cmd, format!("You cannot set a scope on the enum \"{label}\""));
+        }
+        // [electrum] rules relaxed if mutable, the atom may change along the trace
+        let bad = match s.mult {
+            Some(Mult::One) if !s.is_var && sc != 1 => {
+                Some(format!("Sig \"{label}\" has the multiplicity of \"one\", so its scope must be 1, and cannot be {sc}"))
+            }
+            Some(Mult::One) if s.is_var && sc < 1 => Some(format!(
+                "Var sig \"{label}\" has the multiplicity of \"one\", so its scope must be 1 or above, and cannot be {sc}"
+            )),
+            Some(Mult::Lone) if !s.is_var && sc > 1 => {
+                Some(format!("Sig \"{label}\" has the multiplicity of \"lone\", so its scope must 0 or 1, and cannot be {sc}"))
+            }
+            Some(Mult::Some) if sc < 1 => {
+                Some(format!("Sig \"{label}\" has the multiplicity of \"some\", so its scope must 1 or above, and cannot be {sc}"))
+            }
+            _ => None,
+        };
+        if let Some(msg) = bad {
+            return err(model, cmd, msg);
+        }
+        // Java `sig2scope(s, scope)`
+        if !is_user(i) {
+            return err(model, cmd, format!("Cannot specify a scope for the builtin signature \"{label}\""));
+        }
+        if is_subset[i] {
+            return err(model, cmd, format!("Cannot specify a scope for a subset signature \"{label}\""));
+        }
+        if sc < 0 {
+            return err(model, cmd, format!("Cannot specify a negative scope for sig \"{label}\""));
+        }
+        if let Some(old) = scope[i] {
+            if old != sc {
+                return err(model, cmd, format!("Sig \"{label}\" already has a scope of {old}, so we cannot set it to be {sc}"));
+            }
+        }
+        scope[i] = Some(sc);
+        if rs.exact {
+            exact[i] = true; // Java `makeExact`
+        }
     }
     // `module m[exactly A]` parameters are forced exact (Java `cmd.additionalExactScopes`).
     let forced_exact: Vec<usize> = model.exact_sigs.iter().map(|&s| s as usize).collect();
-    // `one` sigs have exactly one atom; `lone` sigs at most one (unless their scope is 0).
+    // Force "one" sigs to be exactly one, and "lone" to be at most one; [electrum] except in mutable sigs, where
+    // the atom may vary (Java: every PrimSig)
     for i in 0..n {
-        if !is_user(i) {
+        if !is_user(i) || is_subset[i] || model.sigs[i].is_var {
             continue;
         }
         match model.sigs[i].mult {
             Some(Mult::One) => {
-                if let Some(sc) = scope[i] {
-                    if sc != 1 {
-                        return err(
-                            model,
-                            cmd,
-                            format!(
-                                "Sig \"{}\" has the multiplicity of \"one\", so its scope must be 1, and cannot be {sc}",
-                                model.sigs[i].name
-                            ),
-                        );
-                    }
-                }
                 scope[i] = Some(1);
                 exact[i] = true;
             }
@@ -199,7 +251,8 @@ pub fn compute_scopes(model: &Model, cmd: &RCommand) -> Result<Layout, AlloyErro
             scope[i] = Some(0);
             continue;
         }
-        if model.sigs[i].mult == Some(Mult::One) {
+        // a `one` sig already has its scope of 1 (not a `var one` sig: its atom may change along the trace)
+        if model.sigs[i].mult == Some(Mult::One) && !model.sigs[i].is_var {
             continue;
         }
         match overall {
@@ -267,7 +320,7 @@ pub fn compute_scopes(model: &Model, cmd: &RCommand) -> Result<Layout, AlloyErro
             lower_bound(
                 model,
                 i,
-                &scope,
+                &mut scope,
                 &exact,
                 &children,
                 &mut atoms,
@@ -278,6 +331,7 @@ pub fn compute_scopes(model: &Model, cmd: &RCommand) -> Result<Layout, AlloyErro
         }
     }
     layout.atom_sig = atom_sig;
+    layout.scope = scope; // raised by lower_bound (Java `sig2scope.put`)
     layout.atoms = atoms;
     layout.range = range;
     // String atoms: the literals (named with their quotes), padded with `"String0"`, ... up to the String scope.
@@ -291,7 +345,7 @@ pub fn compute_scopes(model: &Model, cmd: &RCommand) -> Result<Layout, AlloyErro
 fn lower_bound(
     model: &Model,
     s: usize,
-    scope: &[Option<i32>],
+    scope: &mut [Option<i32>],
     exact: &[bool],
     children: &[Vec<SigId>],
     atoms: &mut Vec<String>,
@@ -307,8 +361,10 @@ fn lower_bound(
         );
     }
     let mut nsc = scope[s].unwrap_or(0);
+    // Bump up the scope if the sum of children exceed the scope for this sig (Java `sig2scope.put(sig, n)`)
     if nsc < lower {
         nsc = lower;
+        scope[s] = Some(nsc);
     }
     let top = model.sigs[s].parent.is_none();
     if nsc > lower && (exact[s] || top) {

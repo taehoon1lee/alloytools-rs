@@ -648,7 +648,7 @@ impl TraceEnv {
                 "instance has zero states",
             ));
         }
-        let loop_state = if model.temporal {
+        let loop_state = if cmd.temporal {
             if inst.loop_state < 0 || (inst.loop_state as usize) >= inst.states.len() {
                 return Err(VerificationError::new(
                     VerificationKind::ScopeViolation,

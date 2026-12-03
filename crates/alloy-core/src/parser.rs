@@ -1002,9 +1002,7 @@ impl Parser {
         let start = self.pos;
         let is_private = self.eat(&Tok::Private);
         // `label: run ...` / `label: check ...` (Alloy 6): CompFilter rewrites it to `run label ...`.
-        let labelled = matches!(self.peek(), Tok::Id(_))
-            && *self.tok(1) == Tok::Colon
-            && matches!(self.tok(2), Tok::Run | Tok::Check);
+        let labelled = self.label_at(0);
         let p = if labelled {
             let Tok::Id(label) = self.peek().clone() else {
                 unreachable!("checked above")
@@ -1149,6 +1147,15 @@ impl Parser {
         })
     }
 
+    /// Java `CompFilter`: the tokens `ID : run|check ID|{` at offset `k` are a command label (rewritten to
+    /// `run ID ..` wherever they appear, so they also end the previous command's scope).
+    fn label_at(&self, k: usize) -> bool {
+        matches!(self.tok(k), Tok::Id(_))
+            && *self.tok(k + 1) == Tok::Colon
+            && matches!(self.tok(k + 2), Tok::Run | Tok::Check)
+            && matches!(self.tok(k + 3), Tok::Id(_) | Tok::LBrace)
+    }
+
     /// True if the next token starts another name of the same command (`run L foo`).
     /// `Id :` is the next labelled paragraph, not a name.
     fn name_follows(&self) -> bool {
@@ -1174,7 +1181,8 @@ impl Parser {
             let overall_only = match *self.tok(0) {
                 Tok::Num(_) => {
                     let after = self.tok(1);
-                    !(matches!(after, Tok::Dot | Tok::Colon) || self.type_name_start(1))
+                    // `for 2 c3: run ..`: the label of the next command (CompFilter), not a scope of sig `c3`
+                    !(matches!(after, Tok::Dot | Tok::Colon) || (self.type_name_start(1) && !self.label_at(1)))
                 }
                 _ => false,
             };
@@ -2171,6 +2179,26 @@ mod tests {
         let c = command_of("run f for 3:2 Node");
         assert_eq!(c.scopes.typescopes[0].end, i32::MAX);
         assert_eq!(c.scopes.typescopes[0].increment, 2);
+    }
+
+    #[test]
+    fn a_label_ends_the_previous_commands_scope_like_compfilter() {
+        // `for 2 c3: run ..` is not a scope of sig `c3`: CompFilter turns `c3 : run {` into `run c3 {`
+        let m = parse_module("t.als", "sig A {}
+run {} for 2
+c3: run {} for 2
+run A
+c4: check { no A }").unwrap();
+        let cmds: Vec<&Command> = m
+            .paragraphs
+            .iter()
+            .filter_map(|p| if let Paragraph::Command(c) = p { Some(c) } else { None })
+            .collect();
+        assert_eq!(cmds.len(), 4);
+        assert_eq!(cmds[0].scopes.overall, Some(2));
+        assert!(cmds[0].scopes.typescopes.is_empty());
+        assert_eq!(cmds[1].label.as_deref(), Some("c3"));
+        assert_eq!(cmds[3].label.as_deref(), Some("c4"));
     }
 
     #[test]

@@ -151,6 +151,7 @@ pub fn solve_next(
     idx: usize,
     opt: &crate::Options,
     blocked: &[Vec<bool>],
+    kept: Option<&mut Option<pardinus::translator::KeptSolver>>,
     stop: Option<Arc<AtomicBool>>,
 ) -> Result<ExactOutcome, AlloyError> {
     let t0 = Instant::now();
@@ -162,7 +163,11 @@ pub fn solve_next(
             "next instance of a temporal command: use New Config / New Trace / New Init / New Fork (solve_next_temporal)",
         ));
     }
-    let solved = pardinus::translator::solve_excluding(&mut p, blocked).map_err(fatal)?;
+    let solved = match kept {
+        Some(k) => pardinus::translator::solve_excluding_kept(&mut p, blocked, k),
+        None => pardinus::translator::solve_excluding(&mut p, blocked),
+    }
+    .map_err(fatal)?;
     render_static(world, idx, opt, &mut cx, &mut p, solved, prep_ms)
 }
 

@@ -243,8 +243,51 @@ pub fn next_solution(
         s.as_ref().map_or(false, |f| f.load(std::sync::atomic::Ordering::Relaxed))
     };
     let r = solve_and_finish(world, index, opt, |model, eopt| {
-        exact::solve_next(world, model, index, eopt, blocked, stop.clone())
+        exact::solve_next(world, model, index, eopt, blocked, None, stop.clone())
     });
+    match r {
+        Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
+        other => other,
+    }
+}
+
+/// The SAT solver of a static Next chain, kept between [`next_solution_kept`] calls like Java keeps Kodkod's
+/// incremental solver between `A4Solution.next()` calls (each Next adds the last answer's blocking clause and
+/// solves again with what was learnt). Give the same one to every call of a chain; clones share it.
+#[derive(Clone, Default)]
+pub struct NextSolver(std::sync::Arc<std::sync::Mutex<Option<pardinus::translator::KeptSolver>>>);
+
+impl std::fmt::Debug for NextSolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NextSolver")
+    }
+}
+
+/// [`next_solution`] on the chain's kept solver `solver`: the first call races a few search settings (all on Java's
+/// symmetry breaking) and keeps the winner, later calls are incremental. `blocked` must extend the previous call's
+/// list (the answers shown so far); a solver built from another translation is not reused. A stopped call drops
+/// the solver (the next call builds a new one).
+pub fn next_solution_kept(
+    world: &World,
+    index: usize,
+    opt: &Options,
+    blocked: &[Vec<bool>],
+    solver: &NextSolver,
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+) -> Result<Solution, AlloyError> {
+    let stopped = |s: &Option<std::sync::Arc<std::sync::atomic::AtomicBool>>| {
+        s.as_ref().map_or(false, |f| f.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    // taken out for the call: a failed or stopped call leaves none behind
+    let mut kept = solver.0.lock().map(|mut g| g.take()).unwrap_or(None);
+    let r = solve_and_finish(world, index, opt, |model, eopt| {
+        exact::solve_next(world, model, index, eopt, blocked, Some(&mut kept), stop.clone())
+    });
+    if r.is_ok() {
+        if let Ok(mut g) = solver.0.lock() {
+            *g = kept;
+        }
+    }
     match r {
         Err(_) if stopped(&stop) => Err(AlloyError::new(ErrorKind::Other, None, STOPPED_MSG)),
         other => other,
@@ -443,6 +486,11 @@ mod next_tests {
 
     /// Next until "no more instances": the primary assignments of the answers (every answer must have an instance).
     fn enumerate(w: &World, idx: usize, opt: &Options, limit: usize) -> Vec<Vec<bool>> {
+        enumerate_with(w, idx, opt, limit, None)
+    }
+
+    /// Next until "no more instances" (`kept`: on the chain's kept solver, like the app).
+    fn enumerate_with(w: &World, idx: usize, opt: &Options, limit: usize, kept: Option<&NextSolver>) -> Vec<Vec<bool>> {
         let first = execute_command(w, idx, opt).unwrap();
         if !first.sat {
             return Vec::new();
@@ -450,7 +498,11 @@ mod next_tests {
         assert!(first.instance().is_some());
         let mut blocked = vec![first.primary_model().cloned().unwrap()];
         while blocked.len() < limit {
-            let s = next_solution(w, idx, opt, &blocked, None).unwrap();
+            let s = match kept {
+                Some(k) => next_solution_kept(w, idx, opt, &blocked, k, None),
+                None => next_solution(w, idx, opt, &blocked, None),
+            }
+            .unwrap();
             if !s.sat {
                 break;
             }
@@ -471,6 +523,11 @@ mod next_tests {
         let norm = |m: &Vec<bool>| m.iter().rposition(|b| *b).map_or(Vec::new(), |i| m[..=i].to_vec());
         let distinct: std::collections::BTreeSet<Vec<bool>> = all.iter().map(norm).collect();
         assert_eq!(distinct.len(), all.len(), "{name}: an answer came twice");
+        // the kept incremental solver (the app's Next) enumerates the same answers
+        let kept = enumerate_with(&w, 0, &opt, 500, Some(&NextSolver::default()));
+        let kept_distinct: std::collections::BTreeSet<Vec<bool>> = kept.iter().map(norm).collect();
+        assert_eq!(kept.len(), all.len(), "{name}: kept solver count");
+        assert_eq!(kept_distinct, distinct, "{name}: kept solver answers");
     }
 
     #[test]
@@ -522,10 +579,11 @@ mod next_tests {
                     continue;
                 }
                 let n = enumerate(&w, idx, &opt, 11).len() as u32;
-                eprintln!("  {}#{idx}: next {n}, count {count}", f.file_name().unwrap_or_default().to_string_lossy());
+                let kept = enumerate_with(&w, idx, &opt, 11, Some(&NextSolver::default())).len() as u32;
+                eprintln!("  {}#{idx}: next {n}, kept {kept}, count {count}", f.file_name().unwrap_or_default().to_string_lossy());
                 checked += 1;
-                if n != count {
-                    failed.push(format!("{}#{idx}: next {n} vs count {count}", f.display()));
+                if n != count || kept != count {
+                    failed.push(format!("{}#{idx}: next {n}, kept {kept} vs count {count}", f.display()));
                 }
             }
         }
@@ -539,6 +597,31 @@ mod next_tests {
         let w = world("sym", "sig A {}\nrun {} for 3");
         let all = enumerate(&w, 0, &Options::default(), 50);
         assert_eq!(all.len(), 4);
+        assert_eq!(enumerate_with(&w, 0, &Options::default(), 50, Some(&NextSolver::default())).len(), 4);
+    }
+
+    #[test]
+    fn a_kept_next_solver_survives_a_stopped_call() {
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+        let w = world("kept_stop", "sig A { r: set A }
+run { some r } for 2");
+        let opt = Options { symmetry: 0, ..Options::default() };
+        let first = execute_command(&w, 0, &opt).unwrap();
+        let solver = NextSolver::default();
+        let mut blocked = vec![first.primary_model().cloned().unwrap()];
+        let s2 = next_solution_kept(&w, 0, &opt, &blocked, &solver, None).unwrap();
+        assert!(s2.sat);
+        blocked.push(s2.primary_model().cloned().unwrap());
+        // Stop: the call gives up with Java's message and drops the solver
+        let Err(e) = next_solution_kept(&w, 0, &opt, &blocked, &solver, Some(Arc::new(AtomicBool::new(true)))) else {
+            panic!("a raised stop flag must not solve")
+        };
+        assert_eq!(e.msg, STOPPED_MSG);
+        // the chain goes on with a new solver: an answer not shown yet
+        let s3 = next_solution_kept(&w, 0, &opt, &blocked, &solver, None).unwrap();
+        assert!(s3.sat);
+        assert!(!blocked.contains(s3.primary_model().unwrap()));
     }
 
     #[test]

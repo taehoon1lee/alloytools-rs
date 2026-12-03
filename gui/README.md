@@ -102,6 +102,6 @@ MSI (WiX 3.14) is not enabled: `light.exe` fails creating the cabinet (`LGHT0001
 ## Next
 MSI (see above), a theme editor. Done: the Stop button (header, visible while a command runs) stops the real solver
 (`alloy_translate::execute_command_with_stop`); Next (result tabs, static commands) shows further instances like Java's
-`A4Solution.next()` (`alloy_translate::next_solution`); a temporal answer has VizGUI's New Config / New Trace /
+`A4Solution.next()` (`alloy_translate::next_solution_kept`, one incremental solver per chain); a temporal answer has VizGUI's New Config / New Trace /
 New Init / New Fork (`alloy_translate::next_temporal_solution`, Java's enable rules; judged by
 `python harness/check_next.py`, E2E suite "temporal").

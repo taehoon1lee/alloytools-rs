@@ -223,7 +223,15 @@ GUI XMLs pass 215/215. Start: 130/215 (most failures: functions of opened module
         `NextOracle`): 241/241 cases, 281/281 comparable op counts (P/I/F not comparable when the first answer is
         not Java's: 96). Unit tests (counts = Java's on 2 models, fork prefix, twin), UI tests 27/27, E2E temporal
         suite 3/3.
-  - [ ] G5.10c keep the solver per chain (Java keeps Kodkod's iterator; today each Next translates again).
+  - [x] G5.10c keep the solver per chain, static commands (environment builder 2026-12-03): Java keeps Kodkod's
+        incremental solver; `pardinus::translator::{KeptSolver, solve_excluding_kept}` keeps the winning batsat of
+        the first Next (a race of 4 Java-order-SBP configs) and later Nexts only add the new blocking clauses (key:
+        max primary, circuit root, variable count; a changed key builds afresh). `alloy_translate::{NextSolver,
+        next_solution_kept}` (the app's chain and `alloy-rs next-count` use it; a stopped call drops the solver).
+        handshake#3: 527 ms -> ~10 ms per later Next, hanoi#0 last (UNSAT) Next 590 -> 213 ms. Checks: kept
+        enumeration = stateless one = `count_solutions` (unit tests + ignored corpus test, 18 commands), check_next
+        241/241. Not done (low value, every temporal op of the corpus is <= 30 ms): a kept solver for temporal Next,
+        and the translation is still redone per Next (views#0: ~86 ms of each Next).
 
 ## G5.4 — LSP port (judge: `python harness/check_lsp.py`, protocol: harness/SCHEMA_LSP.md, prompt: loop/PROMPT_LSP.md)
 Java: `reference/alloy-java/org.alloytools.alloy.lsp/src/main/java/org/alloytools/alloy/lsp/provider/` (the 6.2.0 jar

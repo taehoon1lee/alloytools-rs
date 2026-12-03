@@ -738,6 +738,195 @@ pub fn solve_excluding(p: &mut Problem, blocked: &[Vec<bool>]) -> Result<Solved,
     })
 }
 
+/// The SAT solver of a static enumeration kept between [`solve_excluding_kept`] calls: Java keeps Kodkod's
+/// incremental solver between `A4Solution.next()` calls (`Solver.solveAll`'s iterator adds the answer's blocking
+/// clause and solves again, with what it learnt so far).
+pub struct KeptSolver {
+    sat: BatSat,
+    /// the translation the solver was built from (max primary, circuit root, primaries); checked before reuse
+    key: (i32, BV, i32),
+    /// how many of the blocked answers are clauses of `sat`
+    blocked: usize,
+    vars: i32,
+    clauses: i64,
+}
+
+impl std::fmt::Debug for KeptSolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "KeptSolver {{ key: {:?}, blocked: {} }}", self.key, self.blocked)
+    }
+}
+
+/// The search settings raced for the first Next of a chain (luby, random frequency, seed, initial polarity): all on
+/// Java's symmetry-breaking predicate, so every answer is one of Java's (the first answer's portfolio may use others).
+const NEXT_CONFIGS: [(bool, f64, u32, Option<bool>); 4] =
+    [(false, 0.0, 0, Some(true)), (true, 0.0, 0, None), (false, 0.0, 0, None), (false, 0.01, 7, None)];
+
+/// [`solve_excluding`] keeping the SAT solver in `kept` for the next call (Java `A4Solution.next()` on Kodkod's
+/// incremental solver). `blocked` must extend the list of the previous call (the answers shown so far); a solver
+/// built from another translation is dropped. The first call races [`NEXT_CONFIGS`] and keeps the winner; later
+/// calls add the new blocking clauses and solve again. A stopped or failed call drops the solver.
+pub fn solve_excluding_kept(p: &mut Problem, blocked: &[Vec<bool>], kept: &mut Option<KeptSolver>) -> Result<Solved, String> {
+    let t_start = Instant::now();
+    let mut circ = translate_circuit(p)?;
+    let unsat = |circ: Circuit, translate_ms: f64, solve_ms: f64| Solved {
+        sat: false,
+        translation: circ.into_translation(Some(false)),
+        model: Vec::new(),
+        vars: 0,
+        clauses: 0,
+        translate_ms,
+        solve_ms,
+    };
+    if circ.circuit == FALSE {
+        *kept = None;
+        return Ok(unsat(circ, t_start.elapsed().as_secs_f64() * 1000.0, 0.0));
+    }
+    let max_primary = circ.factory.max_variable().max(0);
+    let key = (max_primary, circ.circuit, circ.nvars);
+    let block = |m: &Vec<bool>| -> Vec<i32> {
+        (1..=max_primary).map(|v| if m.get(v as usize).copied().unwrap_or(false) { -v } else { v }).collect()
+    };
+    let ext_stop = p.options.stop.clone();
+    let stopped = || ext_stop.as_ref().map_or(false, |s| s.load(Ordering::Relaxed));
+    let reuse = kept.as_ref().map_or(false, |k| k.key == key && k.blocked <= blocked.len());
+    let mut k = match kept.take() {
+        Some(mut k) if reuse => {
+            for m in &blocked[k.blocked..] {
+                k.sat.add_clause(&block(m)); // false = UNSAT from now on; solve() answers so
+            }
+            k.blocked = blocked.len();
+            k
+        }
+        _ => {
+            let order = if p.options.symmetry > 0 { SbpOrder::JavaOrder } else { SbpOrder::NoSbp };
+            let root = build_root_for_order(&p.ast, &mut circ, order)?;
+            if root == FALSE {
+                return Ok(unsat(circ, t_start.elapsed().as_secs_f64() * 1000.0, 0.0));
+            }
+            if root == TRUE {
+                // every primary is free: nothing worth keeping (the answers are the assignments of the primaries)
+                return solve_excluding(p, blocked);
+            }
+            let mut buf = ClauseBuffer::new();
+            cnf::translate(&circ.factory, root, max_primary, &mut buf);
+            let extra: Vec<Vec<i32>> = blocked.iter().map(block).collect();
+            let translate_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+            let t_solve = Instant::now();
+            return match race_kept(&buf, max_primary, &extra, ext_stop.as_deref())? {
+                Some((true, sat)) => {
+                    let (vars, clauses) = (buf.num_vars.max(max_primary), buf.num_clauses + extra.len() as i64);
+                    KeptSolver { sat, key, blocked: blocked.len(), vars, clauses }.found(circ, translate_ms, t_solve, kept)
+                }
+                Some((false, _)) => Ok(unsat(circ, translate_ms, t_solve.elapsed().as_secs_f64() * 1000.0)),
+                None => Err("solver interrupted".into()),
+            };
+        }
+    };
+    // an incremental solve: the kept solver's own limits and stop flag were the race's
+    k.sat.set_conflict_limit(None);
+    k.sat.set_stop_flag(ext_stop.clone().unwrap_or_else(|| Arc::new(AtomicBool::new(false))));
+    let translate_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+    let t_solve = Instant::now();
+    match k.sat.solve() {
+        Some(true) => k.found(circ, translate_ms, t_solve, kept),
+        Some(false) => {
+            *kept = Some(k); // still UNSAT on the next call (no more answers), cheaply
+            Ok(unsat(circ, translate_ms, t_solve.elapsed().as_secs_f64() * 1000.0))
+        }
+        None if stopped() => Err("solver interrupted".into()),
+        None => Err("solver gave up".into()),
+    }
+}
+
+impl KeptSolver {
+    /// The answer of a satisfiable solve (checked against the circuit); the solver goes back into `kept`.
+    fn found(self, circ: Circuit, translate_ms: f64, t_solve: Instant, kept: &mut Option<KeptSolver>) -> Result<Solved, String> {
+        let max_primary = self.key.0;
+        let sat = &self.sat;
+        if !circ.factory.eval_bv(circ.circuit, &|v| sat.value_of(v))? {
+            return Err("circuit verification failed: model evaluates circuit to false".into());
+        }
+        let mut model = vec![false; max_primary as usize + 1];
+        for v in 1..=max_primary as u32 {
+            model[v as usize] = sat.value_of(v);
+        }
+        let solved = Solved {
+            sat: true,
+            translation: circ.into_translation(None),
+            model,
+            vars: self.vars,
+            clauses: self.clauses,
+            translate_ms,
+            solve_ms: t_solve.elapsed().as_secs_f64() * 1000.0,
+        };
+        *kept = Some(self);
+        Ok(solved)
+    }
+}
+
+/// Races [`NEXT_CONFIGS`] on `buf` + `extra`: the first answer and the solver that found it (`None`: stopped).
+fn race_kept(
+    buf: &ClauseBuffer,
+    max_primary: i32,
+    extra: &[Vec<i32>],
+    ext_stop: Option<&AtomicBool>,
+) -> Result<Option<(bool, BatSat)>, String> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (tx, rx) = std::sync::mpsc::channel::<Option<(bool, BatSat)>>();
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let configs = &NEXT_CONFIGS[..NEXT_CONFIGS.len().min(cores.max(1))];
+    std::thread::scope(|scope| {
+        let watcher = ext_stop.map(|ext| {
+            let stop_w = stop.clone();
+            scope.spawn(move || {
+                while !stop_w.load(Ordering::Relaxed) {
+                    if ext.load(Ordering::Relaxed) {
+                        stop_w.store(true, Ordering::Relaxed);
+                        break;
+                    }
+                    std::thread::park_timeout(Duration::from_millis(10));
+                }
+            })
+        });
+        for &(luby, rnd, seed, pol) in configs {
+            let tx = tx.clone();
+            let stop = stop.clone();
+            scope.spawn(move || {
+                let mut sat = BatSat::configured(luby, rnd, seed, pol);
+                sat.set_binary_watches(true);
+                sat.set_stop_flag(stop);
+                let mut ok = buf.feed_to(&mut sat);
+                if (buf.num_vars.max(0) as u32) < max_primary as u32 {
+                    sat.add_variables(max_primary as u32 - buf.num_vars.max(0) as u32);
+                }
+                for c in extra {
+                    ok = ok && sat.add_clause(c);
+                }
+                let frozen: Vec<u32> = (1..=max_primary as u32).collect();
+                sat.set_simplify(&frozen); // blocking clauses only mention primaries: they stay frozen
+                let r = if ok { sat.solve() } else { Some(false) };
+                let _ = tx.send(r.map(|r| (r, sat)));
+            });
+        }
+        drop(tx);
+        let mut answer = None;
+        for r in rx.iter() {
+            if answer.is_none() {
+                if let Some(x) = r {
+                    answer = Some(x);
+                    stop.store(true, Ordering::Relaxed);
+                }
+            }
+        }
+        stop.store(true, Ordering::Relaxed);
+        if let Some(w) = &watcher {
+            w.thread().unpark();
+        }
+        Ok(answer)
+    })
+}
+
 /// The primary variables of a translation, for clauses written over relation tuples ([`solve_with_clauses`]).
 pub struct PrimaryVars<'a> {
     /// the bounds the primaries were allocated over (`Translation::bounds`)

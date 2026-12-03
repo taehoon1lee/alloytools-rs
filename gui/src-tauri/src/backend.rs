@@ -92,18 +92,19 @@ pub struct TemporalNextDto {
     pub trace: bool,
 }
 
-/// What continues a run: Java's Next blocks the static answers shown so far (their primary assignments); a temporal
-/// run continues its Pardinus iteration (`A4Solution.fork`), with the number of answers shown so far.
+/// What continues a run: Java's Next blocks the static answers shown so far (their primary assignments) on the
+/// chain's kept incremental solver; a temporal run continues its Pardinus iteration (`A4Solution.fork`), with the
+/// number of answers shown so far.
 #[derive(Debug, Clone)]
 pub enum Continuation {
-    Static(Vec<Vec<bool>>),
+    Static { blocked: Vec<Vec<bool>>, solver: alloy_translate::NextSolver },
     Temporal { en: alloy_translate::TemporalEnumeration, answers: u32 },
 }
 
 /// Which answer to compute: the first one, Java's Next of a static run, or one of VizGUI's temporal buttons.
 enum Mode<'a> {
     First,
-    Static(&'a [Vec<bool>]),
+    Static(&'a [Vec<bool>], alloy_translate::NextSolver),
     Temporal { en: alloy_translate::TemporalEnumeration, answers: u32, op: alloy_translate::TemporalNext },
 }
 
@@ -150,16 +151,17 @@ pub fn execute(
     run(path, text, index, Mode::First, stop)
 }
 
-/// Java's Next (`A4Solution.next()`): the same command on the same text, blocking the `blocked` answers shown so far.
-/// `sat == Some(false)` = "There are no more satisfying instances."
+/// Java's Next (`A4Solution.next()`): the same command on the same text, blocking the `blocked` answers shown so far,
+/// on the chain's kept `solver`. `sat == Some(false)` = "There are no more satisfying instances."
 pub fn next(
     path: &Path,
     text: &str,
     index: usize,
     blocked: &[Vec<bool>],
+    solver: alloy_translate::NextSolver,
     stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 ) -> RunResult {
-    run(path, text, index, Mode::Static(blocked), stop)
+    run(path, text, index, Mode::Static(blocked, solver), stop)
 }
 
 /// Java VizGUI's New Config / New Trace / New Init / New Fork (`A4Solution.fork`) on a temporal run whose iteration
@@ -227,7 +229,7 @@ fn run(
     // the answers shown before this one; VizGUI's seg_iteration (New Init / New Fork)
     let (shown, seg_iteration) = match &mode {
         Mode::First => (0, false),
-        Mode::Static(blocked) => (blocked.len() as u32, false),
+        Mode::Static(blocked, _) => (blocked.len() as u32, false),
         Mode::Temporal { answers, op, .. } => {
             (*answers, matches!(op, alloy_translate::TemporalNext::Init | alloy_translate::TemporalNext::Fork(_)))
         }
@@ -239,17 +241,22 @@ fn run(
             } else if let Some(en) = sol.temporal_enumeration() {
                 Some(Continuation::Temporal { en, answers: 1 })
             } else {
-                sol.primary_model().map(|m| Continuation::Static(vec![m.clone()]))
+                sol.primary_model().map(|m| Continuation::Static {
+                    blocked: vec![m.clone()],
+                    solver: alloy_translate::NextSolver::default(),
+                })
             };
             (sol, c)
         }),
-        Mode::Static(blocked) => alloy_translate::next_solution(&world, index, &opts, blocked, stop).map(|sol| {
-            let mut b = blocked.to_vec();
-            if sol.sat {
-                b.push(sol.primary_model().cloned().unwrap_or_default());
-            }
-            (sol, Some(Continuation::Static(b)))
-        }),
+        Mode::Static(blocked, solver) => {
+            alloy_translate::next_solution_kept(&world, index, &opts, blocked, &solver, stop).map(|sol| {
+                let mut b = blocked.to_vec();
+                if sol.sat {
+                    b.push(sol.primary_model().cloned().unwrap_or_default());
+                }
+                (sol, Some(Continuation::Static { blocked: b, solver }))
+            })
+        }
         Mode::Temporal { mut en, answers, op } => {
             alloy_translate::next_temporal_solution(&world, index, &opts, &mut en, op, stop).map(|sol| {
                 let answers = if sol.sat { answers + 1 } else { answers };
@@ -261,7 +268,7 @@ fn run(
         Ok((sol, c)) => {
             xml = if sol.sat { sol.to_xml() } else { None };
             out.answer = if sol.sat { shown + 1 } else { 0 };
-            out.can_next = sol.sat && matches!(c, Some(Continuation::Static(_)));
+            out.can_next = sol.sat && matches!(c, Some(Continuation::Static { .. }));
             if sol.sat && matches!(c, Some(Continuation::Temporal { .. })) {
                 out.temporal_next = Some(TemporalNextDto { config: sol.has_configs(), trace: !seg_iteration });
             }

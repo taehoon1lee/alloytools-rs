@@ -146,12 +146,14 @@ async fn execute(state: State<'_, AppState>, path: String, text: String, index: 
 #[tauri::command]
 async fn next_instance(state: State<'_, AppState>, run_id: u64) -> Result<RunDto, ErrorDto> {
     let (path, text, index, cont) = chain_of(&state, run_id)?;
-    let Continuation::Static(blocked) = cont else {
+    let Continuation::Static { blocked, solver } = cont else {
         return Err(internal("a temporal instance continues with New Config / New Trace / New Init / New Fork"));
     };
     let base = (path.clone(), text.clone(), index);
-    run_with_stop(&state, base, true, move |stop| backend::next(&PathBuf::from(path), &text, index, &blocked, Some(stop)))
-        .await
+    run_with_stop(&state, base, true, move |stop| {
+        backend::next(&PathBuf::from(path), &text, index, &blocked, solver, Some(stop))
+    })
+    .await
 }
 
 /// Java VizGUI's New Config / New Trace / New Init / New Fork (`op`: "config" | "trace" | "init" | "fork") on the

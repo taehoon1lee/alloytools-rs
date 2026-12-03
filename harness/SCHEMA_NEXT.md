@@ -5,7 +5,7 @@ What the GUI's Next buttons do after a SAT answer, compared with Java Alloy 6.2.
 
 | op | Java | button | Rust |
 |----|------|--------|------|
-| `N`  | `fork(-3)` = `next()` | static "Next" | `alloy_translate::next_solution` (blocked primary models) |
+| `N`  | `fork(-3)` = `next()` | static "Next" | `alloy_translate::next_solution_kept` (blocked primary models, one kept solver) |
 | `C`  | `fork(-1)` = `nextC`  | New Config | `next_temporal_solution(.., TemporalNext::Config)` |
 | `P`  | `fork(-2)` = `nextP`  | New Trace  | `TemporalNext::Trace` |
 | `I`  | `fork(0)`  = `nextS(0, 1, vars)` | New Init | `TemporalNext::Init` |

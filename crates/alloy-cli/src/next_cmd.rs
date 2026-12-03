@@ -7,7 +7,7 @@
 //! C = New Config, P = New Trace, I = New Init, F<k> = New Fork at state k.
 //! Prints one JSON line: {"cmd":I,"symmetry":S,"status":"SAT|UNSAT|ERROR","temporal":b,"counts":{..},"errors":{..}}
 
-use alloy_translate::{execute_command, next_solution, next_temporal_solution, Options, Solution, TemporalNext};
+use alloy_translate::{execute_command, next_solution_kept, next_temporal_solution, NextSolver, Options, Solution, TemporalNext};
 use serde_json::{json, Map, Value};
 
 pub fn main() {
@@ -106,9 +106,11 @@ fn count(world: &alloy_core::World, cmd: usize, opt: &Options, first: &Solution,
         if op != "N" {
             return Err(format!("{op} is a temporal operation"));
         }
+        // the app's path: one kept (incremental) solver for the chain
+        let solver = NextSolver::default();
         let mut blocked: Vec<Vec<bool>> = first.primary_model().cloned().into_iter().collect();
         while n < cap {
-            let s = next_solution(world, cmd, opt, &blocked, None).map_err(|e| e.msg)?;
+            let s = next_solution_kept(world, cmd, opt, &blocked, &solver, None).map_err(|e| e.msg)?;
             if !s.sat {
                 break;
             }
